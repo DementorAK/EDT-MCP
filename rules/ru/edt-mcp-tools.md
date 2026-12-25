@@ -51,9 +51,9 @@ MCP-клиенты именуют инструменты по-разному. Р
 | Пресет | Что выключено |
 |---|---|
 | **All Tools** | Ничего (все включённые на данный момент инструменты) |
-| **Analysis Only** | Группы Applications & Testing, Debugging, BSL Code, Refactoring, Translation + `export_configuration_to_xml` + `import_configuration_from_xml`. Также выключены изменяющие инструменты Core: `clean_project`, `resync_to_disk`, `create_project`, `delete_project`, `set_extension_base_project`, смена веток git (`switch_git_branch`, `create_git_branch`) и привязка базы (`set_branch_infobase`), а также `project_checks` и `manage_tech_log` из Errors & Problems. Доступны: чтение Core, сравнение, список веток git, остальные инструменты Errors & Problems, Code Intelligence, Tags; `revalidate_objects` и `enable_toolset` остаются включёнными |
+| **Analysis Only** | Группы Applications, Testing & Debugging, BSL Code, Refactoring, Translation + `export_configuration_to_xml` + `import_configuration_from_xml`. Также выключены изменяющие инструменты Core: `clean_project`, `resync_to_disk`, `create_project`, `delete_project`, `set_extension_base_project`, смена веток git (`switch_git_branch`, `create_git_branch`) и привязка базы (`set_branch_infobase`), а также `project_checks` и `manage_tech_log` из Errors & Problems. Доступны: чтение Core, сравнение, список веток git, остальные инструменты Errors & Problems, Code Intelligence, Tags; `revalidate_objects` и `enable_toolset` остаются включёнными |
 | **Code Review** | То же, что Analysis Only, **минус** добавляются доступными все инструменты BSL Code **кроме** `write_module_source`. То есть доступны `read_method_source`, `read_module_source`, `get_module_structure`, `list_modules`, `search_in_code`, `get_method_call_hierarchy`, `go_to_definition`, `get_symbol_info`, `get_form_layout_snapshot`, `get_form_screenshot`, `validate_query` |
-| **Development** | Группа Debugging и инструменты, выключенные по умолчанию (сейчас raw `git` и `ask_workmate`). `run_yaxunit_tests` остаётся доступен через Applications для обычных прогонов; `debug=true` может запуститься, но инструменты исследования и очистки выключены, поэтому не начинай debug-прогон, пока Debugging не включён. Refactoring, Translation, BSL Code и остальные инструменты Applications — доступны |
+| **Development** | Отладчик, профайлер и инструменты, выключенные по умолчанию (сейчас raw `git`, `ask_workmate` и `get_form_screenshot`). `run_yaxunit_tests` и инструменты тест-клиента доступны; запуск с `debug=true` не начинать: инструменты просмотра отключены. Refactoring, Translation, BSL Code и Applications доступны |
 
 ## Настраиваемые дефолты параметров
 
@@ -113,7 +113,7 @@ MCP-клиенты именуют инструменты по-разному. Р
 | `get_tags` | Список всех тегов проекта с описанием и счётчиком объектов |
 | `get_objects_by_tags` | Объекты с фильтром по тегам, с FQN и описаниями тегов |
 
-### 5. Applications & Testing — приложения и тесты (5)
+### 5. Applications — приложения (4)
 
 | Инструмент | Назначение | Когда использовать |
 |---|---|---|
@@ -121,9 +121,17 @@ MCP-клиенты именуют инструменты по-разному. Р
 | `list_configurations` | Launch-конфигурации (runtime-client + Attach) с текущим running/suspended | Перед `launch` |
 | `update_database` | Обновление ИБ. Идентификация двумя способами: `launchConfigurationName` **или** `projectName + applicationId`. Режим full/incremental | По запросу |
 | `launch` | Запуск в режиме debug (по умолчанию) или run. Аналогично: `launchConfigurationName` (включая debug-only Attach) **или** `projectName + applicationId` | По запросу |
+
+### 6. Testing & Debugging — тестирование (4)
+
+| Инструмент | Назначение | Когда |
+|---|---|---|
+| `get_client_ui` | Прочитать запущенный тест-клиент: окна, сообщения, элементы формы со значениями, строки таблиц | После `launch` с `automatedTestingMode="TESTCLIENT"` |
+| `client_ui_action` | Одно действие пользователя в клиенте: открыть, нажать, ввести, выбрать, строки таблиц. Меняет реальные данные | По запросу; загрузить скилл `edt-test-client` |
+| `get_client_screenshot` | PNG окна клиента (Windows) | Проверить внешний вид |
 | `run_yaxunit_tests` | Запуск тестов YAxUnit, парсинг JUnit XML, Markdown-отчёт | После правок, если в проекте есть тесты |
 
-### 6. Debugging — отладчик (14 неустаревших инструментов)
+#### Отладчик и профайлер (14 неустаревших инструментов)
 
 | Инструмент | Назначение |
 |---|---|

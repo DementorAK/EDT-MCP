@@ -47,7 +47,7 @@ public class ExtensionMappingPresetMigrationTest
                     ? List.of(PreferenceConstants.PREF_DISABLED_TOOLS, PreferenceConstants.PREF_TOOL_PREFS_MIGRATION)
                     : List.of(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION), writes);
                 assertEquals(preset.getId(), store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
-                assertEquals(31, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
+                assertEquals(32, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
                 store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS, "owner_disabled"); //$NON-NLS-1$
                 writes.clear();
                 ToolSettingsService.ensureMigratedForTest(store);
@@ -78,7 +78,7 @@ public class ExtensionMappingPresetMigrationTest
             assertEquals(preset.isReadOnly()
                 ? List.of(PreferenceConstants.PREF_DISABLED_TOOLS, PreferenceConstants.PREF_TOOL_PREFS_MIGRATION)
                 : List.of(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION), writes);
-            assertEquals(31, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
+            assertEquals(32, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
             writes.clear();
             ToolSettingsService.ensureMigratedForTest(store);
             assertTrue(writes.isEmpty());

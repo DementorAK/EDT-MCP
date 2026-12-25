@@ -161,7 +161,7 @@ public final class Toolsets
             "remove_breakpoint", "list_breakpoints", "wait_for_break", "get_variables", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             "set_variable", //$NON-NLS-1$
             "step", "resume", "debug_pause", "evaluate_expression", "get_applications", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
-            "terminate_launch"); //$NON-NLS-1$
+            "terminate_launch", "get_client_screenshot", "get_client_ui", "client_ui_action"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 
         assign(TESTING,
             "run_yaxunit_tests", "ask_workmate", //$NON-NLS-1$ //$NON-NLS-2$

@@ -34,8 +34,8 @@ public enum ToolPreset
 
     DEVELOPMENT("development", //$NON-NLS-1$
         "Development", //$NON-NLS-1$
-        "Full development without debugging", //$NON-NLS-1$
-        disabledFor(ToolGroup.DEBUG)),
+        "Full development and testing, without debugging", //$NON-NLS-1$
+        buildDevelopmentDisabled()),
 
     CUSTOM("custom", //$NON-NLS-1$
         "Custom", "Manually configured", null); //$NON-NLS-1$ //$NON-NLS-2$
@@ -55,6 +55,10 @@ public enum ToolPreset
     {
         /** Writers in groups that the read-only presets disable only in part. */
         static final Set<String> READ_ONLY_EXCLUDED_BY_NAME = Set.of(
+            "build_external_objects", //$NON-NLS-1$
+            "edt_dialog", //$NON-NLS-1$
+            "get_job_status", // its job owners are disabled too //$NON-NLS-1$
+            "cancel_job", //$NON-NLS-1$
             "export_configuration_to_xml", //$NON-NLS-1$
             "import_configuration_from_xml", //$NON-NLS-1$
             "import_project_from_file", //$NON-NLS-1$
@@ -177,16 +181,13 @@ public enum ToolPreset
         return CUSTOM;
     }
 
-    /**
-     * Collects all tool names from the given groups into a disabled set.
-     */
-    private static Set<String> disabledFor(ToolGroup... groups)
+    /** Builds Development: the debugger and the profiler are off, the testing tools of the same group stay on. */
+    private static Set<String> buildDevelopmentDisabled()
     {
         Set<String> disabled = withDefaultsOff();
-        for (ToolGroup group : groups)
-        {
-            disabled.addAll(group.getToolNames());
-        }
+        disabled.addAll(ToolGroup.DEBUG.getToolNames());
+        disabled.removeAll(Set.of("run_yaxunit_tests", "get_client_ui", "client_ui_action", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            "get_client_screenshot")); //$NON-NLS-1$
         return Collections.unmodifiableSet(disabled);
     }
 

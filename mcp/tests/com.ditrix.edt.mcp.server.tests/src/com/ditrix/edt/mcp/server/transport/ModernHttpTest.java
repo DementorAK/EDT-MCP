@@ -420,7 +420,7 @@ public class ModernHttpTest
     public void skillsWithoutExtensionOptIn() throws Exception
     {
         var skills = result(post("skills/list", "{}")).getAsJsonArray("skills");
-        assertEquals(6, skills.size());
+        assertEquals(7, skills.size());
         var resources = result(post("resources/list", "{}")).getAsJsonArray("resources");
         for (var entry : skills)
         {

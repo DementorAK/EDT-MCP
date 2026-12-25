@@ -14,7 +14,7 @@ final class ToolMigrationTestSupport
     {
     }
 
-    /** Exact v31 additions, independent of the production maps. */
+    /** Exact v31 and v32 additions, independent of the production maps. */
     static Set<String> withSemanticV31(String presetId, Set<String> prior)
     {
         Set<String> expected = new java.util.HashSet<>(prior);
@@ -22,6 +22,10 @@ final class ToolMigrationTestSupport
             expected.add("semantic_index");
         }
         if ("analysis-only".equals(presetId)) { expected.add("semantic_search"); }
+        if (Set.of("analysis-only", "code-review").contains(presetId))
+        {
+            expected.addAll(Set.of("get_client_screenshot", "get_client_ui", "client_ui_action"));
+        }
         return expected;
     }
 

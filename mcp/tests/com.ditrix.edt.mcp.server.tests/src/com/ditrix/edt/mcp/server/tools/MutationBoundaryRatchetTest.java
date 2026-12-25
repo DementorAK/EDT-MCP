@@ -266,6 +266,8 @@ public class MutationBoundaryRatchetTest
             "A stopped batch whose first step has an unknown outcome.")), //$NON-NLS-1$
         Map.entry("tools/base/MetadataBatchSteps.java", new MarkerOwner(1, //$NON-NLS-1$
             "A step that threw before reporting its outcome.")), //$NON-NLS-1$
+        Map.entry("utils/clientui/ClientUiAnswers.java", new MarkerOwner(2, //$NON-NLS-1$
+            "An action sent to a running 1C client that gave no answer: outside this cap model.")), //$NON-NLS-1$
         Map.entry("utils/TemplateContentSupport.java", new MarkerOwner(1, //$NON-NLS-1$
             "A failed write whose template file rollback failed too: the file may keep this call's content.")), //$NON-NLS-1$
         Map.entry("utils/WriteOutcome.java", new MarkerOwner(1, //$NON-NLS-1$

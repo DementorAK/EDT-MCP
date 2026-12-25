@@ -327,7 +327,7 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 
 ---
 
-## Group: Applications & Testing
+## Group: Applications
 
 > IRP has **no infobase / launch configuration** (`get_applications`→0, `list_configurations`→0),
 > so only error/validation paths are runnable here. Full flow needs a project with an
@@ -372,7 +372,7 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 
 ---
 
-## Group: Debugging
+## Group: Testing & Debugging
 
 > Breakpoints (set/list/remove) and `debug_status` work without a running session.
 > The suspend/inspect/step family needs a live debug target → here only the

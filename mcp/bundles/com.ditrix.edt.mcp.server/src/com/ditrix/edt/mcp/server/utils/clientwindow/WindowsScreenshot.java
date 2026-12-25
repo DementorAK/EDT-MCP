@@ -42,7 +42,7 @@ final class WindowsScreenshot
         int height = bounds.bottom - bounds.top;
         checkSize(width, height);
         int[] pixels = print(window, pid, width, height, PW_RENDERFULLCONTENT).orElseThrow(
-            () -> new IllegalStateException("Window closed or PrintWindow failed. Refresh windowDiagnostics=text."));
+            () -> new IllegalStateException("Window closed or PrintWindow failed. List the windows again and retry."));
         return encode(width, height, pixels);
     }
 
@@ -89,7 +89,7 @@ final class WindowsScreenshot
     {
         if (width <= 0 || height <= 0 || width > 8192 || height > 8192 || (long) width * height > 9_000_000)
         {
-            throw new IllegalArgumentException("Window has invalid dimensions or exceeds 9 megapixels. Use windowDiagnostics=text.");
+            throw new IllegalArgumentException("Window has invalid dimensions or exceeds 9 megapixels. Make the client window smaller.");
         }
     }
 
@@ -105,7 +105,7 @@ final class WindowsScreenshot
         catch (IOException e) { throw new IllegalStateException("Cannot encode window as PNG.", e); }
         if (bytes.size() > 2 * 1024 * 1024)
         {
-            throw new IllegalStateException("PNG exceeds 2 MiB. Use windowDiagnostics=text.");
+            throw new IllegalStateException("PNG exceeds 2 MiB. Make the client window smaller.");
         }
         return Map.of("width", width, "height", height, "pngBase64", Base64.getEncoder().encodeToString(bytes.toByteArray()));
     }

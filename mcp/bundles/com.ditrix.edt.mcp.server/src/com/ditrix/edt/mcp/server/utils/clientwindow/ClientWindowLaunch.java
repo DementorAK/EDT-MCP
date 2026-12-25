@@ -165,7 +165,8 @@ public final class ClientWindowLaunch
         return result;
     }
 
-    static Set<Long> pids(ILaunch launch)
+    /** The live processes of the launch, children included. */
+    public static Set<Long> pids(ILaunch launch)
     {
         Set<Long> result = new java.util.LinkedHashSet<>();
         if (launch == null) { return result; }

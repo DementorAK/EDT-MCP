@@ -56,13 +56,13 @@ public class ProjectChecksMigrationTest
     }
 
     @Test
-    public void testDevelopmentCustomUnknownAndMissingProvenanceAreUnchanged()
+    public void testDevelopmentCustomUnknownAndMissingProvenanceDoNotGainProjectChecks()
     {
         for (String preset : List.of("development", "custom", "future-preset", "all-tools", ""))
         {
             PreferenceStore store = stored(preset, 16);
             ToolSettingsService.ensureMigratedForTest(store);
-            assertEquals(Set.of("owner_disabled_tool"), disabled(store));
+            assertEquals(ToolMigrationTestSupport.withSemanticV31(preset, Set.of("owner_disabled_tool")), disabled(store));
         }
     }
 

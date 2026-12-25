@@ -99,6 +99,9 @@ public final class HostToolCapabilities
         define("debug_pause", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("evaluate_expression", Capability.HEADLESS_DEGRADED, "Real headless call reaches frame lookup and returns stale frameRef without consent refusal; evaluation in a paused runtime remains unmeasured");
         define("debug_status", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
+        define("get_client_screenshot", Capability.HEADLESS_DEGRADED, "Reads the window of a launched client process and needs no EDT window; Windows interactive session only, headless host not measured");
+        define("get_client_ui", Capability.HEADLESS_DEGRADED, "Works through a separate 1C test manager process and needs no EDT window; headless host not measured");
+        define("client_ui_action", Capability.HEADLESS_DEGRADED, "Works through a separate 1C test manager process and needs no EDT window; headless host not measured; without a window consent needs the launch-time override");
         define("start_profiling", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("stop_profiling", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("manage_profiling_results", Capability.HEADLESS, "Typed core/file services; consent uses the existing host gate");

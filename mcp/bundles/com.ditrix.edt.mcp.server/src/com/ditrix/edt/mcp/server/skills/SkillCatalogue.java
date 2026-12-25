@@ -65,7 +65,8 @@ public final class SkillCatalogue
         "edt-bsl-code", //$NON-NLS-1$
         "edt-module-address", //$NON-NLS-1$
         "edt-long-operations", //$NON-NLS-1$
-        "edt-run-and-debug"); //$NON-NLS-1$
+        "edt-run-and-debug", //$NON-NLS-1$
+        "edt-test-client"); //$NON-NLS-1$
 
     private static final String MIME_TEXT_MARKDOWN = "text/markdown"; //$NON-NLS-1$
     private static final String KEY_URI = "uri"; //$NON-NLS-1$

@@ -193,6 +193,10 @@ public class ToolPresetLegacyRecognitionTest
         PreferenceStore store = stored(before, 12);
         Set<String> expected = new HashSet<>(before);
         expected.add("get_form_screenshot");
+        if (ToolPreset.fromId(id).isReadOnly())
+        {
+            expected.addAll(Set.of("get_client_screenshot", "get_client_ui", "client_ui_action"));
+        }
         String serialized = ToolSettingsService.serializeDisabledTools(expected);
         int[] disabledWrites = {0};
         store.addPropertyChangeListener(event -> {
@@ -205,7 +209,7 @@ public class ToolPresetLegacyRecognitionTest
         assertEquals(id, store.getString(PRESET_ID));
         assertEquals(serialized, store.getString(PreferenceConstants.PREF_DISABLED_TOOLS));
         assertEquals(expected, disabled(store));
-        assertEquals("only the universal v15 addition may write this set",
+        assertEquals("only the v15 and read-only v32 additions may write this set",
             expected.equals(before) ? 0 : 1, disabledWrites[0]);
         assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
             store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));

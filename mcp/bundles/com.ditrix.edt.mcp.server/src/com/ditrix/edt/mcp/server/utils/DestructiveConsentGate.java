@@ -168,6 +168,8 @@ public final class DestructiveConsentGate // NOSONAR intentional singleton (Ecli
         // Gated for the same-path rewrite only: the one write that replaces a file; a write to a
         // free path asks nothing — see MergeRulesTool#writeUnderMutex.
         "merge_rules", //$NON-NLS-1$
+        // Every action: what a button of the running application does is not known in advance.
+        "client_ui_action", //$NON-NLS-1$
         // Direct tool calls only. Workmate chat follows its own interaction model.
         "ask_workmate" //$NON-NLS-1$
     );
@@ -363,7 +365,9 @@ public final class DestructiveConsentGate // NOSONAR intentional singleton (Ecli
     /** Persistent preferences apply to the entire tool. Session grants use the exact operation key. */
     static String preferenceName(String operation)
     {
-        return operation.startsWith("git:") ? "git" : operation; //$NON-NLS-1$ //$NON-NLS-2$
+        // A session grant for one infobase or one Git subcommand must not reach another.
+        return operation.startsWith("git:") || operation.startsWith("client_ui_action:") //$NON-NLS-1$ //$NON-NLS-2$
+            ? operation.substring(0, operation.indexOf(':')) : operation;
     }
 
     private static void auditAllow(String toolName, ConsentPreview preview, String reason)

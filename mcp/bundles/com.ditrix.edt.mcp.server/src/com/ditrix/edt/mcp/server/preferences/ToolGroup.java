@@ -22,7 +22,8 @@ import com.ditrix.edt.mcp.server.utils.WorkmateGateway;
 public enum ToolGroup
 {
     CORE("core", "Core / Project", //$NON-NLS-1$ //$NON-NLS-2$
-        "Essential server, project, configuration, history, and XML export/import tools", //$NON-NLS-1$
+        "Essential server, project, configuration, history, and XML export/import tools, " //$NON-NLS-1$
+            + "external-object builds, EDT dialogs, background jobs, and Workmate", //$NON-NLS-1$
         "get_edt_version", "get_server_status", "get_tool_guide", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         "list_toolsets", "enable_toolset", "list_projects", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         "get_configuration_properties", //$NON-NLS-1$
@@ -30,7 +31,8 @@ public enum ToolGroup
         "export_configuration_to_xml", "import_configuration_from_xml", //$NON-NLS-1$ //$NON-NLS-2$
         "import_project_from_file", "import_existing_project", //$NON-NLS-1$ //$NON-NLS-2$
         "delete_project", "create_project", "set_extension_base_project", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "get_event_log", "get_mcp_history", "get_bm_activity"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        "get_event_log", "get_mcp_history", "get_bm_activity", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        "build_external_objects", "edt_dialog", "get_job_status", "cancel_job", "ask_workmate"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
 
     PROBLEMS("problems", "Errors & Problems", //$NON-NLS-1$ //$NON-NLS-2$
         "Error reporting, validation, and workspace markers (bookmarks, tasks)", //$NON-NLS-1$
@@ -48,23 +50,23 @@ public enum ToolGroup
         "Metadata tag management", //$NON-NLS-1$
         "get_tags", "get_objects_by_tags"), //$NON-NLS-1$ //$NON-NLS-2$
 
-    APPLICATIONS("applications", "Applications & Testing", //$NON-NLS-1$ //$NON-NLS-2$
-        "Application and infobase management, external-object builds, launch, testing, " //$NON-NLS-1$
-            + "background jobs, and Workmate", //$NON-NLS-1$
-        "edt_dialog", "get_applications", "infobase_sessions", "infobase_extensions", "standalone_server", "list_configurations", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        "create_launch_config", "delete_launch_config", //$NON-NLS-1$ //$NON-NLS-2$
-        "create_infobase", "delete_infobase", "update_database", "launch", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        "terminate_launch", "run_yaxunit_tests", "ask_workmate", "get_job_status", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        "cancel_job", "build_external_objects", "set_infobase_credentials", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "export_configuration_to_file"), //$NON-NLS-1$
+    APPLICATIONS("applications", "Applications", //$NON-NLS-1$ //$NON-NLS-2$
+        "Launch configurations, applications and infobases", //$NON-NLS-1$
+        "list_configurations", "create_launch_config", "delete_launch_config", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        "launch", "terminate_launch", "get_applications", "standalone_server", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        "create_infobase", "delete_infobase", "update_database", "infobase_sessions", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        "infobase_extensions", "set_infobase_credentials", "export_configuration_to_file"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
-    DEBUG("debug", "Debugging", //$NON-NLS-1$ //$NON-NLS-2$
-        "Breakpoints, stepping, variables, expression evaluation, and profiling", //$NON-NLS-1$
+    /** Keeps the id "debug" of the former Debugging group. */
+    DEBUG("debug", "Testing & Debugging", //$NON-NLS-1$ //$NON-NLS-2$
+        "Working in a running test client, screenshots, YAXUnit tests, breakpoints, stepping, variables, " //$NON-NLS-1$
+            + "expression evaluation, and profiling", //$NON-NLS-1$
+        "get_client_ui", "client_ui_action", "get_client_screenshot", "run_yaxunit_tests", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
         "set_breakpoint", "set_error_breakpoint", "remove_breakpoint", "list_breakpoints", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
         "wait_for_break", //$NON-NLS-1$
         "get_variables", "set_variable", "step", "resume", "debug_pause", "evaluate_expression", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
         "debug_status", "start_profiling", "stop_profiling", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "get_profiling_results", "manage_profiling_results"), //$NON-NLS-1$
+        "get_profiling_results", "manage_profiling_results"), //$NON-NLS-1$ //$NON-NLS-2$
 
     BSL_CODE("bslCode", "BSL Code", //$NON-NLS-1$ //$NON-NLS-2$
         "Module source reading/writing, structure, search, call hierarchy, navigation, and forms", //$NON-NLS-1$

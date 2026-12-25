@@ -179,7 +179,8 @@ public class ToolGroupTest
         assertTrue(tools.contains("get_event_log")); //$NON-NLS-1$
         assertTrue(tools.contains("get_mcp_history")); //$NON-NLS-1$
         assertTrue(tools.contains("get_bm_activity")); //$NON-NLS-1$
-        assertEquals(21, tools.size());
+        assertTrue(tools.containsAll(Set.of("build_external_objects", "edt_dialog", "get_job_status", "cancel_job", "ask_workmate")));
+        assertEquals(26, tools.size());
     }
 
     @Test
@@ -197,8 +198,20 @@ public class ToolGroupTest
         // Pausing a running session is the counterpart of resume, so it rides the same group.
         assertTrue(tools.contains("debug_pause")); //$NON-NLS-1$
         assertTrue(tools.contains("manage_profiling_results")); //$NON-NLS-1$
+        assertTrue(tools.containsAll(Set.of("get_client_screenshot", "get_client_ui", "client_ui_action", "run_yaxunit_tests")));
+        assertEquals("Testing & Debugging", ToolGroup.DEBUG.getDisplayName());
+        assertEquals("the id is stored in presets and environments", "debug", ToolGroup.DEBUG.getId());
         assertFalse(tools.contains("debug_yaxunit_tests"));
-        assertEquals(16, tools.size());
+        assertEquals(20, tools.size());
+    }
+
+    @Test
+    public void testApplicationsGroupHoldsOnlyLaunchConfigurationsApplicationsAndInfobases()
+    {
+        assertEquals(Set.of("list_configurations", "create_launch_config", "delete_launch_config", "launch", "terminate_launch",
+            "get_applications", "standalone_server", "create_infobase", "delete_infobase", "update_database",
+            "infobase_sessions", "infobase_extensions", "set_infobase_credentials", "export_configuration_to_file"),
+            Set.copyOf(ToolGroup.APPLICATIONS.getToolNames()));
     }
 
     @Test

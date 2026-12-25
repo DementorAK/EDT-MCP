@@ -21,7 +21,7 @@ WHAT IS COVERED
 from harness import _post, _fail, assert_no_diff, e2e_test, initialize
 
 SKILLS = ("edt-work-through-tools", "edt-metadata-changes", "edt-bsl-code", "edt-module-address",
-          "edt-long-operations", "edt-run-and-debug")
+          "edt-long-operations", "edt-run-and-debug", "edt-test-client")
 
 
 def _uri(name):

@@ -36,9 +36,9 @@ def test_discover_and_load_skills_without_opt_in():
     assert "skill://" in discovery["instructions"]
     skills = modern_rpc("skills/list")["skills"]
     resources = {r["uri"] for r in modern_rpc("resources/list")["resources"]}
-    assert len(skills) == 6
+    assert len(skills) == 7
     assert {s["frontmatter"]["name"] for s in skills} == {
-        "edt-bsl-code", "edt-long-operations", "edt-run-and-debug", "edt-metadata-changes", "edt-work-through-tools",
+        "edt-bsl-code", "edt-long-operations", "edt-run-and-debug", "edt-test-client", "edt-metadata-changes", "edt-work-through-tools",
         "edt-module-address"}
     for skill in skills:
         uri = skill["uri"]

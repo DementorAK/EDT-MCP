@@ -26,6 +26,8 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | Version | Content |
 |---|---|
 | 1.0.0 | The original project at commit [`e3b437c2`](https://github.com/DitriXNew/EDT-MCP/commit/e3b437c2cdec50649356e37249ede75b1d38a714) of 2026-12-24 (59 commits after its v2.33.0), with the fork's supplier, update site, version numbers and documentation |
+| 1.1.0 | Working in a running test client: `get_client_ui`, `client_ui_action`, `get_client_screenshot` and the `edt-test-client` skill. The preference group **Debugging** became **Testing & Debugging** and holds every testing tool; **Applications** holds only launch configurations, applications and infobases. The Development preset keeps the testing tools on |
+| 1.2.0 (planned) | Revised tool groups and skills; removal of integrations with other products (Workmate, YAXUnit and others), of metadata tags and other Navigator add-ons, and of the Privacy section |
 
 The third number grows by one for each release that only fixes errors or merges the original project.
 

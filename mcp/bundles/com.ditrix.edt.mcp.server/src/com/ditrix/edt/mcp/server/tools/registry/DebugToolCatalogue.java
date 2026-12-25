@@ -9,9 +9,12 @@ package com.ditrix.edt.mcp.server.tools.registry;
 import java.util.List;
 
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
+import com.ditrix.edt.mcp.server.tools.impl.ClientUiActionTool;
 import com.ditrix.edt.mcp.server.tools.impl.DebugPauseTool;
 import com.ditrix.edt.mcp.server.tools.impl.DebugStatusTool;
 import com.ditrix.edt.mcp.server.tools.impl.EvaluateExpressionTool;
+import com.ditrix.edt.mcp.server.tools.impl.GetClientScreenshotTool;
+import com.ditrix.edt.mcp.server.tools.impl.GetClientUiTool;
 import com.ditrix.edt.mcp.server.tools.impl.GetProfilingResultsTool;
 import com.ditrix.edt.mcp.server.tools.impl.ManageProfilingResultsTool;
 import com.ditrix.edt.mcp.server.tools.impl.GetVariablesTool;
@@ -46,6 +49,9 @@ final class DebugToolCatalogue
         catalogue.add(new DebugPauseTool());
         catalogue.add(new EvaluateExpressionTool());
         catalogue.add(new DebugStatusTool());
+        catalogue.add(new GetClientScreenshotTool());
+        catalogue.add(new GetClientUiTool());
+        catalogue.add(new ClientUiActionTool());
         catalogue.add(new StartProfilingTool());
         catalogue.add(new StopProfilingTool());
         catalogue.add(new GetProfilingResultsTool());

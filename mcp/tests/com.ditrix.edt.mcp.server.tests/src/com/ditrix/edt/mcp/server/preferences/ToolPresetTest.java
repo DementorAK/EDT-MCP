@@ -151,6 +151,12 @@ public class ToolPresetTest
         assertTrue("Should disable stop_profiling", //$NON-NLS-1$
             disabled.contains("stop_profiling")); //$NON-NLS-1$
 
+        // Testing shares the group with the debugger, but stays on
+        for (String tool : Set.of("run_yaxunit_tests", "get_client_ui", "client_ui_action", "get_client_screenshot"))
+        {
+            assertFalse("Should not disable " + tool, disabled.contains(tool));
+        }
+
         // Should NOT disable BSL code or refactoring
         assertFalse("Should not disable write_module_source", disabled.contains("write_module_source"));
         assertFalse("Should not disable rename_metadata_object", disabled.contains("rename_metadata_object"));

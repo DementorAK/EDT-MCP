@@ -442,6 +442,8 @@ public final class InputSchemaCompactor
         // The value is EVALUATED on the suspended target as a BSL expression, so it can
         // call application code - it is not an inert literal being stored.
         keep.put("set_variable", asSet("value")); //$NON-NLS-1$ //$NON-NLS-2$
+        // The key of a cell is an element name and not a column title, and value means three different things.
+        keep.put("client_ui_action", asSet("row", "value")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
     private static Set<String> asSet(String... names)

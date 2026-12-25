@@ -133,6 +133,13 @@ public final class ClientWindowRegistry
         ENTRIES.put(launch, new Entry(request, new WindowAdjustment.Outcome(true, owner.limitation()), owner.pid(), owner, process));
     }
 
+    /** The isolated Windows client of that launch, or {@code null} when the client runs on the user's desktop. */
+    static WindowsIsolatedClient isolatedWindowsClient(ILaunch launch)
+    {
+        Entry entry = ENTRIES.get(launch);
+        return entry != null && entry.owner() instanceof WindowsIsolatedClient client ? client : null;
+    }
+
     /** Only registered Windows isolated clients own a desktop that may be inspected. */
     public static Map<String, Object> diagnose(ILaunch launch, String windowId)
     {

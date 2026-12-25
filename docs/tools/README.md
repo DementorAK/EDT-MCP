@@ -4,7 +4,7 @@ This reference provides generated descriptions, parameters and guides; [tool ove
 
 One page per tool: what it does, every parameter, and how it works. Generated from the live server by `docs/generate_tool_docs.py` (re-run to refresh; the source of truth is each tool's Java).
 
-**119 tools.**
+**122 tools.**
 
 ## Core
 
@@ -80,10 +80,13 @@ One page per tool: what it does, every parameter, and how it works. Generated fr
 
 | Tool | Description |
 |------|-------------|
+| [`client_ui_action`](client_ui_action.md) | Do one user action in a running 1C client (launched with automatedTestingMode 'TESTCLIENT'): open a navigation link, click, fill a field, work with table row… |
 | [`debug_pause`](debug_pause.md) | Pause a running 1C debug session now and return where it is executing (thread and stack frames); unlike wait_for_break, it requests the suspend itself. Param… |
 | [`debug_status`](debug_status.md) | Check which EDT debug sessions are running or paused. Parameters and examples: get_tool_guide('debug_status'). |
 | [`evaluate_expression`](evaluate_expression.md) | Evaluate a BSL expression in a paused debug frame and return the value. WARNING: this executes arbitrary code in the running application - it can change stat… |
 | [`get_applications`](get_applications.md) | Discover infobases connected to an EDT project. Parameters and examples: get_tool_guide('get_applications'). |
+| [`get_client_screenshot`](get_client_screenshot.md) | Take a PNG of a running 1C client's window (Windows), without bringing it to the front. Shows live infobase data, unlike get_form_screenshot, which renders t… |
+| [`get_client_ui`](get_client_ui.md) | Read a running 1C client as a user sees it: open windows, messages, the active form's elements with their names and values, or a table's rows. The client mus… |
 | [`get_variables`](get_variables.md) | Inspect runtime variables in a paused debug frame. Parameters and examples: get_tool_guide('get_variables'). |
 | [`launch`](launch.md) | Start a 1C application in EDT debug (default) or run mode. An already-running session is NOT relaunched - the call short-circuits with alreadyRunning:true; r… |
 | [`list_breakpoints`](list_breakpoints.md) | Review configured BSL line breakpoints and workspace-wide break-on-error state. Full parameters and examples: call get_tool_guide('list_breakpoints'). |

@@ -16,6 +16,7 @@ The plugin ships both local stdio and HTTP transports; choose the setup your cli
 - Edit BSL in blocks (lines, methods, several edits in one call), metadata, forms, text templates and XDTO packages.
 - Inspect form layouts and capture screenshots.
 - Launch clients normally, minimized, on another screen or isolated (Windows/Linux; hidden on macOS); update databases and manage infobase sessions.
+- Work in a running 1C client as a user does: read forms, fill in fields, press buttons, take screenshots.
 - Debug, profile and run YAXUnit tests.
 - Compare configurations against git revisions.
 - Organize the Navigator with metadata tags and groups.
@@ -158,6 +159,7 @@ EDT attaches on MCP 2026-07-28.
 | `edt-module-address` | Passing a module as `fqn` + `moduleType`, and a refused module address |
 | `edt-long-operations` | Job mode: `jobId`, polling, cancelling, an unknown outcome and safe retries |
 | `edt-run-and-debug` | Launching, updating an infobase, breakpoints and YAXUnit runs |
+| `edt-test-client` | Working in a running 1C client as a user does: forms, fields, buttons, tables, screenshots |
 
 A skill lists the tools it covers in its frontmatter (`metadata.edt-mcp-tools`). The guide of each listed tool and
 its error text name the skill. The **Skills** tab of the plugin preferences shows every skill with its description,

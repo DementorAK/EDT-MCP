@@ -309,7 +309,7 @@ public class DestructiveConsentGateTest
                 "delete_infobase", "infobase_sessions", "infobase_extensions", "standalone_server", "modify_metadata", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
                 "dcs", "git", "business_process_route_map", "project_checks", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
                 "merge_rules", "ask_workmate", "manage_profiling_results", "manage_tech_log", //$NON-NLS-1$ //$NON-NLS-2$
-                "write_module_source"), //$NON-NLS-1$
+                "write_module_source", "client_ui_action"), //$NON-NLS-1$ //$NON-NLS-2$
             DestructiveConsentGate.GATED_TOOLS);
     }
 
@@ -359,6 +359,7 @@ public class DestructiveConsentGateTest
         assertFalse(gate.isSessionAllowed("git:push"));
         assertEquals("git", DestructiveConsentGate.preferenceName("git:add"));
         assertEquals("git", DestructiveConsentGate.preferenceName("git:push"));
+        assertEquals("client_ui_action", DestructiveConsentGate.preferenceName("client_ui_action:app-1"));
         assertEquals("ask_workmate", DestructiveConsentGate.preferenceName("ask_workmate"));
     }
 

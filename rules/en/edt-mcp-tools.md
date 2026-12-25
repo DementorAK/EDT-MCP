@@ -50,9 +50,9 @@ In plugin settings (`Window -> Preferences -> MCP Server -> Tools`) the user sel
 | Preset | What is disabled |
 |---|---|
 | **All Tools** | Nothing (all currently enabled tools) |
-| **Analysis Only** | Groups Applications & Testing, Debugging, BSL Code, Refactoring, Translation + `export_configuration_to_xml` + `import_configuration_from_xml`. Also off: the Core writers `clean_project`, `resync_to_disk`, `create_project`, `delete_project`, `set_extension_base_project`, the git branch changes (`switch_git_branch`, `create_git_branch`) and infobase binding (`set_branch_infobase`), plus `project_checks` and `manage_tech_log` in Errors & Problems. Available: Core reads, comparison, git branch listing, the other Errors & Problems tools, Code Intelligence, Tags; `revalidate_objects` and `enable_toolset` stay enabled |
+| **Analysis Only** | Groups Applications, Testing & Debugging, BSL Code, Refactoring, Translation + `export_configuration_to_xml` + `import_configuration_from_xml`. Also off: the Core writers `clean_project`, `resync_to_disk`, `create_project`, `delete_project`, `set_extension_base_project`, the git branch changes (`switch_git_branch`, `create_git_branch`) and infobase binding (`set_branch_infobase`), plus `project_checks` and `manage_tech_log` in Errors & Problems. Available: Core reads, comparison, git branch listing, the other Errors & Problems tools, Code Intelligence, Tags; `revalidate_objects` and `enable_toolset` stay enabled |
 | **Code Review** | Same as Analysis Only, **plus** all BSL Code tools become available **except** `write_module_source`. So available: `read_method_source`, `read_module_source`, `get_module_structure`, `list_modules`, `search_in_code`, `get_method_call_hierarchy`, `go_to_definition`, `get_symbol_info`, `get_form_layout_snapshot`, `get_form_screenshot`, `validate_query` |
-| **Development** | The Debugging group and default-off tools (currently raw `git` and `ask_workmate`). `run_yaxunit_tests` remains available from Applications for normal runs; although `debug=true` can start, its inspection and cleanup tools are disabled, so do not start a debug run until Debugging is enabled. Refactoring, Translation, BSL Code, and the remaining Applications tools are available |
+| **Development** | The debugger and the profiler, and default-off tools (currently raw `git`, `ask_workmate` and `get_form_screenshot`). `run_yaxunit_tests` and the test-client tools stay available; do not start a run with `debug=true`, because its inspection tools are disabled. Refactoring, Translation, BSL Code and Applications are available |
 
 ## Configurable parameter defaults
 
@@ -112,7 +112,7 @@ In the settings UI some tools have configurable limit defaults (applied when the
 | `get_tags` | All project tags with descriptions and object counts |
 | `get_objects_by_tags` | Objects filtered by tags, with FQNs and tag descriptions |
 
-### 5. Applications & Testing (5)
+### 5. Applications (4)
 
 | Tool | Purpose | When to use |
 |---|---|---|
@@ -120,9 +120,17 @@ In the settings UI some tools have configurable limit defaults (applied when the
 | `list_configurations` | Launch configurations (runtime-client + Attach) with current running/suspended state | Before `launch` |
 | `update_database` | Update an infobase. Two ways to identify: `launchConfigurationName` **or** `projectName + applicationId`. Mode full/incremental | On request |
 | `launch` | Launch in debug (default) or run mode. Same identification: `launchConfigurationName` (incl. debug-only Attach) **or** `projectName + applicationId` | On request |
+
+### 6. Testing & Debugging: testing (4)
+
+| Tool | Purpose | When to use |
+|---|---|---|
+| `get_client_ui` | Read a running test client: windows, messages, form elements with values, table rows | After `launch` with `automatedTestingMode="TESTCLIENT"` |
+| `client_ui_action` | One user action in the client: open, click, input, select, table rows. Changes real data | On request; load the skill `edt-test-client` |
+| `get_client_screenshot` | PNG of a client window (Windows) | To check the look |
 | `run_yaxunit_tests` | Run YAxUnit tests, parse JUnit XML, Markdown report | After edits, if the project has tests |
 
-### 6. Debugging (14 non-deprecated tools)
+#### Debugger and profiler (14 non-deprecated tools)
 
 | Tool | Purpose |
 |---|---|

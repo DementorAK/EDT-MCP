@@ -46,7 +46,8 @@ never gated), `apply_metadata_changes` **once for a batch that deletes**, `infob
 load or uninstall an extension**, `standalone_server` **only to stop or restart a running server**,
 `business_process_route_map` **for `remove` and for a `replace` of an existing map**,
 `manage_tech_log` **to start or stop a capture and to export**, `manage_profiling_results` **to
-export and import**, and `write_module_source` **only for `deleteModule`, which removes an empty
+export and import**, `client_ui_action` **for every action in a running 1C client** ("Allow for this
+session" covers one infobase), and `write_module_source` **only for `deleteModule`, which removes an empty
 module** — no other edit of BSL is gated.
 
 Configure it in **Window → Preferences → MCP Server**:
@@ -54,7 +55,7 @@ Configure it in **Window → Preferences → MCP Server**:
 - **Consent level** (General tab), one of:
   - **Ask always** *(default)* — every gated operation shows a confirmation dialog with a compact
     preview (the tool, what will be affected, a count and the top few names) and **Allow** / **Reject**
-    / **Allow for this session** buttons (the last remembers that tool or Git subcommand until EDT restarts).
+    / **Allow for this session** buttons (the last remembers that tool, Git subcommand or client infobase until EDT restarts).
   - **Allow all** — never ask; every destructive write proceeds. Use this for unattended/automated runs.
   - **Ask, except allowed tools** — ask, except for the tools you tick in the **Tools** tab.
 - **Per-tool checkbox** (Tools tab) — active only at the *Ask, except allowed tools* level: tick a tool
@@ -138,6 +139,8 @@ so this is an accepted risk: the consent dialog does not make arbitrary code unr
 | Start the application (`launch`, `run_yaxunit_tests`, `debug_yaxunit_tests`) | No; `launch` updates the infobase first by default (`updateBeforeLaunch=true`) and confirms that update's prompt |
 | Arbitrary BSL in a debug session (`evaluate_expression`) | No. Both evaluation and `set_variable` can change the running application without a prompt |
 | Direct `ask_workmate` invocation (`workmateTool`) | Yes on windowed EDT under the default policy. Explicit headless hosts always allow it. Chat does not ask |
+| Read the forms of a running client (`get_client_ui`, `get_client_screenshot`) | No. Both show live infobase data |
+| Act in a running client (`client_ui_action`) | Yes; a button can run any code of the application |
 | End infobase sessions, delete a project or an infobase, load or uninstall an extension | Yes |
 | Write-capable `git` subcommands | Yes; read-only ones never |
 | Switch the Git branch (`switch_git_branch`), bind a branch's infobase (`set_branch_infobase`) | No |
