@@ -22,7 +22,9 @@ import org.eclipse.debug.core.DebugException;
 import org.eclipse.debug.core.model.IStackFrame;
 import org.eclipse.debug.core.model.IVariable;
 
+import com._1c.g5.v8.dt.debug.core.model.IBslVariable;
 import com.ditrix.edt.mcp.server.tools.IMcpTool.ResponseType;
+import com.ditrix.edt.mcp.server.utils.DebugFrameFixture;
 import com.ditrix.edt.mcp.server.utils.DebugSessionRegistry;
 import com.google.gson.JsonParser;
 
@@ -172,5 +174,51 @@ public class SetVariableToolTest
         // any live access.
         String result = new SetVariableTool().execute(params);
         assertTrue(result.contains("stale frameRef")); //$NON-NLS-1$
+    }
+
+    private static SetVariableTool toolWaiting(long ms)
+    {
+        return new SetVariableTool()
+        {
+            @Override
+            long evaluationWaitMs()
+            {
+                return ms;
+            }
+        };
+    }
+
+    /** The name is looked up among the variables the debugger answers with, as in get_variables. */
+    @Test
+    public void testWaitsForTheLocalsBeforeLookingTheNameUp() throws Exception
+    {
+        IBslVariable total = DebugFrameFixture.variable("Total"); //$NON-NLS-1$
+        when(total.supportsValueModification()).thenReturn(false);
+        long frameRef = DebugSessionRegistry.get().registerFrame(new DebugFrameFixture(total).frame);
+
+        Map<String, String> params = new HashMap<>();
+        params.put("frameRef", String.valueOf(frameRef)); //$NON-NLS-1$
+        params.put("variableName", "Total"); //$NON-NLS-1$ //$NON-NLS-2$
+        params.put("value", "0"); //$NON-NLS-1$ //$NON-NLS-2$
+        String result = toolWaiting(60_000L).execute(params);
+
+        // The name resolved after the wait: the answer is about the variable itself, not "not found".
+        assertTrue(result, result.contains("read-only")); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testStillEvaluatingAsksForARetryAndSetsNothing() throws Exception
+    {
+        long frameRef = DebugSessionRegistry.get().registerFrame(
+            new DebugFrameFixture((IBslVariable[])null).frame);
+
+        Map<String, String> params = new HashMap<>();
+        params.put("frameRef", String.valueOf(frameRef)); //$NON-NLS-1$
+        params.put("variableName", "Total"); //$NON-NLS-1$ //$NON-NLS-2$
+        params.put("value", "0"); //$NON-NLS-1$ //$NON-NLS-2$
+        String result = toolWaiting(30L).execute(params);
+
+        assertTrue(result, result.contains("still evaluating")); //$NON-NLS-1$
+        assertTrue(result, result.contains("Retry set_variable")); //$NON-NLS-1$
     }
 }

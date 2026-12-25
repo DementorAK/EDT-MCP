@@ -8,20 +8,20 @@ package com.ditrix.edt.mcp.server.tools.impl;
 
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import org.eclipse.debug.core.model.IStackFrame;
 import org.eclipse.debug.core.model.IVariable;
 
 import com.ditrix.edt.mcp.server.host.Log;
-import com._1c.g5.v8.dt.debug.core.model.IBslVariable;
 import com.ditrix.edt.mcp.server.protocol.JsonSchemaBuilder;
 import com.ditrix.edt.mcp.server.protocol.JsonNumbers;
 import com.ditrix.edt.mcp.server.protocol.JsonUtils;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
+import com.ditrix.edt.mcp.server.utils.BoundedJob;
 import com.ditrix.edt.mcp.server.utils.DebugFrameResolver;
 import com.ditrix.edt.mcp.server.utils.DebugSessionRegistry;
+import com.ditrix.edt.mcp.server.utils.FrameVariables;
 import com.ditrix.edt.mcp.server.utils.VariableSerializer;
 
 /**
@@ -40,7 +40,11 @@ public class GetVariablesTool implements IMcpTool
     private static final String COUNT = "count"; //$NON-NLS-1$
 
     public static final String NAME = "get_variables"; //$NON-NLS-1$
-    private static final long EVALUATION_WAIT_MS = 1_000L;
+    /** Covers the locals and every level of a path: each of them is one round trip to the debugger. */
+    static final long EVALUATION_WAIT_MS = 5_000L;
+    static final String FRAME_OF_THE_OTHER_SIDE = "EDT cannot read variables in this frame: the call stack " //$NON-NLS-1$
+        + "crosses a client/server call, and only the frames of the stopped side are readable. Use a " //$NON-NLS-1$
+        + "frame nearer to the top of the stack, or stop on the other side with set_breakpoint."; //$NON-NLS-1$
 
     @Override
     public String getName()
@@ -109,7 +113,16 @@ public class GetVariablesTool implements IMcpTool
             {
                 return fr.error;
             }
+            if (!FrameVariables.isReadable(fr.frame))
+            {
+                return ToolResult.error(FRAME_OF_THE_OTHER_SIDE).toJson();
+            }
             return serializeVariables(registry, fr.frame, expandPath);
+        }
+        catch (InterruptedException e)
+        {
+            Thread.currentThread().interrupt();
+            return ToolResult.error("interrupted").toJson(); //$NON-NLS-1$
         }
         catch (Exception e)
         {
@@ -132,63 +145,32 @@ public class GetVariablesTool implements IMcpTool
     static String serializeVariables(DebugSessionRegistry registry, IStackFrame frame, String expandPath,
         long waitMs) throws Exception
     {
-        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(waitMs);
-        IVariable[] variables = frame.getVariables();
-        while (evaluationPending(variables))
+        IVariable[] variables;
+        try
         {
-            long left = deadline - System.nanoTime();
-            if (left <= 0)
+            BoundedJob.Deadline deadline = new BoundedJob.Deadline(waitMs);
+            variables = FrameVariables.locals(frame, deadline);
+            if (expandPath != null && !expandPath.isEmpty())
             {
-                return ToolResult.success().put(VARIABLES, List.of()).put(COUNT, 0)
-                    .put("pending", true).put("message", //$NON-NLS-1$ //$NON-NLS-2$
-                        "EDT is still evaluating local variables. Retry get_variables with the same " //$NON-NLS-1$
-                            + "frameRef or threadId while the thread remains suspended.").toJson(); //$NON-NLS-1$
+                IVariable resolved = FrameVariables.resolve(variables, expandPath, deadline);
+                if (resolved == null)
+                {
+                    return ToolResult.error("expandPath not found: " + expandPath).toJson(); //$NON-NLS-1$
+                }
+                variables = FrameVariables.members(resolved, deadline);
             }
-            try
-            {
-                TimeUnit.NANOSECONDS.sleep(Math.min(left, TimeUnit.MILLISECONDS.toNanos(25)));
-            }
-            catch (InterruptedException e)
-            {
-                Thread.currentThread().interrupt();
-                throw e;
-            }
-            variables = frame.getVariables();
         }
-        List<Map<String, Object>> vars;
-        if (expandPath != null && !expandPath.isEmpty())
+        catch (FrameVariables.StillEvaluatingException e)
         {
-            IVariable resolved = VariableSerializer.resolvePath(variables, expandPath);
-            if (resolved == null)
-            {
-                return ToolResult.error("expandPath not found: " + expandPath).toJson(); //$NON-NLS-1$
-            }
-            vars = VariableSerializer.serializeChildren(resolved, registry);
+            return ToolResult.success().put(VARIABLES, List.of()).put(COUNT, 0)
+                .put("pending", true).put("message", //$NON-NLS-1$ //$NON-NLS-2$
+                    e.getMessage() + ". Retry get_variables with the same " //$NON-NLS-1$
+                        + "frameRef or threadId while the thread remains suspended.").toJson(); //$NON-NLS-1$
         }
-        else
-        {
-            vars = variables == null ? List.of() : VariableSerializer.serializeVariables(variables, registry);
-        }
+        List<Map<String, Object>> vars = VariableSerializer.serializeVariables(variables, registry);
         return ToolResult.success()
             .put(VARIABLES, vars)
             .put(COUNT, vars.size())
             .toJson();
     }
-
-    private static boolean evaluationPending(IVariable[] variables)
-    {
-        if (variables != null)
-        {
-            for (IVariable variable : variables)
-            {
-                // EDT's BslPlaceholderVariable implements this public pending-evaluation contract.
-                if (variable instanceof IBslVariable bsl && !bsl.isEvaluated())
-                {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
 }

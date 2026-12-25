@@ -118,8 +118,11 @@ public class MetadataReferenceService
      * bound}: the search stops one reference past {@link ReferenceSearchBound#limit()} or when the time
      * budget runs out, and the report then says so instead of claiming a total (issue #931).
      * Must be invoked on the UI thread (see {@code FindReferencesTool}).
+     *
+     * @param indexPending whether modules written lately may be missing from the BSL index; the report says so
      */
-    public String findReferences(String projectName, String objectFqn, ReferenceSearchBound bound, Scope scope)
+    public String findReferences(String projectName, String objectFqn, ReferenceSearchBound bound, Scope scope,
+        boolean indexPending)
     {
         // Normalize Russian metadata type names: "Справочник.Номенклатура" -> "Catalog.Номенклатура"
         objectFqn = MetadataTypeUtils.normalizeFqn(objectFqn);
@@ -163,6 +166,7 @@ public class MetadataReferenceService
         MdObject targetObject = resolvedTarget.object();
         ReferenceCollector collector = resolvedTarget.collector();
         collector.scope = scope;
+        collector.indexPending = indexPending;
         try
         {
             IProject baseProject = scope == Scope.METADATA ? null : resolvedTarget.base();
@@ -419,6 +423,11 @@ public class MetadataReferenceService
         {
             note = note == null ? checksNote : note + "\n\n" + checksNote; //$NON-NLS-1$
         }
+        if (collector.indexPending)
+        {
+            String buildNote = pendingBuildScanNote(objectFqn);
+            note = note == null ? buildNote : note + "\n\n" + buildNote; //$NON-NLS-1$
+        }
         if (note == null && collector.bslScanIncompleteForReport)
         {
             note = genericIncompleteScanNote(objectFqn);
@@ -536,23 +545,6 @@ public class MetadataReferenceService
     private static String eventAndHandler(String separator, String event, String handler)
     {
         return separator + "event " + orNotSet(event) + separator + "handler " + orNotSet(handler);
-    }
-
-    private static EventSubscription sourceSubscription(IBmObject object, EStructuralFeature feature)
-    {
-        if (object instanceof EventSubscription subscription
-            && feature == MdClassPackage.Literals.EVENT_SUBSCRIPTION__SOURCE)
-        {
-            return subscription;
-        }
-        // References to produced types originate on the subscription's contained source.
-        if (object instanceof TypeDescription source && feature == McorePackage.Literals.TYPE_DESCRIPTION__TYPES
-            && source.eContainingFeature() == MdClassPackage.Literals.EVENT_SUBSCRIPTION__SOURCE
-            && source.eContainer() instanceof EventSubscription subscription)
-        {
-            return subscription;
-        }
-        return null;
     }
 
     private static String orNotSet(String value)
@@ -803,10 +795,13 @@ public class MetadataReferenceService
         final Map<String, ProjectState> notReady;
         final List<String> extensionNames;
         final String projectName;
+        /** Why the scope is undetermined, else {@code null}. */
+        final String reason;
 
         private ScanGap(Kind kind, Map<String, ProjectState> notReady,
-            List<String> extensionNames, String projectName)
+            List<String> extensionNames, String projectName, String reason)
         {
+            this.reason = reason;
             this.kind = kind;
             this.notReady = Collections.unmodifiableMap(new LinkedHashMap<>(notReady));
             this.extensionNames = Collections.unmodifiableList(new ArrayList<>(extensionNames));
@@ -818,7 +813,7 @@ public class MetadataReferenceService
             if (!snapshot.isDetermined())
             {
                 return new ScanGap(Kind.UNDETERMINED, Collections.emptyMap(),
-                    Collections.emptyList(), projectName);
+                    Collections.emptyList(), projectName, snapshot.undeterminedReason());
             }
             if (snapshot.isAllReady())
             {
@@ -834,7 +829,7 @@ public class MetadataReferenceService
             {
                 extensions.add(extension.getName());
             }
-            return new ScanGap(Kind.NOT_READY, notReady, extensions, projectName);
+            return new ScanGap(Kind.NOT_READY, notReady, extensions, projectName, null);
         }
     }
 
@@ -851,6 +846,14 @@ public class MetadataReferenceService
             + "Retry once list_projects reports every project ready."; //$NON-NLS-1$
     }
 
+    /** The note for a search that ran before the build that indexes written modules had ended. */
+    static String pendingBuildScanNote(String objectFqn)
+    {
+        return "**Scan incomplete:** the workspace build that indexes changed BSL modules has not finished, so " //$NON-NLS-1$
+            + "references to " + objectFqn + " written since the last build may be missing and the count above " //$NON-NLS-1$ //$NON-NLS-2$
+            + "may be low. Retry in a few seconds."; //$NON-NLS-1$
+    }
+
     /** Exact diagnostic wording, separate from the reference count and grouping. */
     static String incompleteScanNote(String objectFqn, ScanGap gap)
     {
@@ -861,9 +864,10 @@ public class MetadataReferenceService
         if (gap.kind == ScanGap.Kind.UNDETERMINED)
         {
             return "**Scan incomplete:** the search scope of project '" + gap.projectName //$NON-NLS-1$
-                + "' could not be determined (EDT project contexts are changing), so adopted copies of " //$NON-NLS-1$
+                + "' could not be determined (" + gap.reason + "), so adopted copies of " //$NON-NLS-1$ //$NON-NLS-2$
                 + objectFqn + " in its extensions were not searched and the count above may be low. " //$NON-NLS-1$
-                + "Wait for list_projects to report every project 'ready' and retry."; //$NON-NLS-1$
+                + "Wait for list_projects to report every project 'ready' and retry; if every project is " //$NON-NLS-1$
+                + "ready already, the reason in brackets is what to fix."; //$NON-NLS-1$
         }
         List<String> states = new ArrayList<>();
         for (Map.Entry<String, ProjectState> entry : gap.notReady.entrySet())
@@ -1211,6 +1215,8 @@ public class MetadataReferenceService
          * with no extension project holds no adopted copy (see {@link #recordAdoptedTargetsOutcome}).
          */
         private boolean bslScanIncompleteForReport;
+        /** Whether modules written lately may be missing from the index; set by {@code find_references}. */
+        boolean indexPending;
         /** Where EDT skips its checks, so its deep analysis never indexes manager references. */
         private SkippedChecks skippedChecks = SkippedChecks.NONE;
 
@@ -1540,21 +1546,30 @@ public class MetadataReferenceService
                 {
                     continue;
                 }
-                EStructuralFeature feature = ref.getFeature();
-                String name = feature == null ? null : feature.getName();
-                String label = producedType ? "Type: " + (name == null ? "" : name) : name;
-                ReferenceInfo info = new ReferenceInfo(category, sourcePath, label, sourceObject);
-                EventSubscription subscription = sourceSubscription(sourceObject, feature);
-                if (subscription != null)
-                {
-                    info.detail = eventAndHandler("; ", subscription.getEvent(), subscription.getHandler());
-                }
-                else if (!producedType && sourceObject instanceof ObjectRights rights)
-                {
-                    info.detail = rightsDetail(rights);
-                }
-                addReference(info);
+                addReference(backReference(ref, sourceObject, category, sourcePath, producedType));
             }
+        }
+
+        private ReferenceInfo backReference(IBmCrossReference ref, IBmObject sourceObject, String category,
+            String sourcePath, boolean producedType)
+        {
+            EStructuralFeature feature = ref.getFeature();
+            String label = feature == null ? null : feature.getName();
+            if (producedType)
+            {
+                label = "Type: " + (label == null ? "" : label);
+            }
+            ReferenceInfo info = new ReferenceInfo(category, sourcePath, label, sourceObject);
+            EventSubscription subscription = sourceSubscription(sourceObject, feature);
+            if (subscription != null)
+            {
+                info.detail = eventAndHandler("; ", subscription.getEvent(), subscription.getHandler());
+            }
+            else if (!producedType && sourceObject instanceof ObjectRights rights)
+            {
+                info.detail = rightsDetail(rights);
+            }
+            return info;
         }
 
         private void collectProducedTypesReferences(IBmEngine engine, MdObject target)
@@ -1577,6 +1592,23 @@ public class MetadataReferenceService
                     collectBackReferences(engine, (IBmObject) typeItem, true);
                 }
             }
+        }
+
+        private static EventSubscription sourceSubscription(IBmObject object, EStructuralFeature feature)
+        {
+            if (object instanceof EventSubscription subscription
+                && feature == MdClassPackage.Literals.EVENT_SUBSCRIPTION__SOURCE)
+            {
+                return subscription;
+            }
+            // References to produced types originate on the subscription's contained source.
+            if (object instanceof TypeDescription source && feature == McorePackage.Literals.TYPE_DESCRIPTION__TYPES
+                && source.eContainingFeature() == MdClassPackage.Literals.EVENT_SUBSCRIPTION__SOURCE
+                && source.eContainer() instanceof EventSubscription subscription)
+            {
+                return subscription;
+            }
+            return null;
         }
 
         private void collectPredefinedItemsReferences(IBmEngine engine, MdObject target)

@@ -26,6 +26,7 @@ import static com.ditrix.edt.mcp.server.tools.dcs.DcsXmlArguments.validateFormat
 
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.UnaryOperator;
 
 import com.ditrix.edt.mcp.server.tools.dcs.DcsWriteValidation.ValidationScope;
 import com.ditrix.edt.mcp.server.utils.ReadToolExecution;
@@ -33,7 +34,9 @@ import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.utils.WriteScope;
 import com.ditrix.edt.mcp.server.utils.DcsAddress;
 import com.ditrix.edt.mcp.server.utils.DcsXmlChunkUpload;
+import com.ditrix.edt.mcp.server.utils.ProjectContext;
 import com.ditrix.edt.mcp.server.utils.ProjectStateChecker;
+import com.ditrix.edt.mcp.server.utils.WorkspacePaths;
 import com.ditrix.edt.mcp.server.utils.WrittenObjectMarkers;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -42,6 +45,37 @@ import com.google.gson.JsonParser;
 final class DcsDispatch
 {
     private DcsDispatch() { }
+
+    /**
+     * The gate a mutation asks before any EDT hand-off, with the project name; {@code null} admits the write.
+     * Replaceable by tests only.
+     */
+    /** Set while a chunked upload that passed the write gate in the same call commits its assembled document. */
+    static final ThreadLocal<Boolean> GATE_PASSED = new ThreadLocal<>();
+
+    static volatile UnaryOperator<String> writeGate = DcsDispatch::writeGateError; // NOSONAR a test seam, only ever replaced whole
+
+    /**
+     * The gate of the metadata writers: a project this server just switched to another branch still holds the
+     * previous branch's model until EDT reloads it, and a DCS write now would be exported over the checked-out
+     * files (#922); while EDT computes the model, the natural-key lookup of an upsert reads a model the other
+     * writers refuse to touch.
+     */
+    static String writeGateError(String projectName)
+    {
+        String reload = ProjectStateChecker.checkoutReloadErrorOrNull(projectName);
+        return reload != null ? reload : ProjectStateChecker.modelBuildingErrorOrNull(projectName);
+    }
+
+    /**
+     * The answer to a name no project can have, asked before anything resolves the project: the workspace throws on
+     * it. Not a refusal of {@link #writeGate}, which keeps a chunked upload for a retry.
+     */
+    static String illegalNameErrorOrNull(String projectName)
+    {
+        return WorkspacePaths.projectNameProblem(projectName) == null ? null
+            : ToolResult.error(ProjectContext.notFoundMessage(projectName)).toJson();
+    }
 
     record Call(String projectName, String rawFqn, String action, String type, String body,
         String expectedHash, String language, String format)
@@ -74,6 +108,19 @@ final class DcsDispatch
 
         private String dispatchCall(DcsAddress address, Integer limit, int offset, long startedAtMs)
         {
+            String nameError = illegalNameErrorOrNull(projectName);
+            if (nameError != null)
+            {
+                return nameError;
+            }
+            if (isMutation(action) && !Boolean.TRUE.equals(GATE_PASSED.get()))
+            {
+                String refusal = writeGate.apply(projectName);
+                if (refusal != null)
+                {
+                    return ToolResult.error(refusal).toJson();
+                }
+            }
             var display = ReadToolExecution.defaultDisplayExecutor();
             if (display == null)
             {
@@ -96,13 +143,6 @@ final class DcsDispatch
             }
             else if (isMutation(action))
             {
-                // A project this server just switched to another branch still holds the previous branch's model until
-                // EDT reloads it; a DCS write now would be exported over the checked-out files (#922).
-                String reload = ProjectStateChecker.checkoutReloadErrorOrNull(projectName);
-                if (reload != null)
-                {
-                    return ToolResult.error(reload).toJson();
-                }
                 JsonObject parsedBody = ACTION_REMOVE.equals(action) ? null
                     : JsonParser.parseString(body).getAsJsonObject();
                 WriteScope writeScope = new WriteScope();
