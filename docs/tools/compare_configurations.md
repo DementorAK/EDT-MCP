@@ -38,8 +38,9 @@ written to the project, and nothing is ever merged.
   repository: a branch, a tag, `HEAD~1`, a full or abbreviated commit id. A value git
   cannot resolve fails the job naming the value; use `list_git_branches` to see what
   exists.
-- `scope` — qualified names to compare, e.g. `["Catalog.Products","Document.Order"]`.
-  **Omitting it compares the WHOLE configuration**, which is what a vendor-release
+- `scope` — qualified names to compare, e.g. `["Catalog.Products","Document.Order"]`. A type alone
+  (`"Catalog"`) selects all its objects.
+  **Omitting `scope` compares the WHOLE configuration**, which is what a vendor-release
   comparison normally wants; it is not an error and not an empty comparison. Russian
   type tokens are accepted (`Справочник.Товары`): every structural segment is
   translated to the English token the engine matches on, while object names are kept
@@ -102,7 +103,10 @@ under the scope table; a whole-configuration run has no such limit and compares 
 everywhere.
 
 **Counters.** Total top nodes, how many differ, how many are conflicts, and how many are
-still being compared.
+still being compared. Once the comparison has finished, `Requested but not found on any side`
+names the scope entries that matched no top node: a misspelled name selects nothing, and
+names match case-sensitively, so a wrongly cased entry is named with its right spelling.
+When `limit` cut the request, the report says how many names went unchecked.
 
 **`state` says what the TREE said when it was read, not what the poll said earlier.** The
 job waits for EDT to report the comparison finished, and EDT can start rebuilding after
@@ -135,13 +139,14 @@ fill them in. Start a new comparison, or expand the objects you care about with
 | `differs between main and other` | the two sides differ, with no ancestor verdict |
 | `identical` | compared, and equal — with a scope, see **Scope**: outside it the object's own features were excluded from the comparison |
 | `not reported by the engine` | the engine attached no verdict to this node at all |
-| `not compared yet` | the tree is lazy and has not reached this node |
+| `not compared yet` | EDT has not compared this node: the tree is still being built, or the node lies under an object outside the scope |
 
 `not compared yet` and `not reported by the engine` are **not** statements about equality,
 and neither is dropped by `changedOnly`. Poll the job again, or expand the node with
 `get_comparison_node`, which waits for that node specifically and reports the state in this
 same vocabulary - the two documents decode it in one place, so they cannot word one node
-differently.
+differently. In a finished comparison with a `scope`, polling changes nothing: EDT does not
+compare what lies under an object outside the scope. Add the object to `scope` instead.
 
 ## One comparison at a time, and it stays open when it finishes
 

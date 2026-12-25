@@ -7,6 +7,7 @@
 package com.ditrix.edt.mcp.server.tools.impl;
 
 import java.util.Map;
+import java.util.function.Consumer;
 
 import org.eclipse.debug.core.DebugException;
 import org.eclipse.debug.core.model.IDebugTarget;
@@ -20,6 +21,7 @@ import com.ditrix.edt.mcp.server.protocol.McpKeys;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
 import com.ditrix.edt.mcp.server.utils.DebugServerTargetSupport;
+import com.ditrix.edt.mcp.server.utils.DebugSessionEnd;
 import com.ditrix.edt.mcp.server.utils.DebugSessionRegistry;
 import com.ditrix.edt.mcp.server.utils.DebugSnapshotResponse;
 import com.ditrix.edt.mcp.server.utils.DebugTargetResolver;
@@ -61,6 +63,13 @@ public class WaitForBreakTool implements IMcpTool
 
     /** Hard cap on the wait window, leaving room for the HTTP response. */
     static final int MAX_TIMEOUT = ToolWaitBudget.MAX_DEBUG_WAIT_SECONDS;
+
+    /**
+     * Test seam: called with the session id whenever this tool starts waiting for a suspend, and
+     * {@code null} in production. It lets a test prove that an ended session is answered without any
+     * wait, which a wall-clock check cannot do when the call is queued behind other jobs.
+     */
+    static volatile Consumer<String> waitStarted; // NOSONAR a test seam, only ever replaced whole
 
     @Override
     public String getName()
@@ -127,6 +136,15 @@ public class WaitForBreakTool implements IMcpTool
             () -> executeBounded(params, timeout));
     }
 
+    private static void noteWaitStarted(String applicationId)
+    {
+        Consumer<String> seam = waitStarted;
+        if (seam != null)
+        {
+            seam.accept(applicationId);
+        }
+    }
+
     private String executeBounded(Map<String, String> params, int timeout)
     {
         String applicationId = JsonUtils.extractStringArgument(params, McpKeys.APPLICATION_ID);
@@ -157,6 +175,13 @@ public class WaitForBreakTool implements IMcpTool
         // tries (findActiveTarget) and reports a clean timeout otherwise.
         ToolWaitBudget.checkActive();
 
+        // An id whose session already ended answers at once: waiting on it cannot see a suspend.
+        boolean liveAtStart = res != null || DebugSessionRegistry.findActiveLaunch(applicationId) != null;
+        if (!liveAtStart && DebugSessionEnd.hasEnded(registry, applicationId))
+        {
+            return notHit(applicationId, autoResolved, false, DebugSessionEnd.REASON_TERMINATED);
+        }
+
         // SERVER-TARGET PATH: a breakpoint hit in code that runs on the 1C server
         // (the common run_yaxunit_tests(debug=true) case, or an EDT-UI-started session) suspends
         // a 1C-native debug-server target, NOT an Eclipse ILaunch thread. This path
@@ -165,6 +190,7 @@ public class WaitForBreakTool implements IMcpTool
         // snapshot machinery (frames/variables/eval/step) works unchanged.
         if (serverTarget != null && !registry.hasSnapshot(applicationId))
         {
+            noteWaitStarted(applicationId);
             return waitOnServerTarget(registry, serverTarget, applicationId, timeout, autoResolved);
         }
 
@@ -175,21 +201,18 @@ public class WaitForBreakTool implements IMcpTool
 
         try
         {
-            DebugSessionRegistry.SuspendSnapshot snapshot =
-                registry.waitForSuspend(applicationId, ToolWaitBudget.innerWaitMs(timeout * 1000L));
-            if (snapshot == null)
+            String waitedId = applicationId;
+            noteWaitStarted(waitedId);
+            DebugSessionEnd.Outcome outcome = DebugSessionEnd.await(registry, waitedId,
+                ToolWaitBudget.innerWaitMs(timeout * 1000L),
+                DebugSessionEnd.endedDuringWait(registry, waitedId, liveAtStart));
+            if (outcome.state != DebugSessionEnd.State.SUSPENDED)
             {
-                ToolResult r = ToolResult.success()
-                    .put("hit", false) //$NON-NLS-1$
-                    .put(KEY_REASON, REASON_TIMEOUT)
-                    .put(McpKeys.APPLICATION_ID, applicationId);
-                if (autoResolved)
-                {
-                    r.put(KEY_AUTO_RESOLVED, true);
-                }
-                return r.toJson();
+                return notHit(applicationId, autoResolved, false,
+                    outcome.state == DebugSessionEnd.State.TERMINATED ? DebugSessionEnd.REASON_TERMINATED
+                        : REASON_TIMEOUT);
             }
-            return buildSnapshotResponse(snapshot, registry, applicationId, autoResolved,
+            return buildSnapshotResponse(outcome.snapshot, registry, applicationId, autoResolved,
                 serverTarget != null);
         }
         catch (InterruptedException e)
@@ -202,6 +225,28 @@ public class WaitForBreakTool implements IMcpTool
             Log.error("Error in wait_for_break", e); //$NON-NLS-1$
             return ToolResult.error(e.getMessage()).toJson(); //$NON-NLS-1$
         }
+    }
+
+    /**
+     * The no-suspend answer: {@code hit:false} with {@code reason} {@code timeout} (the window elapsed,
+     * the session still runs: call again) or {@code terminated} (the session ended: start a new one).
+     * {@code serverTarget} and {@code autoResolved} are emitted only when {@code true}.
+     */
+    static String notHit(String applicationId, boolean autoResolved, boolean serverTarget, String reason)
+    {
+        ToolResult r = ToolResult.success()
+            .put("hit", false) //$NON-NLS-1$
+            .put(KEY_REASON, reason)
+            .put(McpKeys.APPLICATION_ID, applicationId);
+        if (serverTarget)
+        {
+            r.put(KEY_SERVER_TARGET, true);
+        }
+        if (autoResolved)
+        {
+            r.put(KEY_AUTO_RESOLVED, true);
+        }
+        return r.toJson();
     }
 
     /**
@@ -273,16 +318,8 @@ public class WaitForBreakTool implements IMcpTool
                 LaunchConfigUtils.LAUNCH_POLL_INTERVAL_MS);
             if (suspended == null)
             {
-                ToolResult r = ToolResult.success()
-                    .put("hit", false) //$NON-NLS-1$
-                    .put(KEY_REASON, REASON_TIMEOUT)
-                    .put(McpKeys.APPLICATION_ID, applicationId)
-                    .put(KEY_SERVER_TARGET, true);
-                if (autoResolved)
-                {
-                    r.put(KEY_AUTO_RESOLVED, true);
-                }
-                return r.toJson();
+                return notHit(applicationId, autoResolved, true,
+                    serverTarget.target.isTerminated() ? DebugSessionEnd.REASON_TERMINATED : REASON_TIMEOUT);
             }
             registry.injectSuspend(applicationId, suspended);
             DebugSessionRegistry.SuspendSnapshot snapshot = registry.getSnapshot(applicationId);

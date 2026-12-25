@@ -73,6 +73,8 @@ public class ComparisonTreeReportTest
     /** And for one more reason under a name that reading already carried. */
     private static final String LATE_EXTRA_REASON = "a second reason, after the reading"; //$NON-NLS-1$
 
+    private static final String POLLING_CHANGES_NOTHING = "polling again will not change"; //$NON-NLS-1$
+
     private static final String ABSENT_CELL = "—"; //$NON-NLS-1$
 
     @Test
@@ -876,7 +878,127 @@ public class ComparisonTreeReportTest
             report.contains(LATE_EXTRA_REASON));
     }
 
+    @Test
+    public void aRequestedEntryThatMatchedNoTopNodeIsNamedBesideTheOthersResult()
+    {
+        // Catalog.Products was compared and is identical; the misspelled Catalog.Prodcuts and the
+        // wrongly cased catalog.products selected nothing, since EDT matches names case-sensitively.
+        // A result about the first is not one about the other two, so they must be named. The children
+        // of an object outside the scope are never compared and stay unfinished for good; they must
+        // not hold the line back once the comparison itself has finished.
+        ComparisonTreeReport.Collector collector = new ComparisonTreeReport.Collector(50, true);
+        collector.accept(identical(1, "Catalog.Products")); //$NON-NLS-1$
+        collector.accept(unfinished(2, "Catalog.Orders.Attribute.Number")); //$NON-NLS-1$
+        collector.accept(unfinished(3, "Catalog.Orders.Form.ItemForm")); //$NON-NLS-1$
+        List<String> requested = List.of("catalog.products", "Catalog.Products.Form.ItemForm", //$NON-NLS-1$ //$NON-NLS-2$
+            "Catalog.Prodcuts"); //$NON-NLS-1$
+
+        String report = render(collector, new ComparisonScope(requested, requested, requested));
+
+        assertContains(report, "Requested but not found on any side: `catalog.products` " //$NON-NLS-1$
+            + "(names are case-sensitive: `Catalog.Products`), `Catalog.Prodcuts`."); //$NON-NLS-1$
+    }
+
+    @Test
+    public void aNestedNameInTheWrongCaseIsNotCoveredByItsParent()
+    {
+        // EDT matches the form case-sensitively, so the wrongly cased entry selected nothing; the
+        // enclosing catalog node must not count it as found.
+        ComparisonTreeReport.Collector collector = new ComparisonTreeReport.Collector(50, false);
+        collector.accept(identical(1, "Catalog.Products")); //$NON-NLS-1$
+        collector.accept(identical(2, "Catalog.Products.Form.ItemForm")); //$NON-NLS-1$
+
+        String report = render(collector, requestedScope("Catalog.Products.Form.itemform")); //$NON-NLS-1$
+
+        assertContains(report, "Requested but not found on any side: `Catalog.Products.Form.itemform` " //$NON-NLS-1$
+            + "(names are case-sensitive: `Catalog.Products.Form.ItemForm`)."); //$NON-NLS-1$
+    }
+
+    @Test
+    public void anEntryThatEnclosesATopNodeIsFound()
+    {
+        // EDT puts every object under the entry in scope: a type alone selects all its objects.
+        ComparisonTreeReport.Collector collector = new ComparisonTreeReport.Collector(50, false);
+        collector.accept(identical(1, "Catalog.Products")); //$NON-NLS-1$
+        collector.accept(identical(2, "Document.Order.Form.ItemForm")); //$NON-NLS-1$
+        List<String> requested = List.of("Catalog", "Document.Order", "Cat", "document.Order"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+
+        String report = render(collector, new ComparisonScope(requested, requested, requested));
+
+        assertContains(report, "Requested but not found on any side: `Cat`, `document.Order`. "); //$NON-NLS-1$
+    }
+
+    @Test
+    public void aFinishedScopedReportSaysThatPollingWillNotCompareTheRest()
+    {
+        ComparisonTreeReport.Collector collector = new ComparisonTreeReport.Collector(50, true);
+        collector.accept(unfinished(1, "Catalog.Orders.Form.ItemForm")); //$NON-NLS-1$
+
+        assertContains(render(collector, requestedScope("Catalog.Products")), POLLING_CHANGES_NOTHING); //$NON-NLS-1$
+        assertFalse("a whole-configuration run has no objects outside its scope", //$NON-NLS-1$
+            render(collector, emptyScope()).contains(POLLING_CHANGES_NOTHING));
+        assertFalse("a comparison that is still building does change", //$NON-NLS-1$
+            renderBuilding(collector, "Catalog.Products").contains(POLLING_CHANGES_NOTHING)); //$NON-NLS-1$
+    }
+
+    @Test
+    public void aFinishedScopedReportWithEverythingComparedDoesNotMentionPolling()
+    {
+        ComparisonTreeReport.Collector collector = new ComparisonTreeReport.Collector(50, false);
+        collector.accept(identical(1, "Catalog.Products")); //$NON-NLS-1$
+
+        assertFalse(render(collector, requestedScope("Catalog.Products")).contains(POLLING_CHANGES_NOTHING)); //$NON-NLS-1$
+    }
+
+    @Test
+    public void aCaseMappingThatChangesTheLengthStillGivesTheSpelling()
+    {
+        // U+0130 lower-cases to two chars under Locale.ROOT, so offsets taken from the lower-cased
+        // entry would run past the original one.
+        ComparisonTreeReport.Collector collector = new ComparisonTreeReport.Collector(50, false);
+        collector.accept(identical(1, "Catalog.\u0130tems")); //$NON-NLS-1$
+
+        String report = render(collector, requestedScope("Catalog.\u0130TEMS")); //$NON-NLS-1$
+
+        assertContains(report, "(names are case-sensitive: `Catalog.\u0130tems`)"); //$NON-NLS-1$
+    }
+
+    @Test
+    public void aLimitThatCutTheRequestSaysHowManyNamesWereNotChecked()
+    {
+        // limit=1 keeps one requested name per side, so the other two were never matched: without
+        // the count, the missing "not found" line would read as "every name was found".
+        ComparisonTreeReport.Collector collector = new ComparisonTreeReport.Collector(1, true);
+        collector.accept(identical(1, "Catalog.Products")); //$NON-NLS-1$
+        List<String> requested = List.of("Catalog.Products", "Catalog.Prodcuts", "Catalog.Pricez"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
+        String report = render(collector, new ComparisonScope(requested, requested, requested));
+
+        assertFalse(report, report.contains("Requested but not found")); //$NON-NLS-1$
+        assertContains(report, "Only the first 1 of 3 requested names were checked for a match"); //$NON-NLS-1$
+    }
+
+    @Test
+    public void nothingIsNamedWhileTheComparisonIsStillBuilding()
+    {
+        ComparisonTreeReport.Collector collector = new ComparisonTreeReport.Collector(50, false);
+        collector.accept(identical(1, "Catalog.Products")); //$NON-NLS-1$
+
+        String report = renderBuilding(collector, "Catalog.Prodcuts"); //$NON-NLS-1$
+
+        assertFalse(report, report.contains("Requested but not found")); //$NON-NLS-1$
+    }
+
     // === fixtures ===
+
+    /** The report of a scoped comparison whose tree was still being built when it was read. */
+    private static String renderBuilding(ComparisonTreeReport.Collector collector, String requested)
+    {
+        return ComparisonTreeReport.render(
+            new ComparisonTreeReport.Header("cmp-1", "TestConfiguration", "origin/main", "v1.0", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                "still building when the tree was read (HasUnfinishedChildren)", false), //$NON-NLS-1$
+            ComparisonTreeReport.ScopeSnapshot.copyOf(requestedScope(requested), 50), collector);
+    }
 
     private static ComparisonScope requestedScope(String symlink)
     {

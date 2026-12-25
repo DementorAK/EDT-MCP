@@ -525,7 +525,7 @@ public class WriteModuleSourceTool implements IMcpTool
             break;
         }
         // Answered inline: the record is not left behind to evict another owner's unread result.
-        jobs.discard(jobId);
+        BackgroundJobPolling.discardAnswered(jobs, jobId);
         return answer;
     }
 
@@ -2276,7 +2276,7 @@ public class WriteModuleSourceTool implements IMcpTool
             return null;
         }
         return BslBlockEdits.judgeabilityLost(originalLines, newLines,
-            req.isEdits() ? "edits" : MODE_PREFIX + req.mode); //$NON-NLS-1$
+            req.isEdits() ? EDITS : MODE_PREFIX + req.mode);
     }
 
     /**
@@ -4430,7 +4430,7 @@ public class WriteModuleSourceTool implements IMcpTool
         // edits (#1430): per edit, the lines it changed in the module as read and where they landed.
         if (facts.edits != null)
         {
-            fm.putList("edits", facts.edits); //$NON-NLS-1$
+            fm.putList(EDITS, facts.edits);
         }
         // A replaceAll (#996) names how many occurrences it replaced and on which lines of the text before it.
         if (facts.replaceAll != null)

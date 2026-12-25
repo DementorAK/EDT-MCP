@@ -216,25 +216,12 @@ public class GetProblemSummaryTool implements IMcpTool
             {
                 return ToolResult.error("IMarkerManager service is not available").toJson(); //$NON-NLS-1$
             }
-            IProject project = null;
-            if (projectName != null && !projectName.isEmpty())
+            ProjectScope scope = projectScope(projectName);
+            if (scope.errorJson() != null)
             {
-                String building = ProjectStateChecker.buildingErrorOrNull(projectName);
-                if (building != null)
-                {
-                    return ToolResult.error(building).toJson();
-                }
-                ProjectContext ctx = ProjectContext.of(projectName);
-                if (!ctx.exists())
-                {
-                    return ToolResult.error(ProjectContext.notFoundMessage(projectName)).toJson();
-                }
-                if (!ctx.isOpen())
-                {
-                    return ToolResult.error(ProjectContext.closedMessage(projectName)).toJson();
-                }
-                project = ctx.project();
+                return scope.errorJson();
             }
+            IProject project = scope.project();
             ProblemModules.Outcome named = ProblemModules.read(params, projectName);
             if (named.errorJson() != null)
             {
@@ -244,6 +231,9 @@ public class GetProblemSummaryTool implements IMcpTool
 
             MarkerSeverity severityFilter = severity != null
                 ? MarkerSeverity.valueOf(severity.toUpperCase(Locale.ROOT)) : null;
+            // Read BEFORE the markers: a build that ends while they are collected still left them
+            // incomplete, and reading the state afterwards would drop the warning.
+            List<String> stillBuilding = project == null ? ProblemWarnings.stillBuilding() : List.of();
             Set<String> moduleIds = modules.objectIds();
             Map<IProject, List<Marker>> markersByProject =
                 MarkerRows.groupMarkersByProject(markerManager, projectName, project, severityFilter, moduleIds);
@@ -270,6 +260,7 @@ public class GetProblemSummaryTool implements IMcpTool
             }
             modules.appendWithoutFileNote(md);
             ProblemWarnings.appendSkippedChecks(md, SkippedChecks.of(projectName));
+            ProblemWarnings.appendStillBuilding(md, stillBuilding);
             return md.toString();
         }
         catch (Exception e)
@@ -277,6 +268,35 @@ public class GetProblemSummaryTool implements IMcpTool
             Log.error("Error getting problem summary", e); //$NON-NLS-1$
             return ToolResult.error("Failed to get problem summary: " + e.getMessage()).toJson(); //$NON-NLS-1$
         }
+    }
+
+    /** The project the report is narrowed to ({@code null} for every project), or the refusal to return instead. */
+    private record ProjectScope(IProject project, String errorJson)
+    {
+    }
+
+    /** Resolves {@code projectName}: a building, missing or closed project is refused, a blank name is no filter. */
+    private static ProjectScope projectScope(String projectName)
+    {
+        if (projectName == null || projectName.isEmpty())
+        {
+            return new ProjectScope(null, null);
+        }
+        String building = ProjectStateChecker.buildingErrorOrNull(projectName);
+        if (building != null)
+        {
+            return new ProjectScope(null, ToolResult.error(building).toJson());
+        }
+        ProjectContext ctx = ProjectContext.of(projectName);
+        if (!ctx.exists())
+        {
+            return new ProjectScope(null, ToolResult.error(ProjectContext.notFoundMessage(projectName)).toJson());
+        }
+        if (!ctx.isOpen())
+        {
+            return new ProjectScope(null, ToolResult.error(ProjectContext.closedMessage(projectName)).toJson());
+        }
+        return new ProjectScope(ctx.project(), null);
     }
 
     /**
@@ -667,6 +687,11 @@ public class GetProblemSummaryTool implements IMcpTool
             IProject indexProject = null;
             if (projectName != null && !projectName.isEmpty())
             {
+                String building = ProjectStateChecker.buildingErrorOrNull(projectName);
+                if (building != null)
+                {
+                    return ToolResult.error(building).toJson();
+                }
                 ProjectContext ctx = ProjectContext.of(projectName);
                 if (!ctx.exists())
                 {
@@ -689,6 +714,9 @@ public class GetProblemSummaryTool implements IMcpTool
                 totals.put(sev, 0);
             }
             
+            // Read BEFORE the markers: a build that ends while they are collected still left them
+            // incomplete, and reading the state afterwards would drop the warning.
+            List<String> stillBuilding = indexProject == null ? ProblemWarnings.stillBuilding() : List.of();
             // Get all markers
             Stream<Marker> markerStream = MarkerRows.indexedMarkers(markerManager, indexProject, null);
             final String filterProject = projectName;
@@ -707,6 +735,7 @@ public class GetProblemSummaryTool implements IMcpTool
             // Projects section
             appendByProjectSection(md, projectSummaries);
             ProblemWarnings.appendSkippedChecks(md, SkippedChecks.of(projectName));
+            ProblemWarnings.appendStillBuilding(md, stillBuilding);
         }
         catch (Exception e)
         {

@@ -1880,6 +1880,71 @@ public class UpdateDatabaseToolTest
         assertTrue(result.contains("stateAfter is UNKNOWN")); //$NON-NLS-1$
         assertTrue(result.contains("authoritative post-update answer")); //$NON-NLS-1$
         assertFalse(result.contains("verify with get_applications (updateState)")); //$NON-NLS-1$
+        assertTrue(result, result.contains("\"success\":false")); //$NON-NLS-1$
+        assertTrue(result, result.contains("\"mutationOutcomeUnknown\":true")); //$NON-NLS-1$
+    }
+
+    /** Only UPDATED is "updated"; a state that still needs an update or is in progress is not confirmed. */
+    @Test
+    public void onlyAnUpdatedStateIsReportedAsUpdated()
+    {
+        IApplication application = mock(IApplication.class);
+        when(application.getName()).thenReturn("Main infobase"); //$NON-NLS-1$
+
+        String updated = UpdateDatabaseTool.buildUpdatedResult("Project", "app", application, //$NON-NLS-1$ //$NON-NLS-2$
+            ApplicationUpdateType.INCREMENTAL, ApplicationUpdateState.INCREMENTAL_UPDATE_REQUIRED,
+            ApplicationUpdateState.UPDATED, false, false);
+        assertTrue(updated, updated.contains("\"success\":true")); //$NON-NLS-1$
+        assertTrue(updated, updated.contains("\"action\":\"updated\"")); //$NON-NLS-1$
+        assertFalse(updated, updated.contains("mutationOutcomeUnknown")); //$NON-NLS-1$
+
+        for (ApplicationUpdateState state : new ApplicationUpdateState[] {
+            ApplicationUpdateState.INCREMENTAL_UPDATE_REQUIRED, ApplicationUpdateState.FULL_UPDATE_REQUIRED,
+            ApplicationUpdateState.BEING_UPDATED})
+        {
+            String result = UpdateDatabaseTool.buildUpdatedResult("Project", "app", application, //$NON-NLS-1$ //$NON-NLS-2$
+                ApplicationUpdateType.INCREMENTAL, ApplicationUpdateState.INCREMENTAL_UPDATE_REQUIRED,
+                state, false, false);
+            assertTrue(result, result.contains("\"success\":false")); //$NON-NLS-1$
+            assertFalse(result, result.contains("\"action\":\"updated\"")); //$NON-NLS-1$
+            assertTrue(result, result.contains("\"mutationOutcomeUnknown\":true")); //$NON-NLS-1$
+            assertTrue(result, result.contains("\"stateAfter\":\"" + state.name() + "\"")); //$NON-NLS-1$ //$NON-NLS-2$
+            assertTrue(result, result.contains("not confirmed")); //$NON-NLS-1$
+            assertEquals(result, state != ApplicationUpdateState.BEING_UPDATED,
+                result.contains("still needs an update")); //$NON-NLS-1$
+        }
+
+        // UNKNOWN says nothing about whether an update is needed: no needs-update diagnosis, no fullUpdate advice.
+        String unknown = UpdateDatabaseTool.buildUpdatedResult("Project", "app", application, //$NON-NLS-1$ //$NON-NLS-2$
+            ApplicationUpdateType.INCREMENTAL, ApplicationUpdateState.INCREMENTAL_UPDATE_REQUIRED,
+            ApplicationUpdateState.UNKNOWN, false, false);
+        assertTrue(unknown, unknown.contains("\"success\":false")); //$NON-NLS-1$
+        assertTrue(unknown, unknown.contains("\"mutationOutcomeUnknown\":true")); //$NON-NLS-1$
+        assertTrue(unknown, unknown.contains("could not tell the resulting state")); //$NON-NLS-1$
+        assertFalse(unknown, unknown.contains("still needs an update")); //$NON-NLS-1$
+        assertFalse(unknown, unknown.contains("fullUpdate")); //$NON-NLS-1$
+    }
+
+    @Test
+    public void anUnconfirmedUpdateAfterAConfirmedSideEffectIsMarkedCommitted()
+    {
+        // A terminated client or a rewritten standalone-server configuration did change state, and a known
+        // commit outranks the unknown infobase outcome: the answer stays an error, marked committed.
+        IApplication application = mock(IApplication.class);
+        when(application.getName()).thenReturn("Main infobase"); //$NON-NLS-1$
+        boolean[][] sideEffects = {{true, false}, {false, true}};
+        for (boolean[] effect : sideEffects)
+        {
+            String result = UpdateDatabaseTool.buildUpdatedResult("Project", "app", application, //$NON-NLS-1$ //$NON-NLS-2$
+                ApplicationUpdateType.INCREMENTAL, ApplicationUpdateState.INCREMENTAL_UPDATE_REQUIRED,
+                ApplicationUpdateState.FULL_UPDATE_REQUIRED, effect[0], effect[1]);
+            assertTrue(result, result.contains("\"success\":false")); //$NON-NLS-1$
+            assertTrue(result, result.contains("\"mutationCommitted\":true")); //$NON-NLS-1$
+            assertFalse(result, result.contains("mutationOutcomeUnknown")); //$NON-NLS-1$
+            assertTrue(result, result.contains("still needs an update")); //$NON-NLS-1$
+            assertEquals(result, effect[0], result.contains("\"terminatedClient\":true")); //$NON-NLS-1$
+            assertEquals(result, effect[1], result.contains("\"standaloneServerPortsReassigned\":true")); //$NON-NLS-1$
+        }
     }
 
     @Test

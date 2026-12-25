@@ -26,13 +26,8 @@ final class MetadataBatchExecution
         MetadataBatchSteps.JobRun job)
     {
         long readyMs = job.readyMs();
-        BackgroundJobs.ProgressReporter progress = job.progress();
-        AtomicBoolean committed = job.committed();
-        AtomicBoolean stop = job.stop();
         List<MetadataChangeBatch.Step> steps = batch.steps();
-        BooleanSupplier cancelled = () -> committed.get()
-            ? stop.get() || progress.remainingMillis() <= 0L
-            : progress.isCancellationRequested() || progress.remainingMillis() <= 0L;
+        BooleanSupplier cancelled = cancellation(job);
         String refusal = awaitReady(env, batch, steps.get(0), readyMs, cancelled);
         if (refusal != null)
         {
@@ -59,9 +54,10 @@ final class MetadataBatchExecution
             return MetadataBatchPreview.previewAnswer(env, batch, createdEarlier, deferred, cancelled);
         }
         Map<Integer, String> scopeHashes = Map.of();
+        Map<Integer, String> previews = Map.of();
         if (batch.hasDelete())
         {
-            Map<Integer, String> previews = MetadataBatchPreview.deletePreviews(env, batch, createdEarlier, cancelled);
+            previews = MetadataBatchPreview.deletePreviews(env, batch, createdEarlier, cancelled);
             Integer failed = MetadataBatchPreview.failedPreview(previews);
             if (failed != null)
             {
@@ -75,14 +71,29 @@ final class MetadataBatchExecution
                 return MetadataBatchAnswers.hashMismatch(batch, expected);
             }
             hash = current;
-            ConsentDecision decision = env.consent().apply(MetadataBatchRunner.NAME, MetadataBatchConsent.consentPreview(batch, previews, createdEarlier, deferred));
+        }
+        var plan = MetadataBatchConsent.consentPreview(batch, previews, createdEarlier, deferred);
+        if (!plan.covered().isEmpty())
+        {
+            ConsentDecision decision = env.consent().apply(MetadataBatchRunner.NAME, plan.preview());
             if (decision != ConsentDecision.ALLOW)
             {
                 return MetadataBatchAnswers.stopped(batch, "consentDenied", DestructiveConsentGate.consentDeniedMessage(decision, MetadataBatchRunner.NAME) //$NON-NLS-1$
                     + " " + McpConstants.NOTHING_RAN); //$NON-NLS-1$
             }
         }
-        return MetadataBatchSteps.runSteps(env, batch, hash, scopeHashes, deferred, job, cancelled);
+        return MetadataBatchSteps.runSteps(env, batch, hash, scopeHashes, plan.covered(), job, cancelled);
+    }
+
+    /** Whether the job must stop: after a committed step its own stop flag decides, before that the cancel request. */
+    private static BooleanSupplier cancellation(MetadataBatchSteps.JobRun job)
+    {
+        BackgroundJobs.ProgressReporter progress = job.progress();
+        AtomicBoolean committed = job.committed();
+        AtomicBoolean stop = job.stop();
+        return () -> committed.get()
+            ? stop.get() || progress.remainingMillis() <= 0L
+            : progress.isCancellationRequested() || progress.remainingMillis() <= 0L;
     }
 
     private static String awaitReady(Env env, MetadataChangeBatch batch, MetadataChangeBatch.Step first,

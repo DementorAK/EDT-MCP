@@ -130,10 +130,16 @@ public final class JUnitMarkdownFormatter
         sb.append("| Passed | ").append(results.getPassed()).append(" |\n"); //$NON-NLS-1$ //$NON-NLS-2$
         sb.append("| Failed | ").append(results.getFailures()).append(" |\n"); //$NON-NLS-1$ //$NON-NLS-2$
         sb.append("| Errors | ").append(results.getErrors()).append(" |\n"); //$NON-NLS-1$ //$NON-NLS-2$
-        sb.append("| Skipped | ").append(results.getSkipped()).append(" |\n\n"); //$NON-NLS-1$ //$NON-NLS-2$
+        sb.append("| Skipped | ").append(results.getSkipped()).append(" |\n"); //$NON-NLS-1$ //$NON-NLS-2$
+        if (!results.getSuiteErrorDetails().isEmpty())
+        {
+            sb.append("| Suite errors | ").append(results.getSuiteErrorDetails().size()).append(" |\n"); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        sb.append('\n');
 
         sb.append(resultLine(noMatch, noneRan, results.isPassed()));
 
+        appendSection(sb, "Suite errors", results.getSuiteErrorDetails(), true); //$NON-NLS-1$
         appendSection(sb, "Failures", results.getFailureDetails(), true); //$NON-NLS-1$
         appendSection(sb, "Errors", results.getErrorDetails(), true); //$NON-NLS-1$
         appendSkippedSection(sb, results.getSkippedDetails());
@@ -204,22 +210,48 @@ public final class JUnitMarkdownFormatter
         }
         if (withTrace && tc.trace != null)
         {
-            // Surface the failing source location so the caller can chain
-            // straight into set_breakpoint / read_module_source.
-            FrameLocation loc = firstUserFrameLocation(tc.trace);
-            if (loc != null)
+            appendLocation(sb, tc.trace);
+        }
+        if (withTrace)
+        {
+            appendTrace(sb, tc);
+        }
+        for (JUnitTestResults.TestCase more : tc.more)
+        {
+            sb.append("**Also:** ").append(more.message == null || more.message.isEmpty() //$NON-NLS-1$
+                ? "(no message)" : more.message).append("\n"); //$NON-NLS-1$ //$NON-NLS-2$
+            if (withTrace)
             {
-                sb.append("**Location:** fqn `").append(loc.address.fqn()) //$NON-NLS-1$
-                    .append("`, moduleType `").append(loc.address.kind().token()) //$NON-NLS-1$
-                    .append("`, line ").append(loc.line); //$NON-NLS-1$
-                if (loc.extension != null && !loc.extension.isEmpty())
-                {
-                    sb.append(" (extension: ").append(loc.extension).append(')'); //$NON-NLS-1$
-                }
-                sb.append("\n"); //$NON-NLS-1$
+                appendTrace(sb, more);
             }
         }
-        if (withTrace && tc.trace != null && !tc.trace.trim().isEmpty())
+    }
+
+    /**
+     * Surfaces the failing source location of {@code trace}, when it names one, so the caller can chain
+     * straight into set_breakpoint / read_module_source.
+     */
+    private static void appendLocation(StringBuilder sb, String trace)
+    {
+        FrameLocation loc = firstUserFrameLocation(trace);
+        if (loc == null)
+        {
+            return;
+        }
+        sb.append("**Location:** fqn `").append(loc.address.fqn()) //$NON-NLS-1$
+            .append("`, moduleType `").append(loc.address.kind().token()) //$NON-NLS-1$
+            .append("`, line ").append(loc.line); //$NON-NLS-1$
+        if (loc.extension != null && !loc.extension.isEmpty())
+        {
+            sb.append(" (extension: ").append(loc.extension).append(')'); //$NON-NLS-1$
+        }
+        sb.append("\n"); //$NON-NLS-1$
+    }
+
+    /** Appends one diagnostic's compacted trace, compacted on its own so no other trace is cut with it. */
+    private static void appendTrace(StringBuilder sb, JUnitTestResults.TestCase tc)
+    {
+        if (tc.trace != null && !tc.trace.trim().isEmpty())
         {
             String trace = compactTrace(tc.trace, tc.message);
             if (!trace.isEmpty())
