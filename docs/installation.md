@@ -1,9 +1,13 @@
 # Installation
 
+This is the fork's own update site. If the original EDT-MCP (2.x) is installed, uninstall it first: both use the same
+plugin ids, and p2 treats 2.x as newer than the fork's 1.x. In EDT: **Help → About → Installation Details**, select
+**EDT MCP Server** → **Uninstall**. Your MCP settings stay in the workspace.
+
 ## From Update Site
 
 1. In EDT: **Help → Install New Software...**
-2. Add update site URL: `https://ditrixnew.github.io/EDT-MCP/`
+2. Add update site URL: `https://dementorak.github.io/EDT-MCP/`
 3. Select **EDT MCP Server Feature**
 4. Restart EDT
 
@@ -14,7 +18,7 @@ Close your EDT (!) and run:
 ```cmd
 "<path-to-EDT>\1cedt.exe" -nosplash ^
     -application org.eclipse.equinox.p2.director ^
-    -repository https://ditrixnew.github.io/EDT-MCP/ ^
+    -repository https://dementorak.github.io/EDT-MCP/ ^
 	-installIU com.ditrix.edt.mcp.server.feature.feature.group ^
 	-profileProperties org.eclipse.update.reconcile=true
 ```
@@ -48,7 +52,7 @@ to the release tag you selected and run the following in Bash.
 
 ```bash
 set -euo pipefail
-repo=DitriXNew/EDT-MCP
+repo=DementorAK/EDT-MCP
 sha256sum --check --strict SHA256SUMS
 for asset in "MCP-EDT.$tag.zip" "edt-mcp-proxy-$tag.jar"; do
   gh attestation verify "$asset" --repo "$repo" \

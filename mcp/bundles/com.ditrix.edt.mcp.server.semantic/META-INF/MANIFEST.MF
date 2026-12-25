@@ -1,7 +1,7 @@
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: EDT MCP Semantic Search
-Bundle-Vendor: DitriX
+Bundle-Vendor: Kinash Dmitry <dv.kinash@gmail.com>
 Bundle-SymbolicName: com.ditrix.edt.mcp.server.semantic;singleton:=true
 Bundle-Version: 1.0.0.qualifier
 Bundle-RequiredExecutionEnvironment: JavaSE-17

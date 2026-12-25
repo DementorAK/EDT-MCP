@@ -26,7 +26,7 @@ import com.ditrix.edt.mcp.server.protocol.McpConstants;
 /**
  * Unattended-safe "Update from repo" fetcher for the Privacy panel's PII rule table.
  * It downloads the maintainer-published default rule table from
- * {@code raw.githubusercontent.com/DitriXNew/EDT-MCP/<ref>/<pii-defaults path>},
+ * {@code raw.githubusercontent.com/DementorAK/EDT-MCP/<ref>/<pii-defaults path>},
  * validates the (untrusted) payload, and hands the parsed rule set back to the UI
  * for the user to <b>Apply explicitly</b>. It NEVER persists anything itself.
  *
@@ -67,7 +67,7 @@ import com.ditrix.edt.mcp.server.protocol.McpConstants;
 public final class PiiDefaultsFetcher
 {
     /** Base of the raw GitHub content URL (the ref and path are appended). */
-    static final String RAW_BASE_URL = "https://raw.githubusercontent.com/DitriXNew/EDT-MCP/"; //$NON-NLS-1$
+    static final String RAW_BASE_URL = "https://raw.githubusercontent.com/DementorAK/EDT-MCP/"; //$NON-NLS-1$
 
     /** Default git ref (branch/tag) the defaults are fetched from when none is given. */
     public static final String DEFAULT_REF = "master"; //$NON-NLS-1$

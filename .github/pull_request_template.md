@@ -18,7 +18,7 @@ Closes #
 
 ## Checklist
 
-- [ ] No second copy of an existing helper, validator or guard ([edt-mcp-code-review](https://github.com/DitriXNew/EDT-MCP/blob/master/.claude/skills/edt-mcp-code-review/SKILL.md) §1)
+- [ ] No second copy of an existing helper, validator or guard ([edt-mcp-code-review](https://github.com/DementorAK/EDT-MCP/blob/master/.claude/skills/edt-mcp-code-review/SKILL.md) §1)
 - [ ] Unit tests (`XxxToolTest`) and e2e tests (`tests/e2e/tools/test_<tool>.py`) for each new or changed tool
 - [ ] Guide, `docs/tools/` page and the `tools/list` golden updated when the wire surface changed
 - [ ] Rebased on current `master`; the description matches the final code

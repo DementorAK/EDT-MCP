@@ -21,7 +21,7 @@ the contributor's behalf.
 
 ## Reporting
 
-Report a problem privately to the maintainer ([@DitriXNew](https://github.com/DitriXNew)), or use GitHub's
+Report a problem privately to the maintainer ([@DementorAK](https://github.com/DementorAK)), or use GitHub's
 **Report content** on the comment or issue. Reports are handled confidentially. The maintainer decides on the
 response, following the Covenant's enforcement guidelines: correction, warning, temporary ban or permanent ban.
 

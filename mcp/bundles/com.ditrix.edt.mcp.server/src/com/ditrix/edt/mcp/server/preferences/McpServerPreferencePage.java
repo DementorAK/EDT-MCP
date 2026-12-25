@@ -47,7 +47,7 @@ public class McpServerPreferencePage extends PreferencePage implements IWorkbenc
     {
         setPreferenceStore(PluginState.current().getPreferenceStore());
         setDescription(NLS.bind(Messages.McpServerPreferencePage_Description,
-            McpConstants.PLUGIN_VERSION, McpConstants.AUTHOR));
+            new Object[] {McpConstants.PLUGIN_VERSION, McpConstants.AUTHOR, McpConstants.ORIGINAL_AUTHORS}));
     }
 
     @Override

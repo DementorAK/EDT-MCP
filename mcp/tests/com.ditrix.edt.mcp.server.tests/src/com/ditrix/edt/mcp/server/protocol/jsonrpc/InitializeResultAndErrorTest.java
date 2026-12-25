@@ -85,7 +85,7 @@ public class InitializeResultAndErrorTest
         assertTrue(text, text.contains("only through this server's tools"));
         assertTrue(text, text.contains("Do not read or edit the project's files on disk unless the user explicitly says so"));
         assertTrue(text, text.contains("stop and tell the user"));
-        assertTrue(text, text.contains("https://github.com/DitriXNew/EDT-MCP/issues/new/choose"));
+        assertTrue(text, text.contains("https://github.com/DementorAK/EDT-MCP/issues/new/choose"));
         assertTrue(text, text.contains(McpConstants.TOOL_GET_SERVER_STATUS));
         assertTrue(text, text.contains(McpConstants.TOOL_GET_TOOL_GUIDE + "(\"<tool>\")"));
     }

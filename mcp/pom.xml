@@ -30,7 +30,7 @@
   </properties>
 
   <scm>
-    <connection>scm:git:git@github.com:DitriXNew/EDT-MCP.git</connection>
+    <connection>scm:git:git@github.com:DementorAK/EDT-MCP.git</connection>
   </scm>
 
   <build>

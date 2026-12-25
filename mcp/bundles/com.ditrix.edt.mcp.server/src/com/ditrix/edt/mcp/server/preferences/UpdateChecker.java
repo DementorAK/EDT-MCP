@@ -44,11 +44,11 @@ public final class UpdateChecker // NOSONAR intentional singleton (Eclipse servi
 {
     /** GitHub API URL for the release list, including paginated older releases. */
     private static final String RELEASES_API_URL =
-        "https://api.github.com/repos/DitriXNew/EDT-MCP/releases"; //$NON-NLS-1$
+        "https://api.github.com/repos/DementorAK/EDT-MCP/releases"; //$NON-NLS-1$
 
     /** GitHub Releases page URL opened in a browser on "Download". */
     public static final String RELEASES_PAGE_URL =
-        "https://github.com/DitriXNew/EDT-MCP/releases"; //$NON-NLS-1$
+        "https://github.com/DementorAK/EDT-MCP/releases"; //$NON-NLS-1$
 
     private static final int PAGE_SIZE = 30;
     private static final int MAX_PAGES = 3;

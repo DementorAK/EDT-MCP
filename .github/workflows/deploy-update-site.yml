@@ -84,8 +84,8 @@ jobs:
             <h1>EDT MCP Server Update Site</h1>
             <p>Current version: <strong>${VERSION}</strong></p>
             <p>Use this URL in EDT: <strong>Help → Install New Software...</strong></p>
-            <pre>https://ditrixnew.github.io/EDT-MCP/</pre>
-            <p><a href="https://github.com/DitriXNew/EDT-MCP">GitHub Repository</a></p>
+            <pre>https://dementorak.github.io/EDT-MCP/</pre>
+            <p><a href="https://github.com/DementorAK/EDT-MCP">GitHub Repository</a>, a fork of <a href="https://github.com/DitriXNew/EDT-MCP">DitriXNew/EDT-MCP</a></p>
           </body>
           </html>
           EOF

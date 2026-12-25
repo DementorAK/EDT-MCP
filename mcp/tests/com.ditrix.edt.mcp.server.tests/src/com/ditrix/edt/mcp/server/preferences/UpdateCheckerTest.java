@@ -89,7 +89,7 @@ public class UpdateCheckerTest
         assertEquals(List.of("/latest", "?per_page=30&page=1"), requests);
         assertEquals("2.10.0", selected.version());
         assertEquals("Notes for v2.10.0", selected.notes());
-        assertEquals("https://github.com/DitriXNew/EDT-MCP/releases/tag/v2.10.0", selected.url());
+        assertEquals("https://github.com/DementorAK/EDT-MCP/releases/tag/v2.10.0", selected.url());
         assertTrue(UpdateChecker.isNewer(selected.version(), "2.9.9"));
         assertFalse(UpdateChecker.isNewer(selected.version(), "2.10.0"));
     }

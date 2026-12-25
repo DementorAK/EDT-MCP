@@ -69,8 +69,11 @@ public final class McpConstants
     /** The {@code clientInfo.name} the Multi-EDT proxy initializes each of its sessions with. */
     public static final String PROXY_CLIENT_NAME = "edt-mcp-proxy"; //$NON-NLS-1$
 
-    /** Plugin author */
-    public static final String AUTHOR = "DitriX, Diversus23, Jimmo910"; //$NON-NLS-1$
+    /** Who maintains and supplies this build (a fork). */
+    public static final String AUTHOR = "Kinash Dmitry <dv.kinash@gmail.com>"; //$NON-NLS-1$
+
+    /** Authors of the original project this fork is based on. */
+    public static final String ORIGINAL_AUTHORS = "DitriX, Diversus23, Jimmo910"; //$NON-NLS-1$
     
     /** Plugin version - read from Bundle-Version at runtime, set by tycho-versions-plugin */
     public static final String PLUGIN_VERSION;
@@ -491,7 +494,7 @@ public final class McpConstants
         + "Do not read or edit the project's files on disk unless the user explicitly says so. " //$NON-NLS-1$
         + "If a task cannot be done through the tools and only the files are left, stop and tell the user " //$NON-NLS-1$
         + "instead of working around the tools. " //$NON-NLS-1$
-        + "Offer to file an issue at https://github.com/DitriXNew/EDT-MCP/issues/new/choose (Bug or Feature form) " //$NON-NLS-1$
+        + "Offer to file an issue at https://github.com/DementorAK/EDT-MCP/issues/new/choose (Bug or Feature form) " //$NON-NLS-1$
         + "that names the tools, the exact calls with their arguments, the exact answers, " //$NON-NLS-1$
         + "the EDT and plugin versions from get_server_status, and the configuration language. " //$NON-NLS-1$
         + "For a tool's full parameters and examples, call get_tool_guide(\"<tool>\"). " //$NON-NLS-1$

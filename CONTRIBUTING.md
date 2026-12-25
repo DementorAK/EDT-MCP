@@ -4,6 +4,10 @@ EDT-MCP is a 1C:EDT plugin (Maven/Tycho, Eclipse OSGi) that exposes an MCP serve
 written with a coding agent. The rules below hold for people and agents alike. By taking part, you agree to the
 [Code of Conduct](CODE_OF_CONDUCT.md).
 
+This repository is a fork. Send a change here when it concerns the fork; a fix for code that is unchanged from the
+original is better offered to [DitriXNew/EDT-MCP](https://github.com/DitriXNew/EDT-MCP), and it comes here with the next
+merge. See [About this fork](docs/fork.md).
+
 ## Before you start
 
 1. **Start from an issue.** Open one with an issue form, which applies the type and area labels. Fill in the cases:
@@ -15,7 +19,7 @@ written with a coding agent. The rules below hold for people and agents alike. B
 
 ## Labels and triage
 
-The rule is [discussion #518](https://github.com/DitriXNew/EDT-MCP/discussions/518); in short:
+The rule comes from the original project ([discussion #518](https://github.com/DitriXNew/EDT-MCP/discussions/518)); in short:
 
 - Every open issue carries exactly one label on each axis: `type:` (bug, feature, enhancement, infra, docs,
   research), `area:` (where the fix goes, not where the symptom shows), `prio:` (P0-critical to P3-low) and
@@ -31,7 +35,8 @@ The rule is [discussion #518](https://github.com/DitriXNew/EDT-MCP/discussions/5
 
 ## Making the change
 
-- **One PR per issue, opened as a draft**, on a branch rebased on current `master`. A PR is squash-merged.
+- **One PR per issue, opened as a draft**, on a branch rebased on current `master`. A PR is squash-merged; an update from the original
+  project is merged with a merge commit ([About this fork](docs/fork.md)).
 - **Reuse before you write.** Search `utils/`, `protocol/` and `tools/base/` for an owner of the concept before
   adding a helper, validator, regex or "once" guard. A second copy is a review finding, not a style choice.
   See [edt-mcp-code-review](.claude/skills/edt-mcp-code-review/SKILL.md), section 1.

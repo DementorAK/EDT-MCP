@@ -42,7 +42,7 @@ public final class SemanticPreferencePage extends PreferencePage implements IWor
     private static final String SCOPE = "scope";
     private static final String CACHE = "cache";
 
-    static final String DOCUMENTATION_URL = "https://github.com/DitriXNew/EDT-MCP/blob/master/docs/semantic-search.md";
+    static final String DOCUMENTATION_URL = "https://github.com/DementorAK/EDT-MCP/blob/master/docs/semantic-search.md";
 
     private final Map<String, Text> fields = new LinkedHashMap<>();
     private Button builtinRadio, openaiRadio, none, local;

@@ -1,0 +1,74 @@
+# About this fork
+
+This repository is a fork of [DitriXNew/EDT-MCP](https://github.com/DitriXNew/EDT-MCP), an MCP server plugin for
+1C:EDT by DitriX, Diversus23, Jimmo910 and contributors. The fork is maintained by
+Kinash Dmitry <dv.kinash@gmail.com> at [DementorAK/EDT-MCP](https://github.com/DementorAK/EDT-MCP).
+
+## Why it exists
+
+The goal is a **self-sufficient development loop**: with an AI agent, the 1C:Enterprise platform and 1C:EDT installed,
+this plugin alone must be enough to change a configuration, open an infobase, work in it as a user does and check
+the result.
+
+- **No extra testing frameworks.** Forms are driven by the platform's own test client, without Vanessa Automation or testpilot.
+- **Nothing left in the infobase.** Production and shared infobases must not collect extensions or other service
+  objects that a tool installed for itself.
+- **A narrower focus.** Integrations with other products and Navigator add-ons that do not serve this loop are
+  planned to be removed.
+
+The original project handles user-interface control in a separate product,
+[MCP-DB-Client](https://github.com/DitriXNew/MCP-DB-Client). The two aims differ enough to need their own releases.
+
+## Version numbers
+
+The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** with the original's 2.x numbers.
+
+| Version | Content |
+|---|---|
+| 1.0.0 | The original project at commit [`e3b437c2`](https://github.com/DitriXNew/EDT-MCP/commit/e3b437c2cdec50649356e37249ede75b1d38a714) of 2026-12-24 (59 commits after its v2.33.0), with the fork's supplier, update site, version numbers and documentation |
+
+The third number grows by one for each release that only fixes errors or merges the original project.
+
+The version in the sources is the version being developed, and a local build carries it. The release workflow sets the
+same number from the tag `vMAJOR.MINOR.PATCH`.
+
+## What the fork keeps from the original
+
+- **License.** GNU AGPL v3.0 or later. Copyright lines of the original authors stay in their files.
+- **Identifiers.** Packages, bundles, features and preference keys keep the `com.ditrix.edt.mcp` prefix. Renaming them
+  would make every merge from the original a conflict and would drop users' saved settings.
+- **Semantic search components.** The embedding engine and models are still downloaded from the original project's
+  releases, pinned by checksum.
+
+Because the plugin ids are the same, the fork and the original cannot be installed together. See
+[installation](installation.md).
+
+## For the maintainer
+
+GitHub does not copy these repository settings to a fork:
+
+1. **Settings → Pages → Source: GitHub Actions.** The update site `https://dementorak.github.io/EDT-MCP/` exists only after this
+   and the first release.
+2. **Settings → General → Features → Issues.** The plugin offers users to file issues here.
+3. **Actions** enabled, a `release` environment, and a ruleset that protects `v*` tags.
+
+The fork is developed on GitHub, and `master` holds the released state plus finished work:
+
+- **Development.** Each item of the version plan gets its own branch from `master`. It is pushed to GitHub and
+  returns to `master` through a pull request of this repository.
+- **Updates from the original.** Each merge of the original project gets its own update branch and its own pull
+  request, never mixed with development.
+
+The original repository is not configured as a remote; an update names it directly:
+
+```bash
+git switch -c <update-branch> master
+git fetch --no-tags https://github.com/DitriXNew/EDT-MCP.git master
+git merge FETCH_HEAD
+git push -u origin <update-branch>
+```
+
+Merge an update pull request with a merge commit, not a squash: otherwise the next update meets the same changes again.
+
+Do not push the original's `v2.*` tags to the fork: the release workflow, the update site and the plugin's update check all pick
+the highest version number.

@@ -8,7 +8,7 @@ import org.junit.Test;
 
 public class SemanticDocumentationTest {
     @Test public void preferenceLinkPointsToCheckedInDocumentation() {
-        String base = "https://github.com/DitriXNew/EDT-MCP/blob/master/";
+        String base = "https://github.com/DementorAK/EDT-MCP/blob/master/";
         String url = SemanticPreferencePage.DOCUMENTATION_URL;
         assertEquals(base + "docs/semantic-search.md", url);
         var root = Path.of("").toAbsolutePath();

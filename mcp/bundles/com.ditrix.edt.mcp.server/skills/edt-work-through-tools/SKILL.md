@@ -14,4 +14,4 @@ Work on the project's metadata and code only through this server's tools. Do not
 4. Check after every change: `get_project_errors` (projectName, objectFqns); `get_problem_summary` for counts.
 5. For a tool's parameters and examples call `get_tool_guide("<tool>")`.
 
-If the task cannot be done through the tools, stop and tell the user. Offer to file an issue at https://github.com/DitriXNew/EDT-MCP/issues/new/choose (Bug or Feature form) that names the tools, the exact calls with their arguments, the exact answers, the EDT and plugin versions from `get_server_status`, and the configuration language.
+If the task cannot be done through the tools, stop and tell the user. Offer to file an issue at https://github.com/DementorAK/EDT-MCP/issues/new/choose (Bug or Feature form) that names the tools, the exact calls with their arguments, the exact answers, the EDT and plugin versions from `get_server_status`, and the configuration language.

@@ -1845,7 +1845,7 @@ def assert_server_instructions(text, where):
     for rule in ("only through this server's tools",
                  "Do not read or edit the project's files on disk unless the user explicitly says so",
                  "stop and tell the user",
-                 "https://github.com/DitriXNew/EDT-MCP/issues/new/choose",
+                 "https://github.com/DementorAK/EDT-MCP/issues/new/choose",
                  'get_tool_guide("<tool>")',
                  "skill://"):
         if rule not in text:

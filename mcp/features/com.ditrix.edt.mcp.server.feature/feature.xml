@@ -5,7 +5,7 @@
     version="1.0.0.qualifier"
     provider-name="%providerName">
 
-    <description url="https://github.com/DitriXNew/EDT-MCP">
+    <description url="https://github.com/DementorAK/EDT-MCP">
         %description
     </description>
 
@@ -18,8 +18,8 @@
     </license>
 
     <url>
-        <update label="EDT MCP Server Update Site" url="https://ditrixnew.github.io/EDT-MCP/"/>
-        <discovery label="EDT MCP Server Update Site" url="https://ditrixnew.github.io/EDT-MCP/"/>
+        <update label="EDT MCP Server Update Site" url="https://dementorak.github.io/EDT-MCP/"/>
+        <discovery label="EDT MCP Server Update Site" url="https://dementorak.github.io/EDT-MCP/"/>
     </url>
 
     <plugin
