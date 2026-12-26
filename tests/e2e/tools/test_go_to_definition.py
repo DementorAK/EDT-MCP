@@ -290,7 +290,8 @@ def test_metadata_fqn_resolves_object_definition():
     assert_contains(r.text, "name: Catalog",
                     "the resolved object name must be Catalog")
     # Fixture Catalog has only a form, no .bsl -> the explicit empty-modules marker.
-    assert_contains(r.text, "No BSL modules found",
+    assert_not_contains(r.text, "Could not list BSL modules", "the folder was readable")
+    assert_contains(r.text, "No BSL modules found for this object.",
                     "Catalog.Catalog has no .bsl modules -> the empty marker")
     # Mutation guard: a metadata object is not a method -> no method frontmatter.
     assert_not_contains(r.text, "method:",
@@ -446,3 +447,14 @@ def test_unknown_two_part_symbol_is_error_with_not_found_hint():
     assert_contains(message, "fqn='Document.SalesOrder', moduleType='ObjectModule'",
                     "the not-found body must include the actionable fqn + moduleType tip")
     assert_no_diff("a failed lookup must not touch the project on disk")
+
+
+@e2e_test(tool="go_to_definition", kind="read")
+def test_unadopted_module_names_base_project():
+    for module in ("CascadeEn", "Вычисление"):
+        result = call("go_to_definition", {"projectName": PROJECT + ".tests", "symbol": module + ".Missing"})
+        message = assert_error(result)
+        assert_contains(message, "**Extension scope:** This extension's symbols only. "
+                        "For adopted objects, also read the base project '" + PROJECT + "'.")
+        assert_not_contains(message, "This is an external-objects project")
+    assert_no_diff()

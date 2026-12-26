@@ -27,7 +27,6 @@ import com.ditrix.edt.mcp.server.utils.BackgroundJobs.ProgressEntry;
 import com.ditrix.edt.mcp.server.utils.BackgroundJobs.ProgressReporter;
 import com.ditrix.edt.mcp.server.utils.BackgroundJobs.TimeoutMessages;
 import com.ditrix.edt.mcp.server.utils.PlatformFailures;
-import com.ditrix.edt.mcp.server.utils.ProjectLifecycle;
 import com.ditrix.edt.mcp.server.utils.SecretScrubber;
 import com.ditrix.edt.mcp.server.utils.WorkHold;
 import com.ditrix.edt.mcp.server.utils.WriteReadinessWait;
@@ -188,7 +187,10 @@ public final class OperationJob
             return hold.retain();
         }
 
-        /** Hands in the report of a stopped operation ({@link ProgressReporter#cancellationResult}). */
+        /**
+         * Hands in the report of a stopped operation ({@link ProgressReporter#cancellationResult}). Work that never
+         * commits calls it before it returns, so a cancellation answers what the work had found.
+         */
         public void cancellationResult(String report)
         {
             progress.cancellationResult(report);
@@ -324,8 +326,7 @@ public final class OperationJob
     private static String await(BackgroundJobs jobs, Call call, String jobId, int waitSeconds,
         Function<JobSnapshot, String> pending)
     {
-        return render(call, BackgroundJobPolling.await(jobs, jobId, ProjectLifecycle.onUiThread() ? 0 : waitSeconds),
-            pending);
+        return render(call, BackgroundJobPolling.await(jobs, jobId, waitSeconds), pending);
     }
 
     private static BackgroundJobAdmission admission(BackgroundJobs jobs, Call call)

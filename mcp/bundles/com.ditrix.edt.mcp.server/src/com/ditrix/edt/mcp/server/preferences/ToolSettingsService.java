@@ -151,6 +151,10 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
     private static final Set<String> READ_ONLY_V32_ADDITIONS = Set.of("get_client_screenshot", //$NON-NLS-1$
         "get_client_ui", "client_ui_action"); //$NON-NLS-1$ //$NON-NLS-2$
 
+    /** Repeats the client tools: a profile last written by the original project reached 32 without them. */
+    private static final Set<String> READ_ONLY_V33_ADDITIONS = Set.of("move_methods", //$NON-NLS-1$
+        "get_client_screenshot", "get_client_ui", "client_ui_action"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
     /** Actual disabled-name additions registered for each Analysis Only migration. */
     static final Map<Integer, Set<String>> ANALYSIS_ONLY_MIGRATION_ADDITIONS_BY_VERSION = Map.ofEntries(
         Map.entry(1, STORED_PROFILE_V1_ADDITIONS),
@@ -182,7 +186,8 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
         Map.entry(29, READ_ONLY_V29_ADDITIONS),
         Map.entry(30, READ_ONLY_V30_ADDITIONS),
         Map.entry(31, ANALYSIS_V31),
-        Map.entry(32, READ_ONLY_V32_ADDITIONS));
+        Map.entry(32, READ_ONLY_V32_ADDITIONS),
+        Map.entry(33, READ_ONLY_V33_ADDITIONS));
 
     /** Actual disabled-name additions registered for each Code Review migration. */
     static final Map<Integer, Set<String>> CODE_REVIEW_MIGRATION_ADDITIONS_BY_VERSION = Map.ofEntries(
@@ -214,7 +219,8 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
         Map.entry(29, READ_ONLY_V29_ADDITIONS),
         Map.entry(30, READ_ONLY_V30_ADDITIONS),
         Map.entry(31, REVIEW_V31),
-        Map.entry(32, READ_ONLY_V32_ADDITIONS));
+        Map.entry(32, READ_ONLY_V32_ADDITIONS),
+        Map.entry(33, READ_ONLY_V33_ADDITIONS));
 
     /*
      * Frozen history for v1-v12 and the one-shot v13 stamp only. Newer preset-owed steps use
@@ -358,7 +364,8 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
         readOnlyStep(30, READ_ONLY_V30_ADDITIONS),
         new MigrationStep(31, (store, disabled) -> migrateSemanticToolsIntoPresets(storedPreset(store), disabled)),
         // The client tools are new and one of them changes infobase data: a stored read-only profile must not gain them.
-        readOnlyStep(32, READ_ONLY_V32_ADDITIONS));
+        readOnlyStep(32, READ_ONLY_V32_ADDITIONS),
+        readOnlyStep(33, READ_ONLY_V33_ADDITIONS));
 
     private static final ToolSettingsService INSTANCE = new ToolSettingsService();
 

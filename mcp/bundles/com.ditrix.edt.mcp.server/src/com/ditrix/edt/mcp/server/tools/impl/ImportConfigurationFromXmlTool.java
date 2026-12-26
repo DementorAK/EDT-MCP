@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.RejectedExecutionException;
@@ -27,6 +28,7 @@ import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 
 import com.ditrix.edt.mcp.server.utils.AllowedRoots;
+import com.ditrix.edt.mcp.server.utils.BinaryToXmlConverter;
 import com.ditrix.edt.mcp.server.utils.LocationScrubber;
 import com.ditrix.edt.mcp.server.utils.EdtAccess;
 import com.ditrix.edt.mcp.server.host.Log;
@@ -35,6 +37,9 @@ import com._1c.g5.v8.dt.core.lifecycle.ProjectStartType;
 import com._1c.g5.v8.dt.core.lifecycle.WorkspaceProjectStartRequest;
 import com._1c.g5.v8.dt.core.platform.IDtProjectManager;
 import com._1c.g5.v8.dt.core.platform.IWorkspaceOrchestrator;
+import com._1c.g5.v8.dt.platform.version.Version;
+import com._1c.g5.v8.dt.xml.IXmlVersionService;
+import com._1c.g5.wiring.ServiceAccess;
 import com.ditrix.edt.mcp.server.utils.ProjectContext;
 import com.ditrix.edt.mcp.server.utils.ProjectLocation;
 import com.ditrix.edt.mcp.server.protocol.JsonSchemaBuilder;
@@ -345,7 +350,8 @@ public class ImportConfigurationFromXmlTool implements IMcpTool
                 return refusal;
             }
 
-            RuntimeResolution runtime = resolveRuntime(importPath, projectNature, baseProjectName, platformVersion);
+            RuntimeResolution runtime = resolveRuntime(importPath, projectNature, baseProjectName, platformVersion,
+                runner);
             if (runtime.refusal != null)
             {
                 return runtime.refusal;
@@ -499,11 +505,16 @@ public class ImportConfigurationFromXmlTool implements IMcpTool
 
     /** Validates the dump and its base project, then settles the runtime version: inherited from the base, or given. */
     private static RuntimeResolution resolveRuntime(Path importPath, String projectNature, String baseProjectName,
-        String platformVersion)
+        String platformVersion, IImportRunner runner)
     {
         AtomicReference<IProject> baseProject = new AtomicReference<>();
+        var dump = BinaryToXmlConverter.inspectDump(importPath);
         String dumpError = ProjectImportValidation.validateXmlDump(importPath, projectNature,
-            baseProjectName, baseProject);
+            baseProjectName, baseProject, dump.kind());
+        if (dumpError == null && baseProject.get() == null && platformVersion == null)
+        {
+            dumpError = ProjectImportValidation.derivedRuntimeError(importPath, dump, runner::runtimeVersions);
+        }
         if (dumpError != null)
         {
             return new RuntimeResolution(null, ToolResult.error(dumpError).toJson());
@@ -579,6 +590,8 @@ public class ImportConfigurationFromXmlTool implements IMcpTool
         final IImportRunner runner;
         final IImportLifecycle lifecycle;
         final long startBudgetMs;
+        /** What the dump was found to be before the import, named in the answer; {@code null} when not known. */
+        BinaryToXmlConverter.DumpKind kind;
 
         ImportRequest(Path importPath, String projectName, Path location, String runtimeVersion,
             String baseProjectName, boolean outsideWorkspace, ImportDriver driver)
@@ -667,6 +680,23 @@ public class ImportConfigurationFromXmlTool implements IMcpTool
         }
 
         recheckSources(request);
+        // Read in the job, right before the import: the folder may have been replaced while the job was queued.
+        var dump = BinaryToXmlConverter.inspectDump(request.importPath);
+        request.kind = dump.kind();
+        String missingRoot = ProjectImportValidation.missingRootError(request.importPath, request.kind);
+        if (missingRoot != null)
+        {
+            throw new MarkedFailure(missingRoot, null);
+        }
+        if (request.runtimeVersion == null)
+        {
+            String refusal = ProjectImportValidation.derivedRuntimeError(request.importPath, dump,
+                request.runner::runtimeVersions);
+            if (refusal != null)
+            {
+                throw new MarkedFailure(refusal, null);
+            }
+        }
 
         // Immediately before the import: a cancellation that won until now leaves no project.
         if (!progress.tryCommit())
@@ -710,7 +740,36 @@ public class ImportConfigurationFromXmlTool implements IMcpTool
             throw new MarkedFailure(startFailure, ImportJobAnswers.MARKER_COMMITTED);
         }
         return renderImportAnswer(projectName, request.importPath, request.outsideWorkspace, outcome,
-            request.startBudgetMs, ProjectLocation.actual(project));
+            request.startBudgetMs, ProjectLocation.actual(project), request.kind);
+    }
+
+    /** The {@code dumpKind} value of the answer, or {@code null} when the kind is not known. */
+    static String dumpKindKey(BinaryToXmlConverter.DumpKind kind)
+    {
+        if (kind == null)
+        {
+            return null;
+        }
+        switch (kind)
+        {
+            case CONFIGURATION:
+                return "configuration"; //$NON-NLS-1$
+            case EXTENSION:
+                return "extension"; //$NON-NLS-1$
+            case EXTERNAL:
+                return "externalObjects"; //$NON-NLS-1$
+            default:
+                return null;
+        }
+    }
+
+    private static String dumpKindTitle(BinaryToXmlConverter.DumpKind kind)
+    {
+        if (kind == BinaryToXmlConverter.DumpKind.EXTENSION)
+        {
+            return "Extension"; //$NON-NLS-1$
+        }
+        return kind == BinaryToXmlConverter.DumpKind.EXTERNAL ? "External objects" : "Configuration"; //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /** Fails the job when, since the call was admitted, the name was taken or the location became unusable. */
@@ -1141,6 +1200,13 @@ public class ImportConfigurationFromXmlTool implements IMcpTool
     static String renderImportAnswer(String projectName, Path importPath, boolean outsideWorkspace,
         StartOutcome outcome, long startBudgetMs, IPath path)
     {
+        return renderImportAnswer(projectName, importPath, outsideWorkspace, outcome, startBudgetMs, path, null);
+    }
+
+    /** The answer naming what the dump was: a main configuration, an extension or external objects. */
+    static String renderImportAnswer(String projectName, Path importPath, boolean outsideWorkspace,
+        StartOutcome outcome, long startBudgetMs, IPath path, BinaryToXmlConverter.DumpKind kind)
+    {
         long budgetSeconds = startBudgetMs / 1000L;
         String failure = startFailureMessage(projectName, outcome);
         if (failure != null)
@@ -1168,9 +1234,14 @@ public class ImportConfigurationFromXmlTool implements IMcpTool
         {
             fm.put("outsideWorkspace", true); //$NON-NLS-1$
         }
+        String kindKey = dumpKindKey(kind);
+        if (kindKey != null)
+        {
+            fm.put("dumpKind", kindKey); //$NON-NLS-1$
+        }
 
         StringBuilder body = new StringBuilder();
-        body.append("# Configuration imported from XML files\n\n"); //$NON-NLS-1$
+        body.append("# ").append(dumpKindTitle(kind)).append(" imported from XML files\n\n"); //$NON-NLS-1$ //$NON-NLS-2$
         body.append("- Project: ").append(projectName).append('\n'); //$NON-NLS-1$
         if (path != null)
         {
@@ -1933,6 +2004,12 @@ public class ImportConfigurationFromXmlTool implements IMcpTool
          * @return the API, or {@code null} when the EDT plugin that provides it is not installed
          */
         Object importApi();
+
+        /** The XML format mapping used by EDT's CLI import. */
+        default List<Version> runtimeVersions(String format)
+        {
+            return ServiceAccess.get(IXmlVersionService.class).getRuntimeVersions(format);
+        }
 
         /**
          * Runs the import. Entering this method is what makes the workspace possibly mutated.

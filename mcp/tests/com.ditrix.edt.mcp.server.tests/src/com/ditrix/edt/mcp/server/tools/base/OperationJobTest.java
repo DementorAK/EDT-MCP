@@ -121,6 +121,27 @@ public class OperationJobTest
         assertEquals(ANSWER, done.getResult());
     }
 
+    /** #1651: a read has nothing to commit, so what it had found by its cancellation is its answer. */
+    @Test
+    public void aCancelledReadAnswersTheReportItHandedIn()
+    {
+        CountDownLatch started = new CountDownLatch(1);
+        String id = json(OperationJob.run(jobs, READ, 0, steps -> {
+            started.countDown();
+            await(new CountDownLatch(1)); // Ended by the cancellation's interrupt.
+            steps.cancellationResult("partial"); //$NON-NLS-1$
+            return "partial"; //$NON-NLS-1$
+        })).get("jobId").getAsString(); //$NON-NLS-1$
+        await(started);
+
+        assertEquals(CancellationOutcome.CANCELLED, jobs.cancel(id).getOutcome());
+
+        JobSnapshot ended = BackgroundJobPolling.poll(jobs, id, 30);
+        assertEquals(Status.CANCELLED, ended.getStatus());
+        assertEquals("partial", ended.getResult()); //$NON-NLS-1$
+        assertEquals("partial", OperationJob.render(READ, ended)); //$NON-NLS-1$
+    }
+
     @Test
     public void aCancelBeforeTheCommitWinsAndNothingIsChanged()
     {

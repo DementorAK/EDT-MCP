@@ -25,6 +25,7 @@ Two distinct error channels exist and are tested separately:
 
 import json
 import os
+import re
 import xml.etree.ElementTree as ET
 
 from harness import (
@@ -77,13 +78,13 @@ def test_subscription_shows_event_handler_and_bounded_source_by_default():
     args = {"projectName": PROJECT, "objectFqns": [fqn]}
     basic = call("get_metadata_details", args)
     assert_ok(basic)
-    assert_contains(basic.text, "| Source | " + ", ".join(sources[:20])
+    assert_contains(basic.text, "| source | " + ", ".join(sources[:20])
                     + ", ... (1 more) [truncated: 21 in total. Use full: true for all types] |\n"
-                    "| Event | BeforeWrite |\n| Handler | CommonModule.Calc.Add |\n")
+                    "| event | BeforeWrite |\n| handler | CommonModule.Calc.Add |\n")
     assert_not_contains(basic.text, sources[-1])
     full = call("get_metadata_details", dict(args, full=True))
     assert_ok(full)
-    assert_contains(full.text, "| Source | " + ", ".join(sources) + " |\n")
+    assert_contains(full.text, "| source | " + ", ".join(sources) + " |\n")
 
 
 @e2e_test(tool="get_metadata_details", kind="read")
@@ -153,6 +154,10 @@ def test_adopted_type_cells_and_mismatch_report_use_current_base_qualifiers():
         row = next(line for line in report.text.splitlines() if line.startswith("| " + fqn + " | type |"))
         assert_contains(row, "Number(10, 2, Signed) (Checked)")
         assert_contains(row, "| Number(15, 2, Signed) | MISMATCH |")
+        least = call("get_metadata_details", {**args, "limit": -2147483648})
+        assert_ok(least)
+        rows = [line for line in least.text.splitlines() if line.startswith("| Catalog.Catalog")]
+        assert len(rows) == 1, "a given limit is at least one row: %r" % rows
         later = call("get_metadata_details", {**args, "objectFqns": [fqn], "offset": 1, "limit": 1})
         assert_ok(later)
         assert_contains(later.text, "no rows at offset 1")
@@ -263,12 +268,12 @@ def test_basic_details_for_catalog_and_no_mutation():
         "objectFqns": ["Catalog.Catalog"],
     })
     assert_ok(r, "get_metadata_details Catalog.Catalog (basic)")
-    # The main header is "## <Type>: <Name>" (AbstractMetadataFormatter.addMainHeader);
-    # the Basic Properties section always emits a Name row with the object's Name.
-    # Both depend on the object having actually resolved -- a broken resolver
-    # (returning nothing, or the wrong object) would not produce this.
     assert_contains(r.text, "Catalog: Catalog", "main header for the resolved Catalog object")
-    assert_contains(r.text, "Basic Properties", "basic-properties section must render")
+    assert_contains(r.text, "### Basic Properties", "basic-properties section must render")
+    assert_contains(r.text, "| name | Catalog |\n| synonym | Catalog |")
+    assert_not_contains(r.text, "| Name | Catalog |")
+    assert_not_contains(r.text, "| Synonym | Catalog |")
+    assert_contains(r.text, "| Name | Synonym | Type |", "collection headers keep their display labels")
     # Every object footers its ORIGIN. In a BASE configuration that is always "core"
     # (extension-adopted/own labels are exercised in test_extension_coverage). A
     # regression that dropped the origin footer, or mislabelled a base object, fails.
@@ -469,6 +474,16 @@ def test_empty_object_fqns_array_is_error():
     })
     e = assert_error(r, "empty objectFqns array")
     assert_error_quality(e, names=["objectFqns"], suggests=["required"])
+    assert_no_diff("a rejected call must not change the project")
+
+
+@e2e_test(tool="get_metadata_details", kind="read")
+def test_project_name_with_a_separator_is_not_found():
+    """No project can have such a name; the answer is the one an unknown project gets."""
+    bogus = "bad/name"
+    r = call("get_metadata_details", {"projectName": bogus, "objectFqns": ["Catalog.Catalog"]})
+    e = assert_error(r, "a project name with a separator")
+    assert_error_quality(e, names=["Project not found: " + bogus], suggests=["list_projects"])
     assert_no_diff("a rejected call must not change the project")
 
 
@@ -747,41 +762,227 @@ def test_assignable_on_a_form_member_addressed_with_a_foreign_kind_is_refused():
 
 @e2e_test(tool="get_metadata_details", kind="read")
 def test_form_member_fqn_in_the_default_view_never_renders_the_owner():
-    # The DEFAULT view (assignable omitted) resolved the object from the first two FQN segments only,
-    # so a form-member address rendered the OWNING catalog's details - a confident answer about
-    # something else, with the kind segment never examined at all. Issue #343 requires a foreign kind
-    # to be refused on get_metadata_details; that was only true on the assignable path.
+    # The DEFAULT view once resolved the object from the first two FQN segments only, so a form-member
+    # address rendered the OWNING catalog. Issue #343 requires a foreign kind to be refused.
     for fqn in ("Catalog.Catalog.Form.ItemForm.Button.Description",   # foreign kind
-                "Catalog.Catalog.Form.ItemForm.Fielld.Description",   # misspelt kind
-                "Catalog.Catalog.Form.ItemForm.Field.Description"):   # even the RIGHT kind
+                "Catalog.Catalog.Form.ItemForm.Fielld.Description"):  # misspelt kind
         r = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [fqn]})
         assert_ok(r, "a form-member FQN in the default view: " + fqn)
-        assert_contains(r.text, "## Errors",
-            "a form-member FQN must be reported, not silently answered for its owner: " + fqn)
-        assert_contains(r.text, "assignable=true",
-            "the reason must point at the view that does render a member: " + fqn)
+        assert_contains(r.text, "| %s | ERROR |" % fqn, "a wrong kind must be reported, not answered")
+        assert_contains(r.text, "Catalog.Catalog.Form.ItemForm.Field.Description",
+            "the refusal must spell the element's real address: " + fqn)
         # '**Origin:**' is emitted only when an OBJECT's details were actually rendered.
         assert_not_contains(r.text, "**Origin:**",
             "the owning object's details must not be rendered for a member FQN: " + fqn)
 
-    # A HANDLER address is not renderable by either view, so it must NOT be told to retry with
-    # assignable=true - an actionable message has to point somewhere that works.
-    h = call("get_metadata_details", {
-        "projectName": PROJECT,
-        "objectFqns": ["Catalog.Catalog.Form.ItemForm.Field.Description.Handler.OnChange"]})
-    assert_ok(h, "a form-handler FQN in the default view")
-    assert_contains(h.text, "## Errors", "a handler FQN must be reported, not answered for the owner")
-    assert_not_contains(h.text, "assignable=true",
-        "the assignable view never renders handlers - it must not be recommended for one")
+    # The right kind renders the element itself (#1641), in both languages of the tokens.
+    for fqn in ("Catalog.Catalog.Form.ItemForm.Field.Description",
+                "Справочник.Catalog.Форма.ItemForm.Поле.Description"):
+        r = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [fqn]})
+        assert_ok(r, "one form element by its own FQN: " + fqn)
+        assert_not_contains(r.text, "## Errors", "an existing element must not be refused: " + fqn)
+        assert_contains(r.text, "# Form Element: Catalog.Catalog.Form.ItemForm.Field.Description\n")
+        assert_contains(r.text, "- Description (type: FormField", "the element's own outline line")
+        assert_contains(r.text, "dataPath: Object.Description", "the line carries the bound data path")
+        assert_contains(r.text, "## Properties", "the element's set properties")
+        assert_not_contains(r.text, "- Code (type: FormField", "a sibling is not part of the element")
+        assert_not_contains(r.text, "**Origin:**", "the owner must not be rendered")
 
-    # ... and the advice the MEMBER case gives must be true: assignable=true really does render it.
-    ok = call("get_metadata_details", {
-        "projectName": PROJECT,
-        "objectFqns": ["Catalog.Catalog.Form.ItemForm.Field.Description"], "assignable": True})
-    assert_ok(ok, "the recommended view must render the member")
-    assert_contains(ok.text, "Assignable properties",
-        "the reason recommends assignable=true - it must actually render the member there")
+    # A handler that is not bound is an error that says so; assignable has nothing to add for one.
+    handler = "Catalog.Catalog.Form.ItemForm.Field.Description.Handler.OnChange"
+    for assignable in (False, True):
+        h = call("get_metadata_details", {
+            "projectName": PROJECT, "objectFqns": [handler], "assignable": assignable})
+        assert_ok(h, "a form-handler FQN")
+        assert_contains(h.text, "| %s | ERROR |" % handler, "a missing handler must be reported")
+        assert_contains(h.text, "has no settable schema" if assignable else "no handler is bound to 'OnChange'")
+        assert_not_contains(h.text, "assignable=true",
+            "the assignable view never renders handlers - it must not be recommended for one")
     assert_no_diff("a read must not touch the project on disk")
+
+
+@e2e_test(tool="get_metadata_details", kind="write-metadata")
+def test_a_created_form_handler_reads_back_by_its_own_fqn_1641():
+    form = "Catalog.Catalog.Form.ItemForm"
+    bindings = (
+        (form + ".Field.Description.Handler.OnChange", "GMD1641OnChange",
+         "| Description | %s | GMD1641OnChange |", "Поле.Description.Обработчик.ПриИзменении", "OnChange"),
+        (form + ".Handler.OnOpen", "GMD1641OnOpen",
+         "| (form) | %s | GMD1641OnOpen |", "Обработчик.ПриОткрытии", "OnOpen"),
+    )
+    for fqn, procedure, _, _, _ in bindings:
+        assert_ok(call("create_metadata", {
+            "projectName": PROJECT, "fqn": fqn,
+            "properties": [{"name": "procedure", "value": procedure}]}), "bind " + fqn)
+        wait_for_project_ready()
+    for fqn, _, row, russian_tail, event in bindings:
+        for address in (fqn, "Справочник.Catalog.Форма.ItemForm." + russian_tail):
+            r = call("get_metadata_details", {
+                "projectName": PROJECT, "objectFqns": [address], "language": "en"})
+            assert_ok(r, "read one binding by its own FQN: " + address)
+            assert_not_contains(r.text, "## Errors", "the created handler must be found: " + address)
+            assert_contains(r.text, row % event, "the row names the element, the event and the procedure")
+            assert r.text.count("| GMD1641") == 1, "only the addressed binding may be listed: " + r.text
+    # The group that holds the field lists the binding too, and so does the whole form.
+    field = call("get_metadata_details", {
+        "projectName": PROJECT, "objectFqns": [form + ".Field.Description"], "language": "en"})
+    assert_contains(field.text, "| Description | OnChange | GMD1641OnChange |")
+    assert_not_contains(field.text, "GMD1641OnOpen", "a handler of the form root is not the field's")
+
+
+def _form_page(offset=None, limit=None, fqns=("Catalog.Catalog.Form.ItemForm",)):
+    arguments = {"projectName": PROJECT, "objectFqns": list(fqns)}
+    if offset is not None:
+        arguments["offset"] = offset
+    if limit is not None:
+        arguments["limit"] = limit
+    result = call("get_metadata_details", arguments)
+    assert_ok(result, "form page at %r" % offset)
+    assert len(result.text) <= 100000, "a page must stay under the answer cap: %d" % len(result.text)
+    return result.text
+
+
+@e2e_test(tool="get_metadata_details", kind="read")
+def test_form_elements_are_paged_by_limit_and_offset_1641():
+    # '- Name (type: X' is a listed element; '- Name (continued)' an enclosing one from an earlier page.
+    listed = re.compile(r"^ *- (\S+) \(type: ", re.M)
+    whole = _form_page()
+    names = listed.findall(whole)
+    assert len(names) > 3, "the fixture form must have several elements: " + whole[:2000]
+    assert_not_contains(whole, "**Elements:**", "a form that fits is not paged")
+
+    seen, text = [], _form_page(limit=2)
+    assert_contains(text, "**Elements:** %d (showing 1-2 of %d; next page: offset=2)" % (len(names), len(names)))
+    for section in ("## Attributes", "## Commands", "## Event handlers"):
+        assert_contains(text, section, "the first page has every short section")
+    while True:
+        seen += listed.findall(text)
+        if "Next page: `" not in text:
+            break
+        following = json.loads(text.split("Next page: `", 1)[1].split("`", 1)[0])
+        assert following["objectFqns"] == ["Catalog.Catalog.Form.ItemForm"], following
+        assert following["limit"] == 2, following
+        text = _form_page(**{key: following[key] for key in ("offset", "limit")})
+    assert seen == names, "the pages list every element once, in order: %r != %r" % (seen, names)
+
+    past = _form_page(offset=len(names))
+    assert_contains(past, "**Elements:** %d (no elements at offset %d)" % (len(names), len(names)))
+    assert_contains(past, "First page: `", "an offset past the end says where to start")
+    for least in (0, -2147483648):
+        assert_contains(_form_page(limit=least, offset=-1), "(showing 1-1 of %d;" % len(names),
+                        "a given limit is at least one")
+    assert_no_diff("paging is read-only")
+
+
+def _seed_big_form(groups, fields):
+    """Rewrites the fixture's item form with groups of fields, one handler and one command, on disk."""
+    rel = "src/Catalogs/Catalog/Forms/ItemForm/Form.form"
+    text = read_disk(rel)
+    items, number = [], 1000
+    for i in range(groups):
+        items.append("  <items xsi:type=\"form:FormGroup\">\n    <name>Group%d</name>\n    <id>%d</id>" % (i, number))
+        number += 1
+        for j in range(fields):
+            name = "Field%dx%d" % (i, j)
+            handler = ("\n      <handlers>\n        <event>OnChange</event>\n        <name>LastOnChange</name>"
+                       "\n      </handlers>") if (i, j) == (groups - 1, fields - 1) else ""
+            items.append(
+                "    <items xsi:type=\"form:FormField\">\n      <name>%s</name>\n      <id>%d</id>\n"
+                "      <title>\n        <key>en</key>\n        <value>%s</value>\n      </title>\n"
+                "      <visible>true</visible>\n      <enabled>true</enabled>\n"
+                "      <userVisible>\n        <common>true</common>\n      </userVisible>%s\n"
+                "      <dataPath xsi:type=\"form:DataPath\">\n        <segments>Object.Description</segments>\n"
+                "      </dataPath>\n      <contextMenu>\n        <name>%sContextMenu</name>\n        <id>%d</id>\n"
+                "        <autoFill>true</autoFill>\n      </contextMenu>\n"
+                "      <type>InputField</type>\n      <editMode>EnterOnInput</editMode>\n"
+                "      <extInfo xsi:type=\"form:InputFieldExtInfo\"/>\n    </items>"
+                % (name, number, "Title of %s %s" % (name, "long " * 8), handler, name, number + 1))
+            number += 2
+        items.append(
+            "    <type>UsualGroup</type>\n    <extInfo xsi:type=\"form:UsualGroupExtInfo\">\n"
+            "      <group>Vertical</group>\n    </extInfo>\n  </items>")
+    marker = "  <autoCommandBar>\n"
+    assert text.count(marker) == 1, "the fixture form's shape changed"
+    text = text.replace(marker, "\n".join(items) + "\n" + marker)
+    command = "  <commandInterface>\n"
+    assert text.count(command) == 1, "the fixture form's shape changed"
+    text = text.replace(command, "  <formCommands>\n    <name>Cmd1641</name>\n    <id>1</id>\n"
+        "    <use>\n      <common>true</common>\n    </use>\n  </formCommands>\n" + command)
+    with open(os.path.join(PROJECT_DIR, rel), "w", encoding="utf-8", newline="\n") as stream:
+        stream.write(text)
+    assert_ok(clean_call({"projectName": PROJECT}), "re-import the big form")
+    wait_for_project_ready()
+
+
+@e2e_test(tool="get_metadata_details", kind="write-metadata")
+def test_a_big_form_is_read_to_its_end_1641():
+    _seed_big_form(30, 30)
+    form = "Catalog.Catalog.Form.ItemForm"
+    # Failed addresses in any number stay named, and leave the form its place.
+    missing = ["Catalog.NoSuch1649x%d" % i for i in range(700)]
+    text = _form_page(fqns=[form] + missing)
+    assert_contains(text, "# Form Structure: " + form)
+    assert [fqn for fqn in missing if "| %s | ERROR |" % fqn not in text] == [], "every failed address is named"
+
+    text = _form_page(fqns=(form, "Catalog.Catalog", "Catalog.NoSuch1641"))
+    assert_contains(text, "## Catalog: Catalog", "a big form must not push the next object out")
+    assert_contains(text, "| Catalog.NoSuch1641 | ERROR |", "nor the errors")
+    assert_contains(text, "| Field29x29 | OnChange | LastOnChange |", "nor its own handlers")
+    assert_contains(text, "Next page: `", "the rest is announced")
+
+    # An element of a later page keeps its parent: '- Group7 (continued)' or the group's own line.
+    line = re.compile(r"^( *)- (\S+) \((type: |continued)")
+    parents, page, pages = {}, _form_page(), 0
+    while True:
+        pages += 1
+        if pages == 1:
+            for part in ("| Cmd1641 |", "| Object |", "| Field29x29 | OnChange | LastOnChange |"):
+                assert_contains(page, part, "the first page has every short section whole")
+        path = []
+        for match in filter(None, map(line.match, page.splitlines())):
+            depth = len(match.group(1)) // 2
+            assert depth <= len(path), "the page shows no parent for %r" % match.group(0)
+            path = path[:depth] + [match.group(2)]
+            if match.group(3) != "continued":
+                assert match.group(2) not in parents, "listed twice: " + match.group(2)
+                parents[match.group(2)] = path[-2] if depth else None
+        if "Next page: `" not in page:
+            break
+        page = _form_page(offset=json.loads(page.split("Next page: `", 1)[1].split("`", 1)[0])["offset"])
+    assert pages > 1, "the seeded form must not fit one answer"
+    seeded = {name: parent for name, parent in parents.items() if name.startswith(("Group", "Field"))}
+    expected = {"Group%d" % i: None for i in range(30)}
+    expected.update({"Field%dx%d" % (i, j): "Group%d" % i for i in range(30) for j in range(30)})
+    assert seeded == expected, "every element once under its own group: %d of %d" % (len(seeded), len(expected))
+
+    group = _form_page(fqns=(form + ".Group.Group29",))
+    assert_contains(group, "**Inside:** (form)")
+    assert_contains(group, "  - Field29x0 (type: FormField", "a group is read with everything inside it")
+    assert_contains(group, "| Field29x29 | OnChange | LastOnChange |", "and with the handlers bound there")
+    assert_not_contains(group, "Field28x", "and without its siblings")
+
+
+@e2e_test(tool="get_metadata_details", kind="write-metadata")
+def test_an_extension_form_handler_reads_back_with_its_call_type_1641():
+    form = "Catalog.Catalog.Form.ItemForm"
+    handler = form + ".Field.Description.Handler.OnChange"
+    try:
+        assert_ok(call("adopt_metadata_object", {
+            "projectName": PROJECT, "fqn": form, "extensionProjectName": TESTS_PROJECT}), "adopt the form")
+        wait_for_project_ready()
+        assert_ok(call("create_metadata", {
+            "projectName": TESTS_PROJECT, "fqn": handler, "callType": "After",
+            "properties": [{"name": "procedure", "value": "GMD1641After"}]}), "bind an extension handler")
+        wait_for_project_ready()
+        for address in (handler, "Справочник.Catalog.Форма.ItemForm.Поле.Description.Обработчик.ПриИзменении"):
+            r = call("get_metadata_details", {
+                "projectName": TESTS_PROJECT, "objectFqns": [address], "language": "en"})
+            assert_ok(r, "read the extension binding: " + address)
+            assert_contains(r.text, "| Description | OnChange | GMD1641After (After) |",
+                "the binding carries its call type")
+    finally:
+        if not calls_aborted():
+            restore_extension_fixture("an extension form handler")
 
 
 @e2e_test(tool="get_metadata_details", kind="read")
@@ -851,6 +1052,10 @@ def test_dcs_template_fqn_renders_schema_structure():
                 "query": query,
                 "autoFillFields": False,
                 "fields": [{"dataPath": field_path, "title": "GMDFieldTitle"}],
+            }, {
+                "name": "Combined", "type": "union",
+                "items": [{"name": "Retail", "type": "query", "autoFillFields": False,
+                           "query": "SELECT 1 AS Amount", "fields": [{"dataPath": "Amount", "field": "Amount"}]}],
             }],
             "calculatedFields": [{"dataPath": calc_path, "expression": calc_expr, "title": "Margin"}],
             "parameters": [{"name": parameter, "title": "GMDParamTitle"}],
@@ -879,6 +1084,9 @@ def test_dcs_template_fqn_renders_schema_structure():
     assert_contains(r2.text, "```sql", "the query text must be in a fenced code block")
     assert_contains(r2.text, query, "the FULL query text must be present verbatim")
     assert_contains(r2.text, field_path, "the authored dataset field's dataPath must be listed")
+    part = template_fqn + "#/dataSets/Combined/items/Retail"
+    assert_contains(r2.text, "| Retail | " + part + " | " + part + "/query |")
+    assert_not_contains(r2.text, "/items/items/")
     assert_contains(r2.text, "## Calculated fields", "must render the Calculated fields section")
     assert_contains(r2.text, calc_path, "the calculated field's dataPath must be listed")
     assert_contains(r2.text, calc_expr, "the calculated field's expression must be listed")
@@ -947,18 +1155,17 @@ def test_scheduled_job_properties_rendered_in_basic_view():
     # The type-specific Properties table (issue #288) - the details view used to show only
     # Name/Synonym for a ScheduledJob; modify_metadata already wrote these back.
     assert_contains(r.text, "### Properties", "must render the type-specific Properties section")
-    assert_contains(r.text, "Method Name", "the Method Name property must be labeled")
-    assert_contains(r.text, "Calc.Add", "the written methodName value must round-trip")
-    assert_contains(r.text, "| Use | Yes |", "use=true must render as Yes")
-    assert_contains(r.text, "| Restart Count On Failure | 3 |", "the written restart count must round-trip")
-    assert_contains(r.text, "| Restart Interval On Failure | 60 |",
+    assert_contains(r.text, "| methodName | CommonModule.Calc.Add |", "the stored methodName must round-trip")
+    assert_contains(r.text, "| use | Yes |", "use=true must render as Yes")
+    assert_contains(r.text, "| restartCountOnFailure | 3 |", "the written restart count must round-trip")
+    assert_contains(r.text, "| restartIntervalOnFailure | 60 |",
         "the written restart interval must round-trip")
-    assert_contains(r.text, "| Key | GMDJobKey |", "the written key must round-trip")
+    assert_contains(r.text, "| key | GMDJobKey |", "the written key must round-trip")
     # Schedule is rendered as presence ("set"/"-") via eIsSet, never a raw dump. Whether a
     # create_metadata-seeded job counts as having an explicitly-set schedule is platform-dependent,
     # so assert only that the row is present with one of the two presence tokens (never an object dump).
-    assert_contains(r.text, "| Schedule |", "the Schedule row (presence) must be rendered")
-    assert_not_contains(r.text, "@", "the Schedule cell must never be a raw object dump")
+    assert_contains(r.text, "| schedule |", "the schedule row (presence) must be rendered")
+    assert_not_contains(r.text, "@", "the schedule cell must never be a raw object dump")
     # Full mode must ALSO keep the type-specific table (the universal reflective dump omits the
     # transient Schedule reference, so full mode would otherwise lose information - see issue #288).
     r_full = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [fqn], "full": True})
@@ -995,11 +1202,13 @@ def test_common_module_properties_rendered_in_basic_view():
     if "## Errors" in r.text:
         raise AssertionError(fqn + " should resolve, but a ## Errors section was emitted:\n" + r.text[:400])
     assert_contains(r.text, "### Properties", "must render the type-specific Properties section")
-    assert_contains(r.text, "| Server | Yes |", "server=true must round-trip as Yes")
+    assert_contains(r.text, "| server | Yes |", "server=true must round-trip as Yes")
     # false is a real, meaningful value here - it must render as No, never be omitted from the table.
-    assert_contains(r.text, "| Server Call | No |", "serverCall=false must round-trip as No, not be omitted")
-    assert_contains(r.text, "| Global | Yes |", "global=true must round-trip as Yes")
-    assert_contains(r.text, "Return Values Reuse", "the enum property must be labeled")
+    assert_contains(r.text, "| serverCall | No |", "serverCall=false must round-trip as No, not be omitted")
+    assert_contains(r.text, "| global | Yes |", "global=true must round-trip as Yes")
+    assert_contains(r.text, "| returnValuesReuse | DuringSession |")
+    assert_not_contains(r.text, "| Server Call |")
+    assert_not_contains(r.text, "| Return Values Reuse |")
     # Never a raw Java object dump of the enum (would contain '@' + a hashcode).
     assert_not_contains(r.text, "@", "the enum cell must never be a raw object dump")
     # Full mode must ALSO render the type-specific table (no information loss vs basic - issue #288).
@@ -1159,9 +1368,12 @@ def test_nested_subsystem_chain_renders_the_nested_subsystem_not_its_parent():
     fqn = "Subsystem.Subsystem.Subsystem." + child
     assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": fqn}),
               "seed the nested subsystem " + fqn)
+    path = "src/Subsystems/Subsystem/Subsystems/%s/%s.mdo" % (child, child)
+    base_uuid = ET.fromstring(read_disk(path)).attrib["uuid"]
     wait_for_project_ready()
 
-    for address in (fqn, "%s.Subsystem.%s.%s" % (_RU_SUBSYSTEM, _RU_SUBSYSTEM, child)):
+    addresses = (fqn, "%s.Subsystem.%s.%s" % (_RU_SUBSYSTEM, _RU_SUBSYSTEM, child))
+    for address in addresses:
         r = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [address]})
         assert_ok(r, "get_metadata_details on the nested chain " + address)
         if "## Errors" in r.text:
@@ -1169,10 +1381,30 @@ def test_nested_subsystem_chain_renders_the_nested_subsystem_not_its_parent():
                                  + r.text[:400])
         assert_contains(r.text, "## Subsystem: " + child,
                         "the NESTED subsystem must be rendered for its chain: " + address)
-        assert_contains(r.text, "| Name | %s |" % child, "its own Name row: " + address)
+        assert_contains(r.text, "| name | %s |" % child, "its own name row: " + address)
         assert_not_contains(r.text, "## Subsystem: Subsystem",
                             "the parent must not be rendered for the child's address: " + address)
-    # (No assert_no_diff: the nested subsystem is seeded on purpose - kind="write-metadata" resets it.)
+        assert_not_contains(r.text, "**Adopted copies:**")
+
+    try:
+        assert_ok(call("adopt_metadata_object", {"projectName": PROJECT, "fqn": fqn,
+                                                "extensionProjectName": TESTS_PROJECT}))
+        copy = ET.fromstring(read_fixture_file(TESTS_PROJECT_REL, path))
+        assert copy.findtext("objectBelonging") == "Adopted"
+        assert copy.attrib["extendedConfigurationObject"] == base_uuid
+        wait_for_project_ready()
+        for address in addresses:
+            result = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [address]})
+            assert_ok(result)
+            assert_contains(result.text, "## Subsystem: " + child)
+            assert_contains(result.text, "**Origin:** core\n**Adopted copies:** Read this object separately in "
+                            + TESTS_PROJECT + ".")
+            assert_not_contains(result.text, "## Subsystem: Subsystem")
+            assert_not_contains(result.text, "Extension coverage incomplete")
+    finally:
+        if not calls_aborted():
+            restore_extension_fixture("nested subsystem adoption footer")
+            assert_no_diff_rel(TESTS_PROJECT_REL)
 
 
 @e2e_test(tool="get_metadata_details", kind="read")
@@ -1403,9 +1635,10 @@ def test_get_metadata_details_xdto_large_package_pagination():
     empty = _xdto_details(pkg, limit=1, offset=2147483647)
     assert_contains(empty, "no rows at offset 2147483647")
     assert_not_contains(empty, "#### Earlier000")
-    clamped = _xdto_details(pkg, limit=0, offset=-1)
-    assert_contains(clamped, "showing 1-1 of 124")
-    assert_contains(clamped, "#### Earlier000")
+    for least in (0, -2147483648):
+        clamped = _xdto_details(pkg, limit=least, offset=-1)
+        assert_contains(clamped, "showing 1-1 of 124")
+        assert_contains(clamped, "#### Earlier000")
     assert read_disk(rel) == before_content, "paging must not rewrite the seeded package"
     assert diff() == before_diff, "paging must leave the post-setup fixture diff unchanged"
 
@@ -1473,6 +1706,147 @@ def test_functional_option_command_round_trip():
             assert_ok(result)
             assert_contains(result.text, command)
             assert_not_contains(result.text, "DataProcessorCommand.Open1582")
+            assert_not_contains(result.text, "Template.null")
         assert_ok(call("modify_metadata", {"projectName": PROJECT, "fqn": option,
                   "properties": [{"name": "content", "value": []}]}))
         assert_not_contains(read_disk("src/FunctionalOptions/Import1582/Import1582.mdo"), command)
+
+
+@e2e_test(tool="get_metadata_details", kind="read")
+def test_object_right_distinguishes_extension_defaults_and_explicit_denial():
+    args = {"projectName": TESTS_PROJECT, "objectFqns": ["Справочник.tests_ExtOnly"]}
+    for right, expected, wrong in [
+            ("Чтение", "Read | allowed | set rights for new objects", "explicit row"),
+            ("Delete", "Delete | denied | explicit row", "set rights for new objects")]:
+        result = call("get_metadata_details", dict(args, right=right))
+        assert_ok(result, right)
+        assert_contains(result.text, "## Roles for Catalog.tests_ExtOnly", "canonical target")
+        assert_contains(result.text, "**Roles:** 1", "project roles")
+        assert_contains(result.text, "| Role.tests_DefaultRole | " + expected + " | no |", right)
+        assert_not_contains(result.text, wrong, right)
+    past = call("get_metadata_details", dict(args, right="Read", offset=1))
+    assert_ok(past, "offset past the last role")
+    assert_contains(past.text, "No roles at offset=1. Use a smaller offset.", "empty page")
+    assert_not_contains(past.text, "Role.tests_DefaultRole", "no repeated row")
+    assert_no_diff_rel(TESTS_PROJECT_REL)
+    assert_no_diff()
+
+
+@e2e_test(tool="get_metadata_details", kind="read")
+def test_object_right_rejects_multiple_targets_and_invalid_right():
+    args = {"projectName": PROJECT, "objectFqns": ["Catalog.Catalog"]}
+    invalid = call("get_metadata_details", dict(args, right="UnknownGrant"))
+    assert_error_quality(assert_error(invalid, "unknown right"), names=["UnknownGrant"], suggests=["Read"])
+    multiple = call("get_metadata_details", dict(args, right="Read", objectFqns=["Catalog.Catalog", "CommonModule.Calc"]))
+    assert_error_quality(assert_error(multiple, "one target"), names=["Read"], suggests=["one objectFqns entry"])
+    assert_no_diff()
+
+
+@e2e_test(tool="get_metadata_details", kind="read")
+def test_base_card_identifies_adopters():
+    for address in ("Catalog.Catalog", "Справочник.Catalog"):
+        result = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [address]})
+        assert_ok(result)
+        assert_contains(result.text, "## Catalog: Catalog")
+        assert_contains(result.text, "**Origin:** core")
+        assert_contains(result.text, "**Adopted copies:** Read this object separately in " + TESTS_PROJECT + ".")
+        assert_not_contains(result.text, "Extension coverage incomplete")
+    mixed = call("get_metadata_details", {"projectName": PROJECT,
+                 "objectFqns": ["CommonModule.Error", "Справочник.Catalog", "ОбщийМодуль.Calc"]})
+    assert_ok(mixed)
+    note = "**Adopted copies:** Read this object separately in " + TESTS_PROJECT + "."
+    assert mixed.text.count(note) == 2, mixed.text
+    before, between, _ = mixed.text.split(note)
+    assert_contains(before, "## CommonModule: Error")
+    assert_contains(before, "## Catalog: Catalog")
+    assert_contains(between, "## CommonModule: Calc")
+    assert_not_contains(mixed.text, "## Errors")
+    assert_not_contains(mixed.text, "Extension coverage incomplete")
+    assert_no_diff()
+
+
+@e2e_test(tool="get_metadata_details", kind="write-metadata")
+def test_assignable_reference_arrays_ids_and_retype_choices():
+    form = "CommonForm.ScaleProbe"
+    group = form + ".Group.Header"
+    attr = form + ".Attribute.Code"
+    option = "FunctionalOption.OptionProbe"
+    template = "CommonTemplate.RetypeProbe"
+    for fqn in (form, group, attr, option, template):
+        assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": fqn}), fqn)
+    values = ["Catalog.Catalog", "Document.QueryOrder"]
+    assert_ok(call("modify_metadata", {"projectName": PROJECT, "fqn": option,
+              "properties": [{"name": "content", "value": values}]}))
+    assert_contains(read_disk("src/FunctionalOptions/OptionProbe/OptionProbe.mdo"), values[1])
+    result = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [group, attr, option, template],
+                                            "assignable": True})
+    assert_ok(result)
+    for fqn in (group, attr):
+        assert_contains(result.text, "## Assignable properties: " + fqn)
+    assert_not_contains(result.text, "| id | INTEGER |")
+    assert_contains(result.text, '| content | MANY_REFERENCE | ["Catalog.Catalog","Document.QueryOrder"] |')
+    assert_not_contains(result.text, "| Catalog, QueryOrder |")
+    assert_contains(result.text, "| TextDocument, SpreadsheetDocument, DataCompositionSchema |")
+    assert_not_contains(result.text, "AddIn")
+
+
+@e2e_test(tool="get_metadata_details", kind="write-metadata")
+def test_full_journal_column_names_the_document():
+    journal = "DocumentJournal.OrderJournal"
+    for fqn in ("Document.OrderProbe", "Document.OrderProbe.Attribute.Price", journal, journal + ".Column.Price"):
+        assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": fqn}))
+    assert_ok(call("modify_metadata", {"projectName": PROJECT, "fqn": journal + ".Column.Price",
+              "properties": [{"name": "references", "value": ["Document.OrderProbe.Attribute.Price"]}]}))
+    assert_contains(read_disk("src/DocumentJournals/OrderJournal/OrderJournal.mdo"), "Document.OrderProbe.Attribute.Price")
+    result = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [journal], "full": True})
+    assert_ok(result)
+    assert_contains(result.text, "| Name | Synonym | References |")
+    assert_contains(result.text, "| Document.OrderProbe.Attribute.Price |")
+    assert_not_contains(result.text, "| DocumentAttribute.Price |")
+
+
+@e2e_test(tool="get_metadata_details", kind="write-metadata")
+def test_external_table_addresses_and_full_hint():
+    source = "ExternalDataSource.StockProbe"
+    for fqn in (source, source + ".Table.Goods", source + ".Cube.Sales", source + ".Cube.Sales.DimensionTable.Items"):
+        assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": fqn}), fqn)
+    basic = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [source]})
+    assert_ok(basic)
+    assert_contains(basic.text, "More properties: use 'full: true'.")
+    full = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [source, source + ".Cube.Sales"],
+                                         "full": True})
+    assert_ok(full)
+    for part in (".Table.Goods", ".Cube.Sales", ".Cube.Sales.DimensionTable.Items"):
+        assert_contains(full.text, "| " + source + part + " |")
+        assert_not_contains(full.text, "| " + part[1:] + " |")
+    assert_not_contains(full.text, "More properties: use 'full: true'.")
+
+
+@e2e_test(tool="get_metadata_details", kind="write-metadata")
+def test_feature_names_and_web_service_procedures():
+    service = "WebService.PriceProbe"
+    operation = service + ".Operation.GetPrice"
+    for fqn in (service, operation, service + ".Operation.Unset"):
+        assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": fqn}))
+        wait_for_project_ready()
+    ns = "http://www.w3.org/2001/XMLSchema"
+    assert_ok(call("modify_metadata", {"projectName": PROJECT, "fqn": operation, "properties": [
+        {"name": "procedureName", "value": "PriceHandler"},
+        {"name": "xdtoReturningValueType", "value": "{" + ns + "}decimal"}]}))
+    assert_contains(read_disk("src/WebServices/PriceProbe/PriceProbe.mdo"), "PriceHandler")
+    for full in (False, True):
+        result = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [service], "full": full})
+        assert_ok(result)
+        assert_contains(result.text, "| Name | Synonym | Procedure | Return type |")
+        assert_contains(result.text, "| PriceHandler | decimal [" + ns + "] |")
+        assert_contains(result.text, "| Unset |  | (not set) |")
+        assert_not_contains(result.text, "| GetPrice |  | - |")
+    catalog = "Catalog.Catalog"
+    card = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [catalog], "full": True})
+    assert_ok(card)
+    assert_not_contains(card.text, "| Data Lock Control Mode |")
+    assert_contains(card.text, "| dataLockControlMode |")
+    name = next(row.split("|")[1].strip() for row in card.text.splitlines() if row.startswith("| codeLength |"))
+    assert_ok(call("modify_metadata", {"projectName": PROJECT, "fqn": catalog,
+                                       "properties": [{"name": name, "value": 17}]}))
+    assert_contains(read_disk("src/Catalogs/Catalog/Catalog.mdo"), "<codeLength>17</codeLength>")

@@ -1,9 +1,9 @@
 """Black-box contract tests for shared background-job polling."""
 
 import os
-import re
 
 from harness import (
+    PROJECT,
     E2ESkip,
     assert_error,
     assert_error_quality,
@@ -11,6 +11,8 @@ from harness import (
     assert_ok,
     call,
     e2e_test,
+    failed_job,
+    started_job_id,
 )
 
 
@@ -60,6 +62,31 @@ def test_get_job_status_rejects_unsafe_wait():
 
 
 @e2e_test(tool="get_job_status", kind="read")
+def test_get_job_status_reports_a_failed_job_as_an_error():
+    """The poll of a job that FAILED is an error in both channels, not a success that says failed in its text."""
+    revision = "no-such-revision-job-status-zzz"
+    started = call("compare_configurations", {
+        "projectName": PROJECT, "otherRevision": revision, "ancestorRevision": "HEAD", "waitSeconds": 0})
+    job_id = started_job_id(started, "start a job that fails")
+    for _ in range(4):
+        polled = call("get_job_status", {"jobId": job_id, "waitSeconds": 30})
+        if polled.is_error or "| status | running |" not in polled.text:
+            break
+
+    error = assert_error(polled, "poll of a failed job")
+    # The wording is compare_configurations' own (its tests pin it); a linked worktree fails before the revision.
+    assert error and not error.lstrip().startswith(("#", "{")), "the error is the owner's message: %r" % error
+    payload = polled.structured
+    assert payload["success"] is False and payload["jobId"] == job_id, payload
+    assert polled.text.startswith(error), "the text channel carries the same error: %r" % polled.text
+    job = failed_job(polled)
+    assert job and job["owningTool"] == "compare_configurations" and job["elapsed"], payload
+    assert job["progress"] and all(entry["at"] and entry["message"] for entry in job["progress"]), job
+    assert "mutationCommitted" not in payload and "mutationOutcomeUnknown" not in payload, payload
+    assert_no_diff()
+
+
+@e2e_test(tool="get_job_status", kind="read")
 def test_get_job_status_polls_a_real_workmate_job_when_enabled():
     if not WORKMATE_ENABLED:
         raise E2ESkip(
@@ -75,13 +102,14 @@ def test_get_job_status_polls_a_real_workmate_job_when_enabled():
             "waitSeconds": 0,
         },
     )
-    assert_ok(started, "start a real background job")
-    match = re.search(r"^\| jobId \| ([^|]+) \|\s*$", started.text, re.MULTILINE)
-    if not match:
-        raise AssertionError("ask_workmate did not return a jobId: " + started.text)
-
-    job_id = match.group(1).strip()
+    job_id = started_job_id(started, "start a real background job")
     polled = call("get_job_status", {"jobId": job_id, "waitSeconds": 5})
+    failed = failed_job(polled)
+    if failed:
+        # Workmate not signed in, switched off or absent: the poll is the owner's error.
+        assert failed["owningTool"] == "ask_workmate" and polled.structured["jobId"] == job_id, polled.structured
+        assert_no_diff()
+        return
     assert_ok(polled, "poll the real Workmate job")
     if "# Background job:" not in polled.text:
         raise AssertionError("missing shared job snapshot heading: " + polled.text)

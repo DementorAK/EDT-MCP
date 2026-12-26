@@ -209,7 +209,7 @@ public class ToolPresetLegacyRecognitionTest
         assertEquals(id, store.getString(PRESET_ID));
         assertEquals(serialized, store.getString(PreferenceConstants.PREF_DISABLED_TOOLS));
         assertEquals(expected, disabled(store));
-        assertEquals("only the v15 and read-only v32 additions may write this set",
+        assertEquals("only the v15 and read-only v32 and v33 additions may write this set",
             expected.equals(before) ? 0 : 1, disabledWrites[0]);
         assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
             store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));

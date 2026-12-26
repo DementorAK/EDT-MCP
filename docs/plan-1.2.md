@@ -3,7 +3,7 @@
 What 1.2.0 changes, agreed before the work starts. The sources do not follow it yet. What goes away and why is described in
 [Functionality removed from this fork](removed-functionality.md).
 
-The server has 122 tools now and gets **101**: 12 are deleted, 19 are merged into 9, one is renamed and one is new.
+The server has 123 tools after the merge of the original project and gets **102**: 12 are deleted, 19 are merged into 9, one is renamed and one is new.
 
 ## Rules
 
@@ -22,7 +22,7 @@ The server has 122 tools now and gets **101**: 12 are deleted, 19 are merged int
 |---|---|---|
 | Projects & Server | 18 | `list_projects`, `create_project`, `delete_project`, `set_extension_base_project`, **`import_project`**, `export_configuration_to_xml`, `build_external_objects`, `clean_project`, `revalidate_objects`, `resync_to_disk`, `get_job_status`, `cancel_job`, `get_server_status`, `get_tool_guide`, **`toolsets`**, `edt_dialog`, `get_mcp_history`, `get_bm_activity` |
 | Errors & Checks | 4 | **`get_project_errors`**, `get_check_description`, `project_checks`, `apply_quick_fix` |
-| Code | 14 | `list_modules`, `get_module_structure`, **`read_module_source`**, `write_module_source`, `validate_query`, **`search_in_code`**, `go_to_definition`, `get_symbol_info`, `get_method_call_hierarchy`, `open_editor`, `get_content_assist`, `get_platform_documentation`, `get_markers`, **`set_markers`** |
+| Code | 15 | `list_modules`, `get_module_structure`, **`read_module_source`**, `write_module_source`, `move_methods`, `validate_query`, **`search_in_code`**, `go_to_definition`, `get_symbol_info`, `get_method_call_hierarchy`, `open_editor`, `get_content_assist`, `get_platform_documentation`, `get_markers`, **`set_markers`** |
 | Metadata | 16 | `get_metadata_objects`, `get_metadata_details`, `get_configuration_properties`, **`get_subsystems`**, **`get_common_pictures`**, `find_references`, `create_metadata`, `modify_metadata`, `delete_metadata`, `rename_metadata_object`, **`clone_metadata`**, `sort_metadata`, `apply_metadata_changes`, `adopt_metadata_object`, `set_extension_object_mapping`, `business_process_route_map` |
 | Forms, Templates & DCS | 6 | `get_form_layout_snapshot`, `get_form_screenshot`, `validate_form_model`, `get_template_screenshot`, `template_content`, `dcs` |
 | Applications & Infobases | 14 | **`list_launch_configs`**, `create_launch_config`, `delete_launch_config`, `launch`, `terminate_launch`, `get_applications`, `standalone_server`, `create_infobase`, `delete_infobase`, `update_database`, `infobase_sessions`, `infobase_extensions`, `set_infobase_credentials`, `export_configuration_to_file` |
@@ -32,6 +32,8 @@ The server has 122 tools now and gets **101**: 12 are deleted, 19 are merged int
 | Git | 5 | `git`, `list_git_branches`, `switch_git_branch`, `create_git_branch`, `set_branch_infobase` |
 
 `git` and `get_form_screenshot` stay disabled by default.
+
+`move_methods` came with that merge: it moves exported methods between common modules and updates their callers.
 
 ## Merged, renamed and new tools
 

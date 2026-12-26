@@ -61,6 +61,7 @@ from harness import (
     assert_ok,
     call,
     e2e_test,
+    failed_job,
     PROJECT,
     read_disk,
     wait_for_project_ready,
@@ -153,11 +154,13 @@ def _await_report(job_id):
     """Poll until the comparison job reaches a terminal state; None when the budget runs out."""
     for _ in range(POLL_ROUNDS):
         status = call("get_job_status", {"jobId": job_id, "waitSeconds": POLL_SECONDS})
+        if failed_job(status):
+            raise E2ESkip("the comparison did not complete on this stand: " + status.error_text()[:200])
         assert_ok(status, "poll the comparison job")
         text = status.text or ""
         if "# Background job: done" in text:
             return text
-        if "# Background job: failed" in text or "# Background job: cancelled" in text:
+        if "# Background job: cancelled" in text:
             raise E2ESkip("the comparison did not complete on this stand: " + text[:200])
     return None
 
@@ -251,7 +254,7 @@ def test_both_addresses_are_refused_rather_than_guessed():
     })
     err = assert_error(r, "two addresses")
     assert_contains(err, FIXTURE_CATALOG_FQN, "the refusal must show the FQN it was given")
-    assert_contains(err, "42", "and the node id it was given")
+    assert_contains(err, "nodeId '42'", "and the node id as it was sent, not 42.0")
     assert_no_diff("a rejected call must not touch the project")
 
 

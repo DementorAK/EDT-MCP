@@ -6,6 +6,7 @@
 
 package com.ditrix.edt.mcp.server.tools.metadata.details;
 
+import com.ditrix.edt.mcp.server.utils.TemplateContentSupport;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -58,6 +59,32 @@ public final class AssignableProperties
 
     /** The Allowed cell of an extension root's defaultRoles row while its control state is None (issue #1169). */
     static final String DEFAULT_ROLES_STATE_NOTE = "state must be Extended/Checked/Notify"; //$NON-NLS-1$
+
+    /** A form member's properties that differ from the model default, for its own read. */
+    static FormStructureReader.Table setPropertiesTable(EObject member)
+    {
+        EObject extInfo = matchingExtInfo(member);
+        List<String> rows = new ArrayList<>();
+        for (MetadataPropertyIntrospector.PropertyInfo p : properties(member, null, extInfo, null))
+        {
+            if (p.currentValue != null && !p.currentValue.isBlank() && !"[]".equals(p.currentValue) //$NON-NLS-1$
+                && PropertyState.isSet(p.onExtInfo ? extInfo : member, p.feature))
+            {
+                rows.add(MarkdownUtils.tableRow(p.name, p.currentValue));
+            }
+        }
+        return new FormStructureReader.Table("Properties", //$NON-NLS-1$
+            rows.isEmpty() ? "" : MarkdownUtils.tableHeader("Property", "Value"), rows, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            "\n_(only those set; assignable:true lists every settable property)_\n\n"); //$NON-NLS-1$
+    }
+
+    /** The live extInfo of a form element, unless a changed type left it stale (then {@code null}). */
+    private static EObject matchingExtInfo(EObject obj)
+    {
+        EObject live = FormItemExtInfo.extInfoInstance(obj);
+        EClass byType = FormItemExtInfo.resolveExtInfoEClass(obj);
+        return live != null && byType != null && live.eClass().getName().equals(byType.getName()) ? live : null;
+    }
 
     /** Renders the separately-labeled content-root section appended for a common form. */
     public static String formatFormContentRootAssignable(String fqn, EObject obj)
@@ -147,17 +174,15 @@ public final class AssignableProperties
         // SET values just like the direct features do; fall back to the EClass-only listing (kind +
         // allowed values, no Current) when the <extInfo> slot is empty, and to the single-arg
         // introspection for a plain mdclass object (no extInfo - byte-identical, mdclass view unchanged).
-        EObject liveExtInfo = FormItemExtInfo.extInfoInstance(obj);
         EClass extInfoEClass = FormItemExtInfo.resolveExtInfoEClass(obj); // type-authoritative
         // Read Current values off the live instance ONLY when it MATCHES the type-derived class. A form
         // group whose `type` was changed carries a STALE extInfo (class != the type-derived one); list the
         // NEW type's props (kind + allowed, no Current) rather than the stale instance's, so the assignable
         // view stays consistent with the group's current type (#235 review).
-        boolean liveMatches = liveExtInfo != null && extInfoEClass != null
-            && liveExtInfo.eClass().getName().equals(extInfoEClass.getName());
-        var props = properties(obj, admit, liveMatches ? liveExtInfo : null, extInfoEClass);
+        EObject liveExtInfo = matchingExtInfo(obj);
+        var props = properties(obj, admit, liveExtInfo, extInfoEClass);
         List<String> atDefault = new ArrayList<>();
-        appendProperties(sb, project, obj, liveMatches ? liveExtInfo : null, props, atDefault, runtime);
+        appendProperties(sb, project, obj, liveExtInfo, props, atDefault, runtime);
         if (!atDefault.isEmpty())
         {
             // Kept out of the Current cell: Current is a value the caller may send back to modify_metadata, so a
@@ -208,6 +233,11 @@ public final class AssignableProperties
     {
         for (MetadataPropertyIntrospector.PropertyInfo p : props)
         {
+            if (obj.eClass().getEPackage() == com._1c.g5.v8.dt.form.model.FormPackage.eINSTANCE
+                && FormItemExtInfo.isAllocatedId(p.name))
+            {
+                continue;
+            }
             if (PropertyState.isAutoCommandBarVisibleProperty(obj, p))
             {
                 // The bar's own flag is not used by the platform: its owner decides (issue #1136).
@@ -216,7 +246,7 @@ public final class AssignableProperties
                     p.allowedValues.isEmpty() ? null : String.join(", ", p.allowedValues))); //$NON-NLS-1$
                 continue;
             }
-            if (p.currentValue != null && !p.currentValue.isBlank()
+            if (p.currentValue != null && !p.currentValue.isBlank() && !"[]".equals(p.currentValue) //$NON-NLS-1$
                 && !PropertyState.isSet(p.onExtInfo ? liveExtInfo : obj, p.feature))
             {
                 atDefault.add(p.name);
@@ -225,7 +255,7 @@ public final class AssignableProperties
             boolean controlledType = p.feature == MdClassPackage.Literals.BASIC_FEATURE__TYPE
                 || p.feature == MdClassPackage.Literals.BASIC_COMMAND__COMMAND_PARAMETER_TYPE;
             String current = controlledType
-                ? AdoptedTypeCell.render(obj, p.feature, p.currentValue, project) : p.currentValue;
+                ? AdoptedTypeCell.render(obj, p.feature, p.currentValue, project) : wireValue(p);
             sb.append(MarkdownUtils.tableRow(p.name, p.valueKind.toString(), current, allowed));
         }
     }
@@ -234,6 +264,10 @@ public final class AssignableProperties
     {
         // A field list offers every lockable field of the object for data locking - several KB on an
         // ERP-size document - so its Allowed cell is bounded (issue #740), as are form commands.
+        if (p.feature == MdClassPackage.Literals.BASIC_TEMPLATE__TEMPLATE_TYPE)
+        {
+            return TemplateContentSupport.RETYPE_TARGETS;
+        }
         String allowed;
         if (p.allowedValues.isEmpty())
         {
@@ -264,5 +298,27 @@ public final class AssignableProperties
             allowed = DEFAULT_ROLES_STATE_NOTE;
         }
         return allowed;
+    }
+
+    private static String wireValue(MetadataPropertyIntrospector.PropertyInfo property)
+    {
+        if (property.readFailed)
+        {
+            return "[unreadable]";
+        }
+        if (property.valueKind == MetadataPropertyIntrospector.ValueKind.MANY_REFERENCE
+            && property.collectionItems != null)
+        {
+            var addresses = new com.google.gson.JsonArray();
+            property.collectionItems.forEach(item -> addresses.add(item.identity()));
+            return addresses.toString();
+        }
+        if (property.valueKind == MetadataPropertyIntrospector.ValueKind.REFERENCE
+            && property.currentValue != null
+            && !property.valueIdentity.startsWith("StandardCommandGroup."))
+        {
+            return property.valueIdentity;
+        }
+        return property.currentValue;
     }
 }

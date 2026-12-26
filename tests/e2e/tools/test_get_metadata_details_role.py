@@ -18,8 +18,7 @@ This file covers the six things only the wire can prove about that reader:
     the default view (RoleRightsReader.isNonDefault is the eIsSet filter) and shows as `default`
     only under `full: true`. Any assertion about a PROVIDED cell therefore REQUIRES `full: true` -
     without it the assertion passes vacuously, because the row is absent either way;
-  * `roleObjectOffset` - the matrix is paged by OBJECT in the default view and the offset is
-    ignored under `full: true`;
+  * `roleObjectOffset` - the matrix is paged by OBJECT in the default view and under `full: true`;
   * `language` - for a Role FQN the language CODE also selects the language of the RIGHT NAMES
     (RoleRightsReader.rightNameOf reads Right.getNameRu() for "ru", Right.getName() otherwise).
     Both fixtures declare a single Language.English with code `en`, so this bilingual read is the
@@ -77,6 +76,7 @@ from harness import (
     assert_ok,
     assert_contains,
     assert_not_contains,
+    assert_disk_lacks,
     poll_disk_contains,
     poll_disk_lacks,
     split_markdown_row,
@@ -296,6 +296,12 @@ def test_role_rights_read_matrix_renders_allowed_and_denied():
     _write_rights(role_fqn, [{"object": "Catalog.Catalog", "right": _RIGHT_READ, "value": "set"}])
     # Default = SET once the flag is true, so this UNSET cell is non-default and is kept too.
     _set_rights_for_new_objects(role_fqn, True)
+    assert_disk_lacks(_rights_file(name), "<name>%s</name>" % other, ctx="no stored row for the second object")
+    default = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [other], "right": _RIGHT_READ})
+    assert_ok(default, "a role with no reference grants Read")
+    assert_contains(default.text, "| " + role_fqn + " | Read | allowed | set rights for new objects | no |",
+                    "the default alone grants Read")
+    assert_not_contains(default.text, "explicit row", "there is no authored right on this catalog")
     _write_rights(role_fqn, [{"object": other, "right": _RIGHT_READ, "value": "unset"}])
 
     poll_disk_contains(_rights_file(name), "<name>Catalog.Catalog</name>",
@@ -372,7 +378,7 @@ def test_role_rights_read_provided_hidden_by_default_shown_in_full():
 
 @e2e_test(tool="get_metadata_details", kind="write-metadata")
 def test_role_rights_read_object_offset_pages_the_matrix():
-    """`roleObjectOffset` skips whole OBJECTS in the default view, and is ignored under
+    """`roleObjectOffset` skips whole OBJECTS in the default view and under
     `full: true`.
 
     The expected page-1 object is taken from the page-0 rendering rather than hardcoded: the
@@ -404,10 +410,12 @@ def test_role_rights_read_object_offset_pages_the_matrix():
     assert_contains(page1_text, "(showing objects 2-2 of 2)",
                     "the window notice must report the object window actually rendered")
 
-    full1 = _matrix_objects(_matrix_rows(_read_role(role_fqn, full=True, roleObjectOffset=1)))
-    assert sorted(full1) == sorted(page0), (
-        "full:true renders every object and ignores roleObjectOffset, so the same two objects "
-        "must come back at offset 1; objects were %r" % (full1,))
+    full0 = _matrix_objects(_matrix_rows(_read_role(role_fqn, full=True)))
+    assert sorted(full0) == sorted(page0), full0
+    full_text = _read_role(role_fqn, full=True, roleObjectOffset=1)
+    assert _matrix_objects(_matrix_rows(full_text)) == full0[1:], full_text
+    assert_contains(full_text, "(showing objects 2-2 of 2)")
+    assert_not_contains(full_text, "capped at 1000")
 
 
 # ---------------------------------------------------------------------------

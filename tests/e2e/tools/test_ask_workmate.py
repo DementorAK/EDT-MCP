@@ -17,6 +17,7 @@ from harness import (
     assert_ok,
     e2e_test,
     call,
+    failed_job,
     E2ESkip,
     _post,
 )
@@ -93,14 +94,23 @@ def test_ask_workmate_real_answer_or_actionable_environment_error():
         "waitSeconds": 5,
     })
 
-    assert_ok(result, "start Workmate background job")
-    status, job_id = _job_status_and_id(result.text)
+    if failed_job(result):
+        # The job failed within the start call: the same error a poll gives.
+        status, job_id = "failed", result.structured["jobId"]
+        assert result.structured["success"] is False, result.structured
+        assert failed_job(result)["owningTool"] == "ask_workmate", result.structured
+    else:
+        assert_ok(result, "start Workmate background job")
+        status, job_id = _job_status_and_id(result.text)
     for _ in range(7):
         if status != "running":
             break
         result = call("get_job_status", {"jobId": job_id, "waitSeconds": 5})
-        assert_ok(result, "poll Workmate background job")
-        status, polled_id = _job_status_and_id(result.text)
+        if failed_job(result):
+            status, polled_id = "failed", result.structured["jobId"]
+        else:
+            assert_ok(result, "poll Workmate background job")
+            status, polled_id = _job_status_and_id(result.text)
         if polled_id != job_id:
             raise AssertionError(
                 "ask_workmate changed jobId while polling: %s -> %s"
@@ -138,13 +148,13 @@ def test_ask_workmate_real_answer_or_actionable_environment_error():
             assert_error_quality(
                 error,
                 names=["1C:Workmate", "ISettings.hasClientToken"],
-                suggests=["1C ITS portal", "User Token", "retry ask_workmate"],
+                suggests=["1C ITS portal", "1C:Workmate > Access key", "retry ask_workmate"],
             )
         elif "Incompatible 1C:Workmate version or structure" in error:
             assert_error_quality(
                 error,
                 names=["1C:Workmate"],
-                suggests=["1.0.5", "1.0.7", "update EDT-MCP", "retry ask_workmate"],
+                suggests=["1.0.5", "1.0.7", "1.1.0", "update EDT-MCP", "retry ask_workmate"],
             )
         elif "binds every conversation to an EDT project" in error:
             assert_error_quality(

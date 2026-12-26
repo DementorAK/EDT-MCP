@@ -24,26 +24,30 @@ A **system enumeration** renders a `Values` section listing every value as `<Enu
 Russian equivalent when it differs). Such a type is not constructible, so it has no `Constructors`
 section.
 
-`detailed` output is enriched from the platform's own documentation (the syntax helper) when it is
-available: descriptions of types, methods, properties and global functions, plus documented returns.
-Global functions also include parameter prose when the documented names match the model signature.
+`detailed` output is enriched from the platform's own documentation (the syntax helper), which EDT
+carries for every platform version: descriptions of types, constructors, methods, properties, events
+and global functions, of their parameters, and documented returns. Lists keep one item per line, such
+as the allowed keys of a filter structure (`typeName='InternetMail', memberName='GetHeaders'`). A
+parameter text over 2000 characters is cut with a note; it is whole when `memberName` is the member's
+full name, for constructors with `memberType='constructor'`, and for global functions.
 A documented return is rendered next to the modelled type (`**Returns:** ChartValue - <what it means>`);
 when the model records no return at all but the documentation describes one, it is
 labelled `**Returns (from the platform documentation):**` so a documented sentence is never mistaken
 for a modelled type. A method the documentation describes as a procedure has neither, and nothing is
-invented for it. On an EDT where the syntax helper is unavailable the output is exactly the
-model-only one.
+invented for it. What the helper does not describe is left out; a note appears only when the helper
+could not be read.
 
 ## Parameter details
 
 - **typeName** (required): the type or symbol name. Both the English name and its Russian equivalent are accepted (e.g. the English 'ValueTable' or its Russian name).
 - **category**: `type` (platform types, the default) or `builtin` (global built-in functions).
-  For `builtin`, member filters and `limit` are ignored; the default platform version is used.
+  A global function name is answered under `type` too. With `builtin`, member filters and `limit` are ignored
+  and the default platform version is used.
 - **memberName**: case-insensitive substring in either the English or Russian name. A miss returns an error with the requested type and member name, plus nearby names from the selected member kind when available. Omit this filter to list all members, including unnamed constructors.
 - **memberType**: one of `method`, `property`, `constructor`, `event`, `all`. Default `all`. An out-of-set value is rejected with an error rather than silently matching nothing.
-- **projectName**: an EDT project name used to pin which platform version's documentation to read. Optional; omit to use the default.
+- **projectName**: an EDT project name used to pin which platform version's documentation to read. The project must exist and be open. Omit to use the default.
 - **limit**: maximum number of results. Default 50, clamped to a maximum of 200.
-- **language**: `en` (default) or `ru` — the language of the returned documentation text.
+- **language**: `en` (default) or `ru` — the language of the returned documentation text. Unrecognized values use `en`.
 - **responseFormat**: `concise` (default) or `detailed`. `concise` keeps the type/function header, the Type Info block and every section and member heading (so you see the full member inventory), but omits the verbose per-member body — parameter lists, overloads, return/property types and access flags. Re-query with `detailed` (optionally narrowed by `memberName`) to get the full signatures.
 
 ## Examples
@@ -54,7 +58,7 @@ model-only one.
 - Russian output: `typeName='Structure', language='ru'`.
 - What every catalog object can do: `typeName='CatalogObject'` (or `typeName='СправочникОбъект'`).
 - One member of a type set: `typeName='DocumentObject', memberName='Write'`.
-- A built-in function: `category='builtin', typeName='Message'`.
+- A built-in function: `typeName='Message'`.
 
 ## Notes
 

@@ -13,6 +13,7 @@ Python stdlib only. No third-party dependencies.
 import base64
 import collections
 import contextlib
+import difflib
 import fnmatch
 import hashlib
 import http.client
@@ -533,6 +534,20 @@ def _fail(msg):
     raise E2EAssertion(msg)
 
 
+def dirty_calc_address():
+    """Attended windowed run: append an unsaved comment to fixture Calc, keeping its positions."""
+    if os.environ.get("EDT_MCP_DIRTY_CALC") != "1":
+        raise E2ESkip("requires the Calc editor with a trailing unsaved comment (EDT_MCP_DIRTY_CALC=1)")
+    address = {"projectName": PROJECT, "fqn": "CommonModule.Calc"}
+    saved = call("get_module_structure", address)
+    assert_ok(saved, "verify dirty editor precondition")
+    prefix = "> **Unsaved editor changes:** An open editor has unsaved changes in "
+    dirty = [path for line in saved.text.splitlines() if line.startswith(prefix)
+             for path in line[len(prefix):].partition("; this answer shows the saved file.")[0].split(", ")]
+    assert f"/{PROJECT}/src/CommonModules/Calc/Module.bsl" in dirty, saved.text
+    return address
+
+
 def requires_live_infobase(reason=""):
     """Gate an ATTENDED live-infobase test. Raises E2ESkip unless EDT_MCP_LIVE_INFOBASE
     is set, so the test is skipped (not failed) in a normal headless run. Call this as
@@ -809,6 +824,14 @@ def _call_timeout_message(cause, method=None, params=None):
             % (CALL_TIMEOUT, cause))
 
 
+def _clean_refused_as_busy(result):
+    """clean_project began nothing because a project of the configuration is still building. Told by its fields:
+    the clause that names the state of a busy project has several wordings."""
+    payload = result.structured
+    return (isinstance(payload, dict) and bool(payload.get("busyProjects"))
+            and str(payload.get("error")).startswith("EDT did not start the clean build: "))
+
+
 def _is_transient_building(result):
     """Whether a Result is the transient derived-data "Project is building ... please wait
     and retry" refusal — surfaced in any channel (an isError text, or a structured
@@ -822,6 +845,11 @@ def _is_transient_building(result):
     if isinstance(result.structured, dict) and (result.structured.get("mutationCommitted")
                                                 or result.structured.get("mutationOutcomeUnknown")):
         return False
+    # Neither is a finished job's error: polling it again changes nothing.
+    if failed_job(result) is not None:
+        return False
+    if _clean_refused_as_busy(result):
+        return True
     return bool(_BUILDING_REFUSAL_RE.search(result.error_text()))
 
 
@@ -1021,8 +1049,6 @@ _JOB_ID_RE = re.compile(r"^\| jobId \| ([^|]+) \|\s*$", re.MULTILINE)
 _JOB_FRONT_MATTER_ID_RE = re.compile(r"^jobId: ([^\r\n]+)$", re.MULTILINE)
 _JOB_STATUS_RE = re.compile(r"^# Background job: (\S+)", re.MULTILINE)
 _JOB_RESULT_MARKER = "\n## Result\n\n"
-_JOB_MARKER_RE = re.compile(r"^\| (mutationCommitted|mutationOutcomeUnknown) \| true \|\s*$", re.MULTILINE)
-_JOB_ERROR_MARKER = "\n## Error\n\n"
 _JOB_POLL_WAIT_SECONDS = 45
 
 
@@ -1034,13 +1060,34 @@ def _text_result(text, is_error=False):
     return Result({"result": result})
 
 
+def failed_job(status):
+    """The `job` facts (owningTool, status, elapsed, progress) of a get_job_status answer that reports a FAILED
+    job, or None. A failed job is answered as an error, so this tells it from a poll that itself was refused."""
+    job = status.structured.get("job") if status.is_error and isinstance(status.structured, dict) else None
+    return job if isinstance(job, dict) and job.get("status") == "failed" else None
+
+
+def started_job_id(started, ctx=""):
+    """The jobId of a just started background job. The job may already have FAILED when the start answers, so a
+    failed job's error answer names it too; any other error is a refused start and fails the test."""
+    if failed_job(started) is not None:
+        job_id = started.structured.get("jobId")
+    else:
+        assert_ok(started, ctx)
+        match = _JOB_ID_RE.search(started.text)
+        job_id = match.group(1).strip() if match else None
+    if not job_id:
+        _fail("%s: the start names no jobId:\n%s" % (ctx or "started_job_id", started.text))
+    return job_id
+
+
 def follow_pending(result, ctx="", writes=False):
     """Return what the call would have answered had it not continued as a background job.
 
     A Pending or running FrontMatter answer, or a JSON answer {success: true, status: "running",
     jobId} (clean_project, update_database), names a jobId; this polls until terminal
-    (bounded by MCP_CALL_TIMEOUT overall) and returns its Result as an ordinary success, or its
-    Error as an ordinary error. Any other answer - an inline preview, a confirm report, a refusal -
+    (bounded by MCP_CALL_TIMEOUT overall) and returns its Result as an ordinary success, or a failed
+    job's error answer as it came. Any other answer - an inline preview, a confirm report, a refusal -
     is returned unchanged, so a caller can route every call of a job-capable tool through here.
     writes: a job still running at the timeout may yet write, so the run must stop as for a timed-out writer."""
     front_matter = result.text.split("---", 2)[1] if result.text.startswith("---\n") else ""
@@ -1063,11 +1110,18 @@ def follow_pending(result, ctx="", writes=False):
         remaining = deadline - time.monotonic()
         wait = int(max(0, min(_JOB_POLL_WAIT_SECONDS, remaining)))
         status = call("get_job_status", {"jobId": job_id, "waitSeconds": wait})
-        assert_ok(status, "%s: poll background job %s" % (ctx or "follow_pending", job_id))
-        identity = _JOB_ID_RE.search(status.text)
-        if not identity or identity.group(1).strip() != job_id:
+        failed = failed_job(status)
+        if failed is None:
+            assert_ok(status, "%s: poll background job %s" % (ctx or "follow_pending", job_id))
+            identity = _JOB_ID_RE.search(status.text)
+            identity = identity.group(1).strip() if identity else None
+        else:
+            identity = status.structured.get("jobId")
+        if identity != job_id:
             raise E2ECallTimeout("Polling returned a different/missing jobId; owner outcome is unknown: "
                                  + status.text)
+        if failed is not None:
+            return status
         state = _JOB_STATUS_RE.search(status.text)
         state = state.group(1) if state else ""
         if state == "running":
@@ -1090,18 +1144,6 @@ def follow_pending(result, ctx="", writes=False):
                 finished.structured = payload
                 finished.result["structuredContent"] = payload
             return finished
-        if state == "failed" and _JOB_ERROR_MARKER in status.text:
-            failed = _text_result(status.text.split(_JOB_ERROR_MARKER, 1)[1], is_error=True)
-            try:
-                parsed = json.loads(failed.text)
-            except ValueError:
-                parsed = None
-            if isinstance(parsed, dict):
-                failed.structured = parsed
-                failed.result["structuredContent"] = parsed
-            # The mutation markers live in the job's summary table, not in its Error text.
-            failed.job_error_markers = _JOB_MARKER_RE.findall(status.text)
-            return failed
         _fail("%s: background job %s ended without a Result or an Error:\n%s"
               % (ctx or "follow_pending", job_id, status.text))
 
@@ -1126,6 +1168,17 @@ def export_output_settled(path):
     return unrooted(path) not in _UNSETTLED_EXPORT_OUTPUTS
 
 
+def outcome_unknown(result):
+    """Whether an error answer says the write may still have happened; the error of a `done` job is JSON text."""
+    payload = result.structured
+    if not isinstance(payload, dict):
+        try:
+            payload = json.loads(result.text)
+        except ValueError:
+            return False
+    return isinstance(payload, dict) and payload.get("mutationOutcomeUnknown") is True
+
+
 def export_call(arguments):
     """Follow export to its domain result before dependent tests consume its XML."""
     output = arguments.get("outputPath")
@@ -1133,13 +1186,8 @@ def export_call(arguments):
     if key:
         _UNSETTLED_EXPORT_OUTPUTS.add(key)
     result = follow_pending(call("export_configuration_to_xml", arguments), "export_configuration_to_xml")
-    if result.is_error:
-        try:
-            payload = json.loads(result.text)
-        except ValueError:
-            payload = None
-        if isinstance(payload, dict) and payload.get("mutationOutcomeUnknown") is True:
-            raise E2ECallTimeout("Export owner ended with an unknown outcome; preserve outputPath: " + result.text)
+    if result.is_error and outcome_unknown(result):
+        raise E2ECallTimeout("Export owner ended with an unknown outcome; preserve outputPath: " + result.text)
     if key:
         _UNSETTLED_EXPORT_OUTPUTS.discard(key)
     return result
@@ -1152,15 +1200,9 @@ def import_xml_call(arguments):
     goes through here, so a slow runner is a longer wait, not a red test - and an import whose
     outcome is unknown stops the run instead of letting the next test start on a dirty EDT."""
     result = follow_pending(call("import_configuration_from_xml", arguments), "import_configuration_from_xml")
-    if result.is_error:
-        try:
-            payload = json.loads(result.text)
-        except ValueError:
-            payload = None
-        unknown = isinstance(payload, dict) and payload.get("mutationOutcomeUnknown") is True
-        if unknown or "mutationOutcomeUnknown" in getattr(result, "job_error_markers", ()):
-            raise E2ECallTimeout("Import owner ended with an unknown outcome; the workspace may hold "
-                                 "a half-imported project: " + result.text)
+    if result.is_error and outcome_unknown(result):
+        raise E2ECallTimeout("Import owner ended with an unknown outcome; the workspace may hold "
+                             "a half-imported project: " + result.text)
     return result
 
 
@@ -1189,6 +1231,7 @@ def rename_call(arguments):
 # broadly enough (cascades, cross-object rewrites, whole-configuration import) that an
 # unchanged inventory is not evidence of an unchanged model.
 DEEP_MUTATION_TOOLS = frozenset({
+    "move_methods",
     "rename_metadata_object", "delete_metadata", "adopt_metadata_object", "apply_metadata_changes",
     "update_database", "import_configuration_from_xml", "resync_to_disk",
     "clean_project", "create_project", "delete_project",
@@ -1204,7 +1247,7 @@ DEEP_MUTATION_TOOLS = frozenset({
 # rename_metadata_object: EDT builds one refactoring for the base plus every extension holding an
 # adopted counterpart, and the tool records no WriteScope - its MARKDOWN response has no
 # structuredContent to name them in.
-CASCADE_MUTATION_TOOLS = frozenset({"delete_metadata", "rename_metadata_object"})
+CASCADE_MUTATION_TOOLS = frozenset({"delete_metadata", "rename_metadata_object", "move_methods"})
 
 
 _SERVER_TRUE = frozenset({"true", "1", "yes"})
@@ -1244,6 +1287,7 @@ WORKMATE_EDIT = WORKMATE_PREFIX + "1C_EditMetadata"
 
 
 MODEL_MUTATION_TOOLS = frozenset({
+    "move_methods",
     WORKMATE_EDIT,
     "manage_tech_log",  # Writes only config/capture/export files; never the fixture model.
     # A conflict-dialog Import press can rewrite project sources through EDT.
@@ -1299,6 +1343,8 @@ READ_ONLY_MODEL_ACTIONS = {
 
 
 def _is_read_only_model_action(tool, args):
+    if tool == "move_methods":
+        return isinstance(args, dict) and not _confirmed(args)
     if tool == WORKMATE_EDIT:
         return isinstance(args, dict) and args.get("operation") == "help" and "operations" not in args
     if tool == "manage_tech_log":
@@ -2791,6 +2837,22 @@ def autosort_descending(state):
     return "autosort" in state and state["autosort"]["order"].startswith("descending,")
 
 
+def assert_configuration_list_settled(name, project_name=None, fixture_rel=None, holds=None):
+    """The answered write left this list of Configuration.mdo in autosort's order, if autosort governs it.
+
+    Call right after the write: the file is read once, before any other call, so a place that autosort corrects
+    after the answer (a second write of the file) fails here."""
+    text = read_fixture_file(fixture_rel or PROJECT_REL, "src/Configuration/Configuration.mdo")
+    names = re.findall(r"^  <%s>\w+\.([^<]+)</%s>" % (name, name), text, re.MULTILINE)
+    if holds is not None and holds not in names:
+        _fail("Configuration.mdo does not list %r in <%s> when the call answers: %r" % (holds, name, names))
+    state = metadata_collection_state(project_name or PROJECT, "Configuration." + name)
+    if "autosort" in state:
+        expected = sorted(names, key=str.casefold, reverse=autosort_descending(state))
+        if names != expected:
+            _fail("<%s> of Configuration.mdo when the call answered: %r, autosort keeps %r" % (name, names, expected))
+
+
 def metadata_collection_order(project_name, fqn):
     """Preserve stored order; get_metadata_objects is a presentation listing."""
     return metadata_collection_state(project_name, fqn)["order"]
@@ -4002,6 +4064,17 @@ def tree_snapshot(stable_for=0.75, timeout=8, fixture_rel=None):
     return previous
 
 
+def _changed_lines(before, after, limit=20, width=160):
+    """The lines two `git diff` texts differ in: '-' was only in the first, '+' is only in the second."""
+    compared = difflib.unified_diff(before.splitlines(), after.splitlines(), lineterm="", n=0)
+    # The first two lines name the compared texts; "@@" ones only give positions inside a diff of a diff.
+    lines = [line for line in list(compared)[2:] if not line.startswith("@@")]
+    shown = [line if len(line) <= width else line[:width] + "..." for line in lines[:limit]]
+    if len(lines) > limit:
+        shown.append("... %d more changed line(s)" % (len(lines) - limit))
+    return "\n".join(shown)
+
+
 def assert_tree_unchanged(before, ctx="", fixture_rel=None):
     """The fixture's on-disk state is IDENTICAL to the given tree_snapshot() — the
     operation between the snapshot and this call must not have touched the project
@@ -4015,13 +4088,13 @@ def assert_tree_unchanged(before, ctx="", fixture_rel=None):
         deltas.append("status before:\n%s\nstatus after:\n%s"
                       % (before["status"][:400], after["status"][:400]))
     if after["diff"] != before["diff"]:
-        deltas.append("tracked diff changed (before %d chars, after %d chars)"
-                      % (len(before["diff"]), len(after["diff"])))
+        deltas.append("tracked diff changed (before %d chars, after %d chars):\n%s"
+                      % (len(before["diff"]), len(after["diff"]), _changed_lines(before["diff"], after["diff"])))
     for path in sorted(set(before["untracked"]) | set(after["untracked"])):
         if before["untracked"].get(path) != after["untracked"].get(path):
             deltas.append("untracked file changed: %s" % path)
     _fail("expected the operation to change NOTHING on disk (relative to the post-setup "
-          "snapshot) but it did [%s]:\n%s" % (ctx, "\n".join(deltas)[:700]))
+          "snapshot) but it did [%s]:\n%s" % (ctx, "\n".join(deltas)[:4000]))
 
 
 def assert_diff_contains(substr, ctx=""):
@@ -4078,6 +4151,26 @@ def assert_error_quality(err, names=None, suggests=None, ctx=""):
             _fail("error must be actionable / mention %r [%s]: %s" % (s, ctx, e[:300]))
 
 
+def assert_error_envelope(result, error):
+    """structuredContent is ToolResult.error(error): the bare message, without the text channel's guide pointer."""
+    data = result.structured
+    if not isinstance(data, dict) or data.get("success") is not False or data.get("error") != error:
+        _fail("the refusal must come as structuredContent {success: false, error: %r}, got: %r" % (error, data))
+
+
+def assert_unknown_project_refusal(result, project, *result_keys):
+    """The guide pointer names the tool, so check for result fields and rendered output separately."""
+    assert_error(result, "unknown project")
+    error = f"Project not found: {project}. Use list_projects to see available projects."
+    assert_error_envelope(result, error)
+    assert_contains(result.text, error, "the text channel gives the reason too")
+    if set(result_keys).intersection(result.structured):
+        _fail("expected a refusal without result fields: %r" % result.structured)
+    for line in result.text.splitlines():
+        if split_markdown_row(line) or re.match(r"\s*(?:#{1,6}\s|OK - )", line):
+            _fail("unknown project returned result text: " + result.text)
+
+
 def languagetool_unavailable_sentinel(r):
     """The server's own "LanguageTool I...Api is not available. Install ..." answer, not a relayed
     LanguageTool error that happens to contain the phrase."""
@@ -4093,19 +4186,31 @@ def languagetool_installed(project):
             and "\n## Storages\n" in info.text)
 
 
-# LanguageTool 1.11's refusal of the e2e fixture for each action, as the LanguageTool workflow's EDT log records it.
-LANGUAGETOOL_1_11_REFUSAL = {
-    "Translate configuration": 'Project "{project}" is not translatable.',
-    "Generate translation strings": "None of specified languages found in the project: {project}",
-}
+def assert_translation_target_refusal(r, action, project, codes):
+    """The entire call must be refused before job admission or a LanguageTool write."""
+    want = (f"{action} failed: Unknown targetLanguages for {project}: {codes}. "
+            "Use exact language codes configured in LanguageTool. Nothing was changed.")
+    err = assert_error(r, action)
+    # The unconfigured fixture in the pinned workflow has a placeholder with no default language.
+    if LANGUAGETOOL_EXPECTED or "Cannot check targetLanguages" in err:
+        want = (f"{action} failed: Cannot check targetLanguages [{codes}] for project '{project}' in LanguageTool. "
+                "Check the project's translation settings and target languages in EDT and use a compatible "
+                "LanguageTool version. Nothing was changed.")
+    if err != want or not isinstance(r.structured, dict) or r.structured.get("success") is not False \
+            or r.structured != {"success": False, "error": want}:
+        raise E2EAssertion(f"expected unmarked target refusal {want!r}, got {err!r}, {r.structured!r}")
+    assert_not_contains(r.text, "status: success", action)
+    assert_not_contains(r.text, "jobId:", action)
+    assert_not_contains(r.text, "NullPointerException", action)
+    assert_not_contains(r.text, "LanguageTool API mismatch", action)
 
 
 def assert_languagetool_error(r, action, api, project):
     """The error answer of translate_configuration or generate_translation_strings on the e2e fixture.
 
     Without LanguageTool only the server's not-available sentinel for the action's API is right. In the
-    LanguageTool workflow (EDT_MCP_LANGUAGETOOL_E2E, LanguageTool 1.11 pinned) only that version's refusal of
-    the fixture is, relayed as "<action> failed: <reason>" and without a mutation-outcome mark (#1147). Outside
+    LanguageTool workflow (EDT_MCP_LANGUAGETOOL_E2E) the fixture has no translation languages, so the
+    target check must refuse en without a mutation-outcome mark. Outside
     that workflow, with LanguageTool installed, a relayed reason that contains the project name passes.
     """
     err = r.error_text()
@@ -4118,19 +4223,8 @@ def assert_languagetool_error(r, action, api, project):
         raise E2EAssertion("get_translation_project_info does not answer with its info, so LanguageTool is not "
                            "usable here and this call must return the not-available sentinel, got: %r" % err[:300])
     prefix = action + " failed: "
-    if LANGUAGETOOL_EXPECTED:
-        want = prefix + LANGUAGETOOL_1_11_REFUSAL[action].format(project=project)
-        if err != want:
-            raise E2EAssertion("this run installs LanguageTool 1.11, so the answer must be %r, got: %r"
-                               % (want, err[:300]))
-        s = r.structured
-        if not isinstance(s, dict) or s.get("success") is not False or s.get("error") != want:
-            raise E2EAssertion("the refusal must come as structuredContent {success: false, error: %r}, got: %r"
-                               % (want, s))
-        marks = [k for k in ("mutationOutcomeUnknown", "mutationCommitted") if k in s]
-        if marks:
-            raise E2EAssertion("LanguageTool refuses the fixture before it writes anything, so the refusal must "
-                               "carry no mutation mark, got %s in: %r" % (", ".join(marks), s))
+    if LANGUAGETOOL_EXPECTED or "targetLanguages" in err or "is not set up for translation" in err:
+        assert_translation_target_refusal(r, action, project, "en")
         return
     if not err.startswith(prefix) or project not in err[len(prefix):]:
         raise E2EAssertion("a LanguageTool refusal must be relayed as '%s<reason>' with a reason naming %s, got: %r"
@@ -4492,6 +4586,47 @@ def is_module_problem_row(row):
     if module_type == "outsideMetadata":
         return row.get("fqn", "").endswith(".bsl")
     return bool(module_type)
+
+
+def assert_object_fix_execution(result, check_id):
+    """Object-level execution is successful without claiming EDT verified a change."""
+    assert_ok(result, "object quick-fix execution")
+    data = result.structured
+    assert isinstance(data, dict) and data.get("success") is True and data.get("verified") is False, data
+    assert data.get("checkId") == check_id and data.get("appliedVariant"), data
+    location = data.get("object") or check_id
+    assert data.get("message") == (
+        f"Executed quick-fix '{data['appliedVariant']}' at {location}. EDT does not report what it changed."
+        " After revalidation, confirm with get_project_errors that the marker is gone"
+        " and inspect the object with get_metadata_details."), data
+    assert not {"error", "mutationCommitted", "mutationOutcomeUnknown", "writtenProjects",
+                "fqn", "moduleType", "line", "file", "outsideMetadata"}.intersection(data), data
+
+
+def seed_quick_fix_marker(fqn, module_type, source, check_id, line):
+    """Create a module in an empty fixture slot and require its exact diagnostic before testing a fix."""
+    address = {"projectName": PROJECT, "fqn": fqn, "moduleType": module_type}
+    written = follow_pending(call("write_module_source", dict(address, mode="create", source=source,
+                                                               rejectOnNewMarkers="none")))
+    assert_ok(written, "seed " + check_id)
+    deadline = time.monotonic() + 90
+    while True:
+        report = call("get_project_errors", {"projectName": PROJECT, "checkId": check_id,
+                                             "responseFormat": "detailed"})
+        assert_ok(report, "look for " + check_id)
+        for row in problem_table_rows(report.text):
+            if (row["fqn"], row["moduleType"], row["Check code"], row["Line"]) == (
+                    fqn, module_type, "`" + check_id + "`", str(line)):
+                return row
+        if time.monotonic() >= deadline:
+            _fail("missing %s at %s %s:%s: %s" % (check_id, fqn, module_type, line, report.text[:600]))
+        time.sleep(1)
+
+
+def seed_interactive_fix():
+    return seed_quick_fix_marker("CommonModule.OK", "Module",
+                                 "// Calculates a price.\nFunction Price(Rate) Export\n    Return Rate;\nEndFunction\n",
+                                 "doc-comment-parameter-section", 2)
 
 
 def poll_project_error_check(fqn, check_id, timeout=60, project=PROJECT):

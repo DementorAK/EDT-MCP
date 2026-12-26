@@ -477,6 +477,17 @@ public class BslModuleUtilsTest
             "&AtClient &Deprecated Procedure Added()", //$NON-NLS-1$
             "EndProcedure"))); //$NON-NLS-1$
     }
+    /** BSL takes a no-break space for whitespace, so it separates a pragma from the keyword as well. */
+    @Test
+    public void testAPragmaSeparatedByANoBreakSpaceIsAlsoUnaddressable()
+    {
+        BslModuleUtils.Unaddressable found = BslModuleUtils.unaddressable(List.of(
+            "&AtClient\u00A0Procedure Added()", //$NON-NLS-1$
+            "EndProcedure")); //$NON-NLS-1$
+        assertEquals(0, found.line);
+        assertEquals("refused for what it is", "a pragma sharing its line with the declaration", found.what); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
     @Test
     public void testAPragmaOnTheDeclarationLineIsReportedAsUnaddressable()
     {
@@ -1234,6 +1245,77 @@ public class BslModuleUtilsTest
         assertTrue("an async (Russian) Function declaration must be discoverable", tm.found); //$NON-NLS-1$
     }
 
+    /** The text opens with a method wherever Async and the directives stand, in both dialects. */
+    @Test
+    public void testAFragmentOpensWithAMethodInEveryPreambleLayout()
+    {
+        for (String text : List.of("Procedure A()", "\n// Doc\n&AtServer\nFunction A()", //$NON-NLS-1$ //$NON-NLS-2$
+            "Async\nProcedure A()", "&AtClient\nAsync // why\n\nFunction A()", //$NON-NLS-1$ //$NON-NLS-2$
+            "&AtServer Procedure A()", "&AtClient &Around(\"Base\") Async Function A()", //$NON-NLS-1$ //$NON-NLS-2$
+            "\u0410\u0441\u0438\u043D\u0445\n\u0424\u0443\u043D\u043A\u0446\u0438\u044F A()", "&\u041D\u0430\u0421\u0435\u0440\u0432\u0435\u0440\u0435 \u041F\u0440\u043E\u0446\u0435\u0434\u0443\u0440\u0430 A()", //$NON-NLS-1$ //$NON-NLS-2$
+            "\u00A0\n\u00A0Async\u00A0Procedure A()")) //$NON-NLS-1$
+        {
+            assertTrue(text, BslPreamble.opensWithMethod(List.of(text.split("\n")))); //$NON-NLS-1$
+        }
+        for (String text : List.of("", "// Procedure A()", "Async\nX = 1;", "&AtClient\nVar X;", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            "#Region Procedure\nProcedure A()", "ProcedureA();", "X = 1;\nProcedure A()")) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        {
+            assertFalse(text, BslPreamble.opensWithMethod(List.of(text.split("\n")))); //$NON-NLS-1$
+        }
+    }
+
+    /** Methods, their preamble, Export and regions are found with a no-break space wherever BSL takes a space. */
+    @Test
+    public void testANoBreakSpaceSeparatesTokensInBothDialects()
+    {
+        for (List<String> lines : List.of(
+            List.of("\u00A0#Region\u00A0Main\u00A0", "\u00A0// Doc", "\u00A0&AtServer", "\u00A0Async\u00A0", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                "\u00A0Function\u00A0A\u00A0()\u00A0Export", "\u00A0EndFunction\u00A0;\u00A0", "\u00A0#EndRegion", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                "Async\u00A0Procedure\u00A0B()", "\u00A0EndProcedure"), //$NON-NLS-1$ //$NON-NLS-2$
+            List.of("\u00A0#\u041E\u0431\u043B\u0430\u0441\u0442\u044C\u00A0Main\u00A0", "\u00A0// Doc", //$NON-NLS-1$ //$NON-NLS-2$
+                "\u00A0&\u041D\u0430\u0421\u0435\u0440\u0432\u0435\u0440\u0435", "\u00A0\u0410\u0441\u0438\u043D\u0445\u00A0", //$NON-NLS-1$ //$NON-NLS-2$
+                "\u00A0\u0424\u0443\u043D\u043A\u0446\u0438\u044F\u00A0A\u00A0()\u00A0\u042D\u043A\u0441\u043F\u043E\u0440\u0442", //$NON-NLS-1$
+                "\u00A0\u041A\u043E\u043D\u0435\u0446\u0424\u0443\u043D\u043A\u0446\u0438\u0438\u00A0;\u00A0", //$NON-NLS-1$
+                "\u00A0#\u041A\u043E\u043D\u0435\u0446\u041E\u0431\u043B\u0430\u0441\u0442\u0438", //$NON-NLS-1$
+                "\u0410\u0441\u0438\u043D\u0445\u00A0\u041F\u0440\u043E\u0446\u0435\u0434\u0443\u0440\u0430\u00A0B()", //$NON-NLS-1$
+                "\u00A0\u041A\u043E\u043D\u0435\u0446\u041F\u0440\u043E\u0446\u0435\u0434\u0443\u0440\u044B"))) //$NON-NLS-1$
+        {
+            assertEquals(-1, BslModuleUtils.unaddressableDeclarationLine(lines));
+            List<BslModuleUtils.MethodSpan> spans = BslModuleUtils.findMethodSpansViaText(lines);
+            assertEquals(2, spans.size());
+            BslModuleUtils.MethodSpan a = spans.get(0);
+            assertEquals("A", a.name); //$NON-NLS-1$
+            assertTrue(a.isFunction && a.complete);
+            assertEquals("the preamble belongs to the method", 1, a.startLine); //$NON-NLS-1$
+            assertEquals(4, a.declarationLine);
+            assertEquals(5, a.endLine);
+            BslModuleUtils.MethodSpan b = spans.get(1);
+            assertEquals("B", b.name); //$NON-NLS-1$
+            assertTrue(!b.isFunction && b.complete);
+            assertEquals(7, b.startLine);
+            assertTrue(BslExports.isExportDeclaration(BslSyntaxChecker.maskLiteralsAndComments(lines), 4, 5));
+            assertEquals("Main", BslRegions.findRegionForLine(lines, 5)); //$NON-NLS-1$
+            assertNull(BslRegions.findRegionForLine(lines, 8));
+        }
+    }
+
+    /** The refusals see through a no-break space too, and a member name after a dot stays no declaration. */
+    @Test
+    public void testANoBreakSpaceDoesNotHideAnUnaddressableDeclaration()
+    {
+        assertEquals("a method declaration split across lines", //$NON-NLS-1$
+            BslModuleUtils.unaddressable(List.of("Procedure\u00A0A\u00A0", "()", "EndProcedure")).what); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertEquals("a declaration whose name is on the next line", //$NON-NLS-1$
+            BslModuleUtils.unaddressable(List.of("\u0424\u0443\u043D\u043A\u0446\u0438\u044F\u00A0", "A()", //$NON-NLS-1$ //$NON-NLS-2$
+                "\u041A\u043E\u043D\u0435\u0446\u0424\u0443\u043D\u043A\u0446\u0438\u0438")).what); //$NON-NLS-1$
+        assertEquals(0, BslModuleUtils.secondDeclarationOnLine(List.of("Procedure A() Function\u00A0B()"))); //$NON-NLS-1$
+        List<String> member = List.of("Procedure A()", "X = Object.\u00A0EndProcedure;", "Y = Object.\u00A0", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            "Function And (Condition);", "EndProcedure"); //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals(-1, BslModuleUtils.unaddressableDeclarationLine(member));
+        assertEquals(1, BslModuleUtils.findMethodSpansViaText(member).size());
+        assertEquals(4, BslModuleUtils.findMethodSpansViaText(member).get(0).endLine);
+    }
+
     @Test
     public void testFuncKeywordPatternAcceptsAsyncPrefix()
     {
@@ -1460,6 +1542,86 @@ public class BslModuleUtilsTest
         assertNull(scopes.getPropertyScope(unrelated));
         assertFalse(BslScopeCaches.dropProjectScopes(extension, project -> null, () -> null));
         assertFalse(BslScopeCaches.dropProjectScopes(extension, project -> null,
+            () -> { throw new NoSuchMethodError("gone"); })); //$NON-NLS-1$
+    }
+
+    /** A cached scope whose every lookup throws {@code failure}. */
+    private static org.eclipse.xtext.scoping.IScope brokenScope(RuntimeException failure)
+    {
+        return mock(org.eclipse.xtext.scoping.IScope.class, call -> { throw failure; });
+    }
+
+    @Test
+    public void testScopesAreCheckedAndDroppedOnlyWhenTheyHaveNoIndex()
+    {
+        var scopes = new com._1c.g5.v8.dt.bsl.scoping.BslCachedScopeProvider();
+        var healthy = org.eclipse.xtext.scoping.IScope.NULLSCOPE;
+        NullPointerException stackless = new NullPointerException();
+        stackless.setStackTrace(new StackTraceElement[0]);
+        for (RuntimeException failure : List.of(HeadlessReadFixture.restartNpe(), stackless))
+        {
+            IProject own = mock(IProject.class);
+            scopes.addPropertyScope(own, brokenScope(failure));
+            scopes.addTypeItemScope(own, healthy);
+            assertTrue(BslScopeCaches.dropScopesWithoutIndex(own, project -> null, () -> scopes));
+            assertNull(scopes.getPropertyScope(own));
+            assertNull(scopes.getTypeItemScope(own));
+
+            // An extension's module is linked through its base project's scopes too.
+            IProject extension = mock(IProject.class);
+            IProject base = mock(IProject.class);
+            scopes.addPropertyScope(extension, healthy);
+            scopes.addTypeItemScope(base, brokenScope(failure));
+            assertTrue(BslScopeCaches.dropScopesWithoutIndex(extension, project -> base, () -> scopes));
+            assertNull(scopes.getPropertyScope(extension));
+            assertNull(scopes.getTypeItemScope(base));
+        }
+    }
+
+    @Test
+    public void testAModuleLinkedWithoutAnIndexIsRecognised()
+    {
+        var type = com._1c.g5.v8.dt.bsl.scoping.BslCachedScopeProvider.BslCachedScopeType.DELEGATE_LAZY_SCOPE_PROPERTY;
+        var server = new com._1c.g5.v8.dt.mcore.util.Environments(com._1c.g5.v8.dt.mcore.util.Environment.SERVER);
+        var client = new com._1c.g5.v8.dt.mcore.util.Environments(com._1c.g5.v8.dt.mcore.util.Environment.CLIENT);
+        var method = mock(com._1c.g5.v8.dt.bsl.model.Method.class);
+        when(method.environments()).thenReturn(client);
+        var module = mock(com._1c.g5.v8.dt.bsl.model.Module.class);
+        when(module.getUniqueName()).thenReturn("M"); //$NON-NLS-1$
+        when(module.environments()).thenReturn(server);
+        when(module.allMethods()).thenReturn(org.eclipse.emf.common.util.ECollections.singletonEList(method));
+        var errors = new org.eclipse.emf.common.util.BasicEList<org.eclipse.emf.ecore.resource.Resource.Diagnostic>();
+        var resource = mock(org.eclipse.xtext.resource.XtextResource.class);
+        when(resource.getErrors()).thenReturn(errors);
+        when(resource.getContents()).thenReturn(org.eclipse.emf.common.util.ECollections.singletonEList(module));
+        var scopes = new com._1c.g5.v8.dt.bsl.scoping.BslCachedScopeProvider();
+        scopes.addScope(module, client, type, org.eclipse.xtext.scoping.IScope.NULLSCOPE);
+        errors.add(new org.eclipse.xtext.diagnostics.ExceptionDiagnostic(new IllegalStateException("other"))); //$NON-NLS-1$
+        assertFalse(BslScopeCaches.isLinkedWithoutIndex(resource, () -> scopes));
+
+        scopes.addScope(module, client, type, brokenScope(HeadlessReadFixture.restartNpe()));
+        assertTrue("a scope of the module", BslScopeCaches.isLinkedWithoutIndex(resource, () -> scopes)); //$NON-NLS-1$
+
+        errors.add(new org.eclipse.xtext.diagnostics.ExceptionDiagnostic(HeadlessReadFixture.restartNpe()));
+        assertTrue("the failure of the link", BslScopeCaches.isLinkedWithoutIndex(resource, () -> null)); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testScopesThatHaveAnIndexOrFailOtherwiseAreKept()
+    {
+        var scopes = new com._1c.g5.v8.dt.bsl.scoping.BslCachedScopeProvider();
+        for (var kept : List.of(org.eclipse.xtext.scoping.IScope.NULLSCOPE,
+            brokenScope(new IllegalStateException("other")), brokenScope(new NullPointerException("ours")))) //$NON-NLS-1$ //$NON-NLS-2$
+        {
+            IProject project = mock(IProject.class);
+            scopes.addPropertyScope(project, kept);
+            assertFalse(BslScopeCaches.dropScopesWithoutIndex(project, p -> null, () -> scopes));
+            assertSame(kept, scopes.getPropertyScope(project));
+        }
+        assertFalse("nothing is cached yet", //$NON-NLS-1$
+            BslScopeCaches.dropScopesWithoutIndex(mock(IProject.class), p -> null, () -> scopes));
+        assertFalse(BslScopeCaches.dropScopesWithoutIndex(mock(IProject.class), p -> null, () -> null));
+        assertFalse(BslScopeCaches.dropScopesWithoutIndex(mock(IProject.class), p -> null,
             () -> { throw new NoSuchMethodError("gone"); })); //$NON-NLS-1$
     }
 

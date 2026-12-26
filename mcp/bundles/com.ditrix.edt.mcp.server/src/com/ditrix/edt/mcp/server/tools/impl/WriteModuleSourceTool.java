@@ -10,7 +10,6 @@ import java.util.Locale;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -69,7 +68,9 @@ import com.ditrix.edt.mcp.server.utils.BslMethodInsertion;
 import com.ditrix.edt.mcp.server.utils.BslModuleAddress;
 import com.ditrix.edt.mcp.server.utils.BslModuleFiles;
 import com.ditrix.edt.mcp.server.utils.BslModuleText;
+import com.ditrix.edt.mcp.server.utils.SavedModuleSource;
 import com.ditrix.edt.mcp.server.utils.BslModuleUtils;
+import com.ditrix.edt.mcp.server.utils.BslPreamble;
 import com.ditrix.edt.mcp.server.utils.BslSyntaxChecker;
 import com.ditrix.edt.mcp.server.utils.BslSyntaxDiagnostics;
 import com.ditrix.edt.mcp.server.utils.BslWholeWordReplace;
@@ -169,9 +170,6 @@ public class WriteModuleSourceTool implements IMcpTool
 
     /** Maximum source length to prevent accidental huge writes */
     private static final int MAX_SOURCE_LENGTH = 500_000;
-
-    /** UTF-8 BOM bytes */
-    private static final byte[] UTF8_BOM = { (byte)0xEF, (byte)0xBB, (byte)0xBF };
 
     /** The per-call wait of the job mode (#1341); its default and range are create_metadata's. */
     private static final String WAIT_SECONDS = "waitSeconds"; //$NON-NLS-1$
@@ -2170,6 +2168,8 @@ public class WriteModuleSourceTool implements IMcpTool
      */
     private WritePlan planWrite(WriteRequest req, IFile file, boolean fileExists) throws Exception
     {
+        String editorError = dirtyEditorError(file, SavedModuleSource::dirtyForWrite);
+        if (editorError != null) return WritePlan.refused(editorError);
         // Read current content (if file exists)
         List<String> originalLines;
         boolean hasBom;
@@ -3780,7 +3780,21 @@ public class WriteModuleSourceTool implements IMcpTool
             {
                 SourceNormalization fragment =
                     normalizeSourceInModule(current, current.size(), current.size(), edit.source, normalize);
-                return new Step(null, appendLines(current, fragment.source), fragment.characters);
+                List<String> added = splitSourceLines(fragment.source);
+                if (!BslPreamble.opensWithMethod(added))
+                {
+                    return new Step(null, appendLines(current, fragment.source), fragment.characters);
+                }
+                // A method keeps one blank line from the code above it, as insertBefore and insertAfter do.
+                int left = blankRun(current, current.size())[0];
+                int first = 0;
+                while (first < added.size() && added.get(first).isBlank())
+                {
+                    first++;
+                }
+                int moved = left + (left > 0 ? 1 : 0) - first - current.size();
+                return new Step(null, BslMethodInsertion.insertMethodLines(current, current.size(), added),
+                    fragment.characters.shiftLines(moved));
             }
 
             case MODE_SEARCH_REPLACE:
@@ -4541,21 +4555,6 @@ public class WriteModuleSourceTool implements IMcpTool
     }
 
     /**
-     * Counts the number of occurrences of a substring in a string.
-     */
-    private static int countOccurrences(String text, String search)
-    {
-        int count = 0;
-        int idx = 0;
-        while ((idx = text.indexOf(search, idx)) >= 0)
-        {
-            count++;
-            idx++;
-        }
-        return count;
-    }
-
-    /**
      * Result of a pure content-based search/replace.
      * {@code occurrences}: 0 = oldSource absent, 1 = replaced ({@code newContent}
      * set), &gt;1 = ambiguous ({@code newContent} null).
@@ -4589,7 +4588,7 @@ public class WriteModuleSourceTool implements IMcpTool
         int secondIdx = currentContent.indexOf(oldSource, idx + 1);
         if (secondIdx >= 0)
         {
-            return new SearchReplaceResult(countOccurrences(currentContent, oldSource), null);
+            return new SearchReplaceResult(BslModuleText.countOccurrences(currentContent, oldSource), null);
         }
         String newContent = currentContent.substring(0, idx) + newSource
             + currentContent.substring(idx + oldSource.length());
@@ -4834,17 +4833,7 @@ public class WriteModuleSourceTool implements IMcpTool
      */
     static String detectDominantDelimiter(String text)
     {
-        if (text == null || text.isEmpty())
-        {
-            return null;
-        }
-        int crlf = countOccurrences(text, "\r\n"); //$NON-NLS-1$
-        int lf = countOccurrences(text, "\n") - crlf; // bare LF not part of a CRLF //$NON-NLS-1$
-        if (crlf == 0 && lf == 0)
-        {
-            return null;
-        }
-        return crlf >= lf ? "\r\n" : "\n"; //$NON-NLS-1$ //$NON-NLS-2$
+        return BslModuleText.detectDominantDelimiter(text);
     }
 
     /**
@@ -4938,15 +4927,7 @@ public class WriteModuleSourceTool implements IMcpTool
      */
     static byte[] moduleBytes(List<String> lines, boolean withBom, String lineDelimiter)
     {
-        byte[] contentBytes = fileContent(lines, lineDelimiter).getBytes(StandardCharsets.UTF_8);
-        if (!withBom)
-        {
-            return contentBytes;
-        }
-        byte[] output = new byte[UTF8_BOM.length + contentBytes.length];
-        System.arraycopy(UTF8_BOM, 0, output, 0, UTF8_BOM.length);
-        System.arraycopy(contentBytes, 0, output, UTF8_BOM.length, contentBytes.length);
-        return output;
+        return BslModuleText.utf8Bytes(fileContent(lines, lineDelimiter), withBom);
     }
 
     /**
@@ -5066,5 +5047,12 @@ public class WriteModuleSourceTool implements IMcpTool
         {
             created.add(0, folder);
         }
+    }
+
+    static String dirtyEditorError(IFile file, java.util.function.Predicate<IFile> dirty)
+    {
+        if (!dirty.test(file)) return null;
+        return ToolResult.error("An open editor has unsaved changes in " + ModuleAddressAnswer.ofFile(file).label()
+            + ". Nothing was written. Save the editor and use read_module_source before retrying.").toJson();
     }
 }

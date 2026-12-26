@@ -60,7 +60,7 @@ import uuid
 
 from harness import (
     export_call, export_output_settled, import_xml_call,
-    follow_pending, E2ECallTimeout, _JOB_ID_RE,
+    follow_pending, outcome_unknown, E2ECallTimeout, _JOB_ID_RE,
     call,
     assert_ok,
     assert_error,
@@ -135,6 +135,8 @@ def test_xml_import_into_an_external_location():
                                                              "location": rooted(folder)})
             assert_ok(result, "import the fixture XML at an explicit location")
             assert_contains(result.text, "- Placement: external")
+            assert_contains(result.text, "dumpKind: configuration", "the answer names the kind of the dump")
+            assert_contains(result.text, "# Configuration imported from XML files", "the heading names the kind")
             assert_not_contains(result.text, "- Path: ", "the answer has no project folder line")
             assert_contains(result.text, "deleteExternalContent=true")
             assert os.path.isfile(os.path.join(folder, ".project"))
@@ -220,6 +222,8 @@ def test_import_round_trip_leaves_a_project_edt_has_started():
         assert_contains(im.text, "project: " + _ROUND_TRIP_PROJECT,
                         "front matter must echo the created project")
         assert_contains(im.text, "placement: workspace", "the answer says where the folder lies")
+        assert_contains(im.text, "dumpKind: configuration", "the answer names the kind of the dump")
+        assert_contains(im.text, "# Configuration imported from XML files", "the heading names the kind")
         assert_contains(im.text, "importPath: " + rooted(dump_dir), "the source is named in root form")
         assert_not_contains(im.text, dump_dir, "the answer must not print the absolute source folder")
         assert_names_no_location(im.text, default_project_dir(_ROUND_TRIP_PROJECT),
@@ -522,6 +526,10 @@ def test_a_folder_that_holds_no_dump_is_refused_before_project_creation():
     try:
         empty = import_xml_call({"importPath": rooted(parent), "projectName": _EMPTY_DUMP_PROJECT})
         error = assert_error(empty, "refuse an empty folder")
+        assert_contains(error, "importPath holds neither Configuration.xml nor an external-object XML file directly in it:",
+                        "the same missing-root refusal applies at admission and before import")
+        assert_not_contains(empty.text, "dumpKind: externalObjects", "empty folders cannot import as external objects")
+        assert_not_contains(empty.text, "status: success", "empty folders cannot succeed")
         assert_error_quality(error, names=["neither Configuration.xml nor an external-object XML file directly in it"],
                              suggests=["Pass the folder that holds Configuration.xml"],
                              ctx="an empty folder is not imported as external objects")
@@ -565,6 +573,8 @@ def test_an_external_objects_export_root_is_refused_and_its_folder_imports_as_ex
                               "projectName": _EXT_ROUND_TRIP_PROJECT})
         assert_ok(im, "import the external data processors folder")
         assert_contains(im.text, "project: " + _EXT_ROUND_TRIP_PROJECT, "front matter echoes the created project")
+        assert_contains(im.text, "dumpKind: externalObjects", "the answer names the kind of the dump")
+        assert_contains(im.text, "# External objects imported from XML files", "the heading names the kind")
         settle_or_fail("the list_projects check of the imported external-objects project")
         lp = call("list_projects", {})
         assert_ok(lp, "list the projects after the import")
@@ -577,6 +587,44 @@ def test_an_external_objects_export_root_is_refused_and_its_folder_imports_as_ex
             if export_output_settled(dump_dir):
                 shutil.rmtree(dump_dir, ignore_errors=True)
     assert_no_diff("the round trip only reads the external-objects fixture")
+
+
+@e2e_test(tool="import_configuration_from_xml", kind="action")
+def test_unsupported_derived_runtime_is_refused_before_import():
+    name = "ZZImportRuntime" + uuid.uuid4().hex[:8]
+    with tempfile.TemporaryDirectory(prefix="edt_xml_format_") as folder:
+        args = {"importPath": rooted(folder), "projectName": name}
+        # Probe the registry before writing a dump. Even a supported runtime cannot import an empty folder.
+        probe = assert_error(import_xml_call(dict(args, platformVersion="8.3.10")), "runtime probe")
+        prefix = "platformVersion '8.3.10' is not supported by this EDT; supported: "
+        if probe.startswith(prefix):
+            supported, separator, _ = probe[len(prefix):].partition(". Omit platformVersion")
+            assert separator and supported, probe
+            version = "2.4"
+            want = ("Runtime derived from importPath '8.3.10' is not supported by this EDT; supported: "
+                    + supported + ". Install support for this runtime in EDT or pass a supported platformVersion.")
+        else:
+            assert_contains(probe, "neither Configuration.xml nor an external-object XML file", "supported runtime")
+            version = "unknown-format"
+            want = ("EDT has no runtime mapping for the XML format in importPath. "
+                    "Use a supported export format or pass a supported platformVersion.")
+        with open(os.path.join(folder, "Configuration.xml"), "w", encoding="utf-8") as root:
+            root.write(f'<MetaDataObject xmlns="http://v8.1c.ru/8.3/MDClasses" version="{version}">'
+                       '<Configuration/></MetaDataObject>')
+        try:
+            result = import_xml_call(args)
+            err = assert_error(result, "unsupported derived runtime")
+            assert err == want, err
+            assert_not_contains(result.text, "monitor", "no platform installation failure")
+            assert result.structured == {"success": False, "error": want}, result.structured
+            assert result.structured["success"] is False
+            projects = call("list_projects", {})
+            assert_ok(projects, "check that the import created no project")
+            assert _project_state(projects.text, name) is None, projects.text
+        finally:
+            if not calls_aborted():
+                _ensure_absent(name)
+    assert_no_diff("runtime refusal leaves the fixture untouched")
 
 
 @e2e_test(tool="import_configuration_from_xml", kind="action")
@@ -612,11 +660,12 @@ def test_import_configuration_from_xml_zero_wait_returns_a_job_that_ends_ready()
             print("zero-wait import attempt=%d/5 observed=%s" % (
                 attempt, "pending, running" if observed_running else "finished inline (retry required)"))
             terminal = follow_pending(initial, "zero-wait import")
-            if "mutationOutcomeUnknown" in getattr(terminal, "job_error_markers", ()):
+            if terminal.is_error and outcome_unknown(terminal):
                 raise E2ECallTimeout("Import outcome is unknown: " + terminal.text)
             assert_ok(terminal, "the zero-wait import must end in success")
             assert_contains(terminal.text, "status: success", "terminal domain success")
             assert_contains(terminal.text, "project: " + _ZERO_WAIT_PROJECT, "terminal project identity")
+            assert_contains(terminal.text, "dumpKind: configuration", "the job's answer names the kind of the dump")
             settle_or_fail("the list_projects ground-truth check of the zero-wait import")
             state = _project_state(call("list_projects", {}).text, _ZERO_WAIT_PROJECT)
             assert state == "ready", "a finished job is not proof, list_projects must say ready, got %r" % state
@@ -668,7 +717,7 @@ def test_import_configuration_from_xml_second_import_of_the_same_name_names_the_
             job_id = _JOB_ID_RE.search(first.text).group(1).strip()
             second = call("import_configuration_from_xml", arguments)
             terminal = follow_pending(first, "duplicate-import test, first call")
-            if "mutationOutcomeUnknown" in getattr(terminal, "job_error_markers", ()):
+            if terminal.is_error and outcome_unknown(terminal):
                 raise E2ECallTimeout("Import outcome is unknown: " + terminal.text)
             assert_ok(terminal, "the first import must still end in success")
             error = assert_error(second, "the second import of the same name")

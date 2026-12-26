@@ -129,8 +129,10 @@ public final class PreferenceConstants
      * 30 = recorded read-only profiles gain {@code apply_metadata_changes}.
      * 31 = recorded read-only profiles exclude semantic indexing; Analysis Only also excludes semantic search.
      * 32 = recorded read-only profiles disable the client tools ({@code get_client_ui} and others).
+     * 33 = recorded read-only profiles disable {@code move_methods}, and the client tools once more: the original
+     * project numbers its {@code move_methods} step 32, so its profiles never ran step 32 of this fork.
      */
-    public static final int TOOL_PREFS_MIGRATION_VERSION = 32;
+    public static final int TOOL_PREFS_MIGRATION_VERSION = 33;
 
     /** Explicit opt-ins: raw git commands, the external Workmate agent and buffered form screenshots. */
     public static final String DEFAULT_DISABLED_TOOLS = String.join(",", ToolPolicy.DEFAULT_DISABLED); //$NON-NLS-1$

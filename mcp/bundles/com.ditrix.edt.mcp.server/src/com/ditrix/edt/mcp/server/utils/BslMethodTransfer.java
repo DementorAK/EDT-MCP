@@ -6,6 +6,8 @@
 
 package com.ditrix.edt.mcp.server.utils;
 
+import static com.ditrix.edt.mcp.server.utils.BslModuleUtils.BSL_SPACE;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -38,7 +40,7 @@ public final class BslMethodTransfer
      * masked preamble line: several pragmas may share one line ({@code &AtServer &Before("Base")}).
      */
     static final Pattern INTERCEPTION_ANNOTATION = Pattern.compile(
-        "&\\s*(?:(?<Before>Before|\u041F\u0435\u0440\u0435\u0434)|(?<After>After|\u041F\u043E\u0441\u043B\u0435)" //$NON-NLS-1$
+        "&" + BSL_SPACE + "*(?:(?<Before>Before|\u041F\u0435\u0440\u0435\u0434)|(?<After>After|\u041F\u043E\u0441\u043B\u0435)" //$NON-NLS-1$ //$NON-NLS-2$
             + "|(?<Around>Around|\u0412\u043C\u0435\u0441\u0442\u043E)" //$NON-NLS-1$
             + "|(?<ChangeAndValidate>ChangeAndValidate" //$NON-NLS-1$
             + "|\u0418\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u0435\u0418\u041A\u043E\u043D\u0442\u0440\u043E\u043B\u044C))" //$NON-NLS-1$
@@ -51,7 +53,8 @@ public final class BslMethodTransfer
     private static final List<String> INTERCEPTION_KINDS = List.of("Before", "After", AROUND, CHANGE_AND_VALIDATE); //$NON-NLS-1$ //$NON-NLS-2$
 
     /** The string argument right after an interception keyword: the intercepted method of the extended module. */
-    private static final Pattern INTERCEPTED_METHOD = Pattern.compile("\\G\\s*\\(\\s*\"([^\"]*)\""); //$NON-NLS-1$
+    private static final Pattern INTERCEPTED_METHOD = Pattern.compile(
+        "\\G" + BSL_SPACE + "*\\(" + BSL_SPACE + "*\"([^\"]*)\""); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
     private BslMethodTransfer()
     {
@@ -165,7 +168,7 @@ public final class BslMethodTransfer
         {
             return Result.refused(lookup.error);
         }
-        return extractConditionalSections(sourceLines, sourceLabel, lookup, interceptionVeto);
+        return extractConditionalSections(sourceLines, sourceLabel, lookup, interceptionVeto, false);
     }
 
     /** {@link #extract(List, List, String, String)} of a copy within one project. */
@@ -174,8 +177,24 @@ public final class BslMethodTransfer
         return extract(sourceLines, names, sourceLabel, "the copy stays in one project"); //$NON-NLS-1$
     }
 
+    /** A cascade names the method and line without quoting annotation arguments or file contents. */
+    public static Result extractForMove(List<String> lines, List<String> names, String sourceLabel)
+    {
+        if (BslModuleUtils.unaddressable(lines) != null || BslModuleUtils.secondDeclarationOnLine(lines) >= 0)
+        {
+            return Result.refused("Cannot isolate whole method lines in " + sourceLabel
+                + ". Put each declaration and terminator on its own line.");
+        }
+        Lookup lookup = lookup(BslModuleUtils.findMethodSpansViaText(lines), names, sourceLabel, false);
+        if (lookup.error != null)
+        {
+            return Result.refused(lookup.error);
+        }
+        return extractConditionalSections(lines, sourceLabel, lookup, "the owner changes", true);
+    }
+
     private static Result extractConditionalSections(List<String> sourceLines, String sourceLabel, Lookup lookup,
-        String interceptionVeto)
+        String interceptionVeto, boolean move)
     {
         int[] conditionals = BslSyntaxChecker.openConditionalLines(sourceLines);
         // Read on the MASKED lines: a keyword inside a pragma's string argument or a trailing comment is no pragma.
@@ -194,6 +213,11 @@ public final class BslMethodTransfer
             {
                 if (INTERCEPTION_ANNOTATION.matcher(masked.get(line)).find())
                 {
+                    if (move)
+                    {
+                        return Result.refused(METHOD + span.name + "' carries an interception annotation at line "
+                            + (line + 1) + " in " + sourceLabel + ". Keep it with its extended module.");
+                    }
                     return Result.refused(METHOD + span.name + "' in '" + sourceLabel //$NON-NLS-1$
                         + "' carries an interception annotation (" + sourceLines.get(line).trim() //$NON-NLS-1$
                         + ") that binds it to a method of the extended module, so it is copied only into the same " //$NON-NLS-1$
@@ -461,7 +485,8 @@ public final class BslMethodTransfer
         for (String method : methods)
         {
             Pattern call = Pattern.compile("(?<![\\p{L}\\p{N}_])" + Pattern.quote(method) //$NON-NLS-1$
-                + "(?![\\p{L}\\p{N}_])\\s*\\(", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE); //$NON-NLS-1$
+                + "(?![\\p{L}\\p{N}_])" + BSL_SPACE + "*\\(", //$NON-NLS-1$ //$NON-NLS-2$
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
             int found = firstUnqualifiedCall(masked, call);
             if (found >= 0)
             {
@@ -497,7 +522,7 @@ public final class BslMethodTransfer
         String text = masked.get(line);
         for (int index = Math.min(column, text.length()) - 1; index >= 0; index--)
         {
-            if (!Character.isWhitespace(text.charAt(index)))
+            if (!BslDeclarationShape.isBslSpace(text.charAt(index)))
             {
                 return text.charAt(index);
             }
@@ -507,7 +532,7 @@ public final class BslMethodTransfer
             String earlier = masked.get(previous);
             for (int index = earlier.length() - 1; index >= 0; index--)
             {
-                if (!Character.isWhitespace(earlier.charAt(index)))
+                if (!BslDeclarationShape.isBslSpace(earlier.charAt(index)))
                 {
                     return earlier.charAt(index);
                 }
@@ -530,6 +555,12 @@ public final class BslMethodTransfer
     }
 
     private static Lookup lookup(List<BslModuleUtils.MethodSpan> spans, List<String> names, String where)
+    {
+        return lookup(spans, names, where, true);
+    }
+
+    private static Lookup lookup(List<BslModuleUtils.MethodSpan> spans, List<String> names, String where,
+        boolean listAlternatives)
     {
         List<String> missing = new ArrayList<>();
         List<BslModuleUtils.MethodSpan> found = new ArrayList<>();
@@ -559,6 +590,11 @@ public final class BslMethodTransfer
                     + " has no matching terminator: its span is incomplete, so nothing was written.", null); //$NON-NLS-1$
             }
             found.add(matches.get(0));
+        }
+        if (!missing.isEmpty() && !listAlternatives)
+        {
+            return new Lookup("Missing " + quotedList(missing) + " in " + where
+                + ". Check the method names with get_module_structure.", null);
         }
         return completeLookup(spans, where, missing, found);
     }

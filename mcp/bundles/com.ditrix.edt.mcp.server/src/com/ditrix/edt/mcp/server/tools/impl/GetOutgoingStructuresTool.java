@@ -37,6 +37,7 @@ import com._1c.g5.v8.dt.bsl.model.StringLiteral;
 import com._1c.g5.v8.dt.bsl.model.util.BslUtil;
 import com.ditrix.edt.mcp.server.utils.ReadToolExecution;
 import com.ditrix.edt.mcp.server.protocol.JsonSchemaBuilder;
+import com.ditrix.edt.mcp.server.protocol.JsonNumbers;
 import com.ditrix.edt.mcp.server.protocol.JsonUtils;
 import com.ditrix.edt.mcp.server.protocol.McpKeys;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
@@ -101,6 +102,9 @@ public class GetOutgoingStructuresTool implements IMcpTool
     /** Per-record key: the call qualifier ({@code <var>}), omitted for a local structure. */
     private static final String KEY_REC_QUALIFIER = "qualifier"; //$NON-NLS-1$
 
+    /** Per-record key: the name of the method that is called and receives the argument. */
+    private static final String KEY_REC_CALLED_METHOD = "calledMethod"; //$NON-NLS-1$
+
     /** Per-record key: the enclosing method name. */
     private static final String KEY_REC_METHOD = "method"; //$NON-NLS-1$
 
@@ -156,6 +160,7 @@ public class GetOutgoingStructuresTool implements IMcpTool
             .stringProperty(KEY_QUALIFIER,
                 "Optional call-qualifier filter: keep only calls whose <var> in " //$NON-NLS-1$
                     + "<var>.Method(...) matches this by prefix or equality (case-insensitive)") //$NON-NLS-1$
+            .integerProperty("offset", "Matching records to skip (default 0)")
             .integerProperty(McpKeys.LIMIT,
                 "Max records. Default: 100, max: 500") //$NON-NLS-1$
             .build();
@@ -167,9 +172,15 @@ public class GetOutgoingStructuresTool implements IMcpTool
         return JsonSchemaBuilder.object()
             .booleanProperty("success", "Whether the operation succeeded", true) //$NON-NLS-1$ //$NON-NLS-2$
             .objectArrayProperty(KEY_STRUCTURES,
-                "One record per outgoing qualified call, each with the collected literal keys") //$NON-NLS-1$
+                "One record per outgoing qualified call qualifier.calledMethod(arg), with the collected " //$NON-NLS-1$
+                    + "literal keys; method is the enclosing method. Empty keys: none was found, and the " //$NON-NLS-1$
+                    + "argument may be no structure") //$NON-NLS-1$
             .integerProperty(KEY_STRUCTURE_COUNT, "Number of records emitted") //$NON-NLS-1$
-            .booleanProperty(KEY_TRUNCATED, "True when the record cap was hit") //$NON-NLS-1$
+            .integerProperty("nextOffset", "Offset of the first omitted record")
+            .stringProperty("stoppedIn", "Method containing the first omitted record")
+            .integerProperty("unscannedMethods", "Number of later methods not visited")
+            .stringProperty("hint", "How to continue a truncated page")
+            .booleanProperty(KEY_TRUNCATED, "True when at least one matching record was omitted") //$NON-NLS-1$
             .stringProperty(ToolResult.KEY_NOTE,
                 "Present when an open editor holds unsaved changes of the module: the answer shows the saved file") //$NON-NLS-1$
             .build();
@@ -187,6 +198,15 @@ public class GetOutgoingStructuresTool implements IMcpTool
         String projectName = JsonUtils.extractStringArgument(params, McpKeys.PROJECT_NAME);
         String method = JsonUtils.extractStringArgument(params, KEY_METHOD);
         String qualifier = JsonUtils.extractStringArgument(params, KEY_QUALIFIER);
+        int offset;
+        try
+        {
+            offset = JsonNumbers.extractStrictInt(params, "offset", 0, 0, Integer.MAX_VALUE);
+        }
+        catch (IllegalArgumentException e)
+        {
+            return ToolResult.error(e.getMessage()).toJson();
+        }
         int limit = JsonUtils.extractIntArgument(params, McpKeys.LIMIT, 100);
 
         String err = JsonUtils.requireArguments(params, McpKeys.PROJECT_NAME, McpKeys.FQN);
@@ -208,7 +228,7 @@ public class GetOutgoingStructuresTool implements IMcpTool
 
         return ReadToolExecution.dispatchReadToolOnCaller(projectName, "Error collecting outgoing structures", //$NON-NLS-1$
             () -> SavedModuleSource.noteUnsavedEditors(() -> ReadToolExecution.parseOnHost(projectName, NAME,
-                () -> analyze(projectName, moduleFile, methodFilter, qualifierFilter, maxResults))),
+                () -> analyze(projectName, moduleFile, methodFilter, qualifierFilter, maxResults, offset))),
             e -> ToolResult.error(e.getMessage()).toJson());
     }
 
@@ -217,7 +237,7 @@ public class GetOutgoingStructuresTool implements IMcpTool
      * selected method(s) collecting one record per outgoing qualified call.
      */
     private String analyze(String projectName, IFile moduleFile, String methodFilter,
-        String qualifierFilter, int limit)
+        String qualifierFilter, int limit, int offset)
     {
         ProjectContext ctx = ProjectContext.of(projectName);
         if (!ctx.exists())
@@ -258,44 +278,51 @@ public class GetOutgoingStructuresTool implements IMcpTool
             }
         }
 
-        JsonArray records = new JsonArray();
-        boolean truncated = false;
-        for (Method m : methods)
+        return page(methods, qualifierFilter, limit, offset);
+    }
+
+    String page(List<Method> methods, String qualifierFilter, int limit, int offset)
+    {
+        RecordPage page = new RecordPage(offset, limit);
+        ToolResult result = ToolResult.success();
+        for (int index = 0; index < methods.size(); index++)
         {
-            if (records.size() >= limit)
+            Method method = methods.get(index);
+            if (collectMethodRecords(method, qualifierFilter, page))
             {
-                truncated = true;
+                page.more = true;
+                result.put("nextOffset", offset + page.records.size())
+                    .put("stoppedIn", method.getName())
+                    .put("unscannedMethods", methods.size() - index - 1)
+                    .put("hint", "Repeat with offset=nextOffset or narrow by method or qualifier.");
                 break;
             }
-            truncated |= collectMethodRecords(m, qualifierFilter, limit, records);
         }
-
-        return ToolResult.success()
-            .put(KEY_STRUCTURES, records)
-            .put(KEY_STRUCTURE_COUNT, records.size())
-            .put(KEY_TRUNCATED, truncated)
+        return result.put(KEY_STRUCTURES, page.records)
+            .put(KEY_STRUCTURE_COUNT, page.records.size())
+            .put(KEY_TRUNCATED, page.more)
             .toJson();
     }
 
-    /**
-     * Walks one method's AST for outgoing qualified calls and appends a record for each,
-     * up to {@code limit} total across the shared {@code records} array.
-     *
-     * @param method the method to scan
-     * @param qualifierFilter optional prefix/equality filter on the call qualifier
-     * @param limit the global record cap
-     * @param records the shared accumulator (appended to, never reassigned)
-     * @return {@code true} when the cap was reached while scanning this method
-     */
-    boolean collectMethodRecords(Method method, String qualifierFilter, int limit, JsonArray records)
+    private static final class RecordPage
     {
-        String methodName = method.getName();
-        for (Iterator<EObject> iter = method.eAllContents(); iter.hasNext();) // NOSONAR guard-continue filter chain; merging into nested ifs deepens nesting and hurts readability
+        int skip;
+        final int limit;
+        final JsonArray records = new JsonArray();
+        boolean more;
+
+        RecordPage(int skip, int limit)
         {
-            if (records.size() >= limit)
-            {
-                return true;
-            }
+            this.skip = skip;
+            this.limit = limit;
+        }
+    }
+
+    /** Returns true only for a matching call beyond the requested page. */
+    private boolean collectMethodRecords(Method method, String qualifierFilter, RecordPage page)
+    {
+        for (Iterator<EObject> iter = method.eAllContents(); iter.hasNext();)
+        {
             EObject obj = iter.next();
             if (!(obj instanceof Invocation))
             {
@@ -328,7 +355,16 @@ public class GetOutgoingStructuresTool implements IMcpTool
             {
                 continue;
             }
-            records.add(buildRecord(inv, argVar, qualifier, methodName, method));
+            if (page.skip > 0)
+            {
+                page.skip--;
+                continue;
+            }
+            if (page.records.size() >= page.limit)
+            {
+                return true;
+            }
+            page.records.add(buildRecord(inv, argVar, qualifier, dfa.getName(), method));
         }
         return false;
     }
@@ -385,7 +421,7 @@ public class GetOutgoingStructuresTool implements IMcpTool
 
     /**
      * Builds the JSON record for one outgoing qualified call that carries a local-variable
-     * struct argument: qualifier, enclosing method, call-site line, the argument variable name,
+     * struct argument: qualifier, called method, enclosing method, call-site line, the argument variable name,
      * and the collected literal keys (plus {@code viaHelper}/{@code partial} flags). Callers
      * MUST have already resolved a non-{@code null} {@code argVar} (calls with no struct argument
      * are dropped before reaching here).
@@ -393,19 +429,20 @@ public class GetOutgoingStructuresTool implements IMcpTool
      * @param inv the invocation (the call site)
      * @param argVar the first-argument local variable reference (the passed Структура)
      * @param qualifier the call qualifier (may be {@code null})
-     * @param methodName the enclosing method name
+     * @param calledMethod the name of the called method
      * @param method the enclosing method (the scope for key collection)
      * @return the populated JSON record
      */
     private JsonObject buildRecord(Invocation inv, StaticFeatureAccess argVar, String qualifier,
-        String methodName, Method method)
+        String calledMethod, Method method)
     {
         JsonObject rec = new JsonObject();
         if (qualifier != null)
         {
             rec.addProperty(KEY_REC_QUALIFIER, qualifier);
         }
-        rec.addProperty(KEY_REC_METHOD, methodName);
+        rec.addProperty(KEY_REC_CALLED_METHOD, calledMethod);
+        rec.addProperty(KEY_REC_METHOD, method.getName());
         rec.addProperty(KEY_REC_LINE, BslSourceLocations.getStartLine(inv));
         rec.addProperty(KEY_REC_ARG, argVar.getName());
 

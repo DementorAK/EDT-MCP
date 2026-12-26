@@ -64,6 +64,7 @@ from harness import (
     metadata_collection_order,
     metadata_collection_state,
     assert_autosort_notice,
+    assert_configuration_list_settled,
     autosort_descending,
     restore_extension_fixture,
     split_markdown_row,
@@ -100,6 +101,14 @@ def test_create_dcs_templates_export_empty_content_in_both_languages_665():
         read = call("dcs", {"projectName": PROJECT, "fqn": fqn, "action": "get", "type": "schema", "format": "xml"})
         assert_ok(read, "open newly created empty schema")
         assert read.structured and "DataCompositionSchema" in read.structured["xml"], read.structured
+
+
+@e2e_test(tool="create_metadata", kind="write-metadata")
+def test_created_object_is_on_disk_in_its_autosorted_place_when_the_call_answers():
+    # E2EAutosorted sorts before the fixture's QueryOrder.
+    assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": "Document.E2EAutosorted"}),
+              "create a document that sorts before an existing one")
+    assert_configuration_list_settled("documents", holds="E2EAutosorted")
 
 
 @e2e_test(tool="create_metadata", kind="write-metadata")
@@ -857,10 +866,12 @@ def test_create_characteristic_without_value_type_takes_the_chart_type():
               "seed ChartOfCharacteristicTypes")
     wait_for_project_ready()
     r = call("modify_metadata", {"projectName": PROJECT, "fqn": chart_fqn, "properties": [
+        {"name": "hierarchical", "value": True},
         {"name": "type", "value": {"types": [
             {"kind": "Number", "precision": 15, "scale": 2, "nonNegative": True},
             {"kind": "Date", "fractions": "Date"}]}}]})
-    assert_ok(r, "give the chart a composite type of its own")
+    assert_ok(r, "make the chart hierarchical and give it a composite type")
+    assert "hierarchical" in r.structured["applied"], r.structured
     assert "type" in (r.structured.get("applied") or []), "the chart's type must be applied: %r" % (r.structured,)
     wait_for_project_ready()
 
@@ -872,9 +883,10 @@ def test_create_characteristic_without_value_type_takes_the_chart_type():
         "properties": [{"name": "isFolder", "value": True}]}),
         "create a predefined folder without valueType")
 
-    mdo = poll_disk_contains_all("src/ChartsOfCharacteristicTypes/%s/%s.mdo" % (chart, chart),
-                                 ["<name>%s</name>" % item, "<name>%s</name>" % folder, "<precision>15</precision>"],
-                                 ctx="the chart .mdo must hold its new type and both new items")
+    mdo = read_disk("src/ChartsOfCharacteristicTypes/%s/%s.mdo" % (chart, chart))
+    for element in ("<hierarchical>true</hierarchical>", "<name>%s</name>" % item,
+                    "<name>%s</name>" % folder, "<precision>15</precision>"):
+        assert_contains(mdo, element, "the hierarchical chart must hold its new type and both new items")
     root = ET.fromstring(mdo)
     chart_type = _type_of(root, "the chart")
     assert sorted(chart_type[0]) == ["Date", "Number"] \
@@ -3069,6 +3081,16 @@ def test_missing_fqn_is_error():
     r = call("create_metadata", {"projectName": PROJECT})
     e = assert_error(r, "missing required fqn")
     assert_error_quality(e, names=["fqn"], suggests=["required"])
+    assert_no_diff("a rejected create must not change the project")
+
+
+@e2e_test(tool="create_metadata", kind="write-metadata")
+def test_project_name_with_a_separator_is_not_found():
+    """No project can have such a name; the answer is the one an unknown project gets."""
+    bogus = "bad/name"
+    r = call("create_metadata", {"projectName": bogus, "fqn": "Catalog.E2EShouldNotExist"})
+    e = assert_error(r, "a project name with a separator")
+    assert_error_quality(e, names=["Project not found: " + bogus], suggests=["list_projects"])
     assert_no_diff("a rejected create must not change the project")
 
 
