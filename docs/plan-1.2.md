@@ -1,6 +1,6 @@
-# Plan of version 1.2.0
+# Plan of version 1.2
 
-What 1.2.0 changes, agreed before the work started. The sources follow it. What goes away and why is described in
+What 1.2 changes, agreed before the work started. The sources follow it. What goes away and why is described in
 [Functionality removed from this fork](removed-functionality.md).
 
 The server has 123 tools after the merge of the original project and gets **102**: 12 are deleted, 19 are merged into 9, one is renamed and one is new.

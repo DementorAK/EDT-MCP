@@ -5,10 +5,10 @@ This page has two uses:
 1. It says what the fork removes from the original project, and why.
 2. It is the checklist for every merge from the original: which of its changes to take and which to leave out.
 
-Everything listed here was **removed in 1.2.0**. When the fork decides to remove something else, add it here in the same pull request.
+Everything listed here was **removed in 1.2**. When the fork decides to remove something else, add it here in the same pull request.
 
 Tools that are merged or renamed, not removed, are listed in [Merged and renamed tools](#merged-and-renamed-tools). The full set
-of tools after the change is in the [plan of 1.2.0](plan-1.2.md).
+of tools after the change is in the [plan of 1.2](plan-1.2.md).
 
 ## The rule
 
@@ -220,7 +220,7 @@ Decide by what a change is for, not by the file it is in:
 | A new connector or a new Navigator addition | Do not take it silently: apply [the rule](#the-rule), ask the maintainer, record the answer here |
 | Everything else | Take it |
 
-After 1.2.0 the merge itself helps only in part:
+After 1.2 the merge itself helps only in part:
 
 - **A removed file that the original changed** is reported as a conflict (`deleted by us`). Resolve it with `git rm`.
 - **A new file in a removed area** arrives **without any conflict**. Only the check below finds it.
@@ -257,7 +257,7 @@ git grep -niE 'workmate|yaxunit|semantic_(search|index)|get_tags|get_objects_by_
 git grep -nwE 'get_edt_version|validate_xdto_package|get_outgoing_structures|import_configuration_from_xml|import_project_from_file|import_existing_project|list_toolsets|enable_toolset|get_problem_summary|read_method_source|search_in_dcs|list_subsystems|get_subsystem_content|list_common_pictures|export_common_picture|start_profiling|stop_profiling|clone_metadata_object|clone_metadata_set|list_configurations' -- mcp docs .github
 ```
 
-This page, the [plan of 1.2.0](plan-1.2.md), [About this fork](fork.md) and tests that check the absence of a removed tool may match. Everything else needs a
+This page, the [plan of 1.2](plan-1.2.md), [About this fork](fork.md) and tests that check the absence of a removed tool may match. Everything else needs a
 look.
 
 In the description of the update pull request, list the original's commits that were left out in full or in part, with
