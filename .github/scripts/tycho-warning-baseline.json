@@ -1,7 +1,4 @@
 {
   "com.ditrix.edt.mcp.server": {"deprecation": 3},
-  "com.ditrix.edt.mcp.server.semantic": {},
-  "com.ditrix.edt.mcp.server.semantic.api": {},
-  "com.ditrix.edt.mcp.server.semantic.tests": {},
   "com.ditrix.edt.mcp.server.tests": {}
 }

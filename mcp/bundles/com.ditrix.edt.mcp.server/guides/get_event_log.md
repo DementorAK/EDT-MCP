@@ -49,10 +49,10 @@ A JSON result (`structuredContent`):
                 "session": 42, "data": "..." } ] }
 ```
 
-Per-event fields: `severity` is the one-letter code (`I`/`W`/`E`/`N`) and `severityPresentation` its English word (`Information`/`Warning`/`Error`/`Note`). `metadata` is the metadata **full name** as stored in the log (e.g. `Document.SalesOrder`) with its `metadataUuid` — the log does **not** store a localized metadata synonym, so no `metadataPresentation` is emitted. `data` is the event's data value or presentation (a scalar such as an error message surfaces its value; a reference surfaces its caption) and may carry PII; it is omitted when the record has no data.
+Per-event fields: `severity` is the one-letter code (`I`/`W`/`E`/`N`) and `severityPresentation` its English word (`Information`/`Warning`/`Error`/`Note`). `metadata` is the metadata **full name** as stored in the log (e.g. `Document.SalesOrder`) with its `metadataUuid` — the log does **not** store a localized metadata synonym, so no `metadataPresentation` is emitted. `data` is the event's data value or presentation (a scalar such as an error message surfaces its value; a reference surfaces its caption) and may carry personal data; it is omitted when the record has no data.
 
-## PII note
-The event log **contains personal data**: user names, computer names, and value presentations in `data`. Treat this output as sensitive. This tool is flagged `returnsInfobaseData`: with PII redaction on (see `get_variables`), its result passes through the redactor. The bundled default rules have no NAME rule for the `user` and `computer` keys, so those come back in plain text unless the value itself matches a content rule (e-mail, phone, document number); to mask them, add a NAME rule for these keys.
+## Personal data
+The event log **contains personal data**: user names, computer names, and value presentations in `data`. Treat this output as sensitive. The server returns it as it is.
 
 ## Errors (actionable)
 - Neither `projectName` nor `logDir` given → tells you to provide one (points at `list_projects`).
@@ -64,4 +64,4 @@ The event log **contains personal data**: user names, computer names, and value 
 
 ## Notes & gotchas
 - Read-only: never opens a session, never touches the model, never mutates the project — pure file read.
-- For **validation** problems (errors/warnings on the configuration source) use `get_project_errors` / `get_problem_summary` instead — those are EDT markers, not the infobase runtime log.
+- For **validation** problems (errors/warnings on the configuration source) use `get_project_errors` instead — those are EDT markers, not the infobase runtime log.

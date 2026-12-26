@@ -71,20 +71,20 @@ public class ToolArgumentValidatorRegistryTest
     public void realToolsKeepTheirDeliberateForms()
     {
         assertNull(call("step", "kind", "return")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        assertNull(call("list_configurations", "type", "runtimeClient")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertNull(call("list_launch_configs", "type", "runtimeClient")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         assertNull(call("create_metadata", "callType", "Override")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         assertNull(call("get_platform_documentation", "responseFormat", "bogus_fmt")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         assertNull(call("rename_metadata_object", "disableIndices", List.of(2.0, 3.0))); //$NON-NLS-1$ //$NON-NLS-2$
         assertNull(call("get_event_log", "session", 5.0)); //$NON-NLS-1$ //$NON-NLS-2$
-        assertNull(call("run_yaxunit_tests", "debug", "true")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        assertNull(call("run_yaxunit_tests", "tags", "smoke,nodb")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        assertNull(call("enable_toolset", "toolsets", "core")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertNull(call("launch", "updateBeforeLaunch", "true")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertNull(call("read_module_source", "methodNames", "Run,Stop")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertNull(call("toolsets", "toolsets", "code")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         assertNull(call("template_content", "template", "null")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         assertNull(call("get_comparison_node", "nodeId", "2.")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         assertNull(call("step", "kind", " OVER ")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         assertNull(call("create_infobase", "mode", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         // Left to the tool, whose own refusal is more specific than a type or enum message.
-        assertNull(call("clone_metadata_object", "transfer", //$NON-NLS-1$ //$NON-NLS-2$
+        assertNull(call("clone_metadata", "transfer", //$NON-NLS-1$ //$NON-NLS-2$
             List.of(Map.of("kind", "exchangePlan", "owner", "ExchangePlan.X")))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
         assertNull(call("delete_metadata", "operations", //$NON-NLS-1$ //$NON-NLS-2$
             List.of(Map.of("action", "create", "fqn", "Command.A")))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$

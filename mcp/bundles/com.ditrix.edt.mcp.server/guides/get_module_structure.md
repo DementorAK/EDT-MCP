@@ -1,4 +1,4 @@
-The table of contents for ONE BSL module: every procedure and function with its line range, export flag, execution context (&AtServer / &AtClient), and the region it lives in - plus the module's regions and, on request, its module-level variables. Map out a module here, then pull individual bodies with `read_method_source`.
+The table of contents for ONE BSL module: every procedure and function with its line range, export flag, execution context (&AtServer / &AtClient), and the region it lives in - plus the module's regions and, on request, its module-level variables. Map out a module here, then pull individual bodies with `read_module_source` (`methodNames`).
 
 ## When to use
 - You are about to work in a module and need its method list and where each one sits.

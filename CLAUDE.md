@@ -39,7 +39,6 @@ The `edt-mcp-*` skills carry the "how to do it right"; each one's description sa
 | `clean_project` | A rebuild/revalidation — discards UNSAVED model changes (recoverable, NOT destructive). | Save unsaved edits first; otherwise safe. |
 | `McpServer`, `dispatch/`, `execution/` | A cancelled request can overlap a new call. | Clear the interrupt slot by call identity and classify history before truncation. Register tools in the relevant `tools/registry/*ToolCatalogue`. Only `BuiltInToolRegistrar` publishes the assembled list. |
 | `Activator`, `EdtServices` | Startup and shutdown change which EDT services are available. | Use typed `EdtAccess` capabilities in consumers and `host/Log` for logging. Verify activation, restart and disposal order. |
-| `tags/`, `groups/`, `navigator/` | Tags and groups share folder filtering and object lookup. | Make shared changes in `navigator/` and test both clients. Keep feature-specific rules inside each feature. |
 | Form rendering (`get_form_screenshot`, `get_form_layout_snapshot`) | Depends on a JVM flag + native/Java render mode. **A blank result ≠ a code bug.** | Check the memory/skill about the JVM flag before "fixing" it. |
 | Metadata formatter layer (`tools/metadata/*`) | The synonym-table output contract (keyed by language CODE) is what agents parse. | Unit tests (`AbstractMetadataFormatterTest`, `UniversalMetadataFormatterTest`) and e2e both pin it; a format change updates both. |
 
@@ -64,7 +63,7 @@ for private reports.
 
 1. **Is there already a shared helper?** `grep` under `utils/`, `protocol/` and `tools/base/` (`MetadataTypeUtils`, `MetadataNodeResolver`, `ProjectContext`, `BmModelResolver`, `BmTransactions`, `BoundedJob`, `PlatformFailures`, `JsonUtils`, `Pagination`, `MarkdownUtils`). Don't write the 47th copy — a second owner of a concept is a review finding (`edt-mcp-code-review` §1).
 2. **What's the canonical parameter/error/output?** → `edt-mcp-tool-conventions`.
-3. **Writing or cutting a tool's description / parameter prose?** → `edt-mcp-tool-descriptions`. Every sentence in `tools/list` is paid on every request; the capability index can go, the protocol clause cannot, and "move it to the guide" deletes the behaviour rather than relocating it. A/B it through `tests/tool-choice/` before shipping.
+3. **Writing or cutting a tool's description / parameter prose?** → `edt-mcp-tool-descriptions`. Every sentence in `tools/list` is paid on every request; the capability index can go, the protocol clause cannot, and "move it to the guide" deletes the behaviour rather than relocating it. Check it with a live run before shipping.
 4. **Is this bilingual?** → `edt-mcp-bilingual`.
 5. **God-class / cascade / mirror feature?** → the "think twice" section above.
 6. **A new tool?** → `edt-mcp-new-tool`.

@@ -8,7 +8,7 @@ blocks writes. A Designer session is reported only by kind; it is not assumed to
 
 ## Create an empty extension without a CFE
 
-For a new empty extension, including a YAXUnit test extension, use `create_project` with
+For a new empty extension, use `create_project` with
 `projectKind:"extension"`, `name` and `baseProjectName`, then `update_database` on the **base
 project's application**. Read [create_project](create_project.md#workflow-extension) for the complete
 preview/apply sequence. This creates an EDT project and deploys it; no prebuilt `.cfe`, manual
@@ -17,7 +17,7 @@ preview/apply sequence. This creates an EDT project and deploys it; no prebuilt 
 Creation alone does not install the extension in the infobase. The update affects the base
 configuration and its dependent extensions, so obtain authority for that scope and follow
 `update_database`'s preview/confirmation contract. Verify installation with this tool's `action:"list"`.
-Use `action:"install"` here when a compiled `.cfe` already exists, such as the separate YAXUnit engine.
+Use `action:"install"` here when a compiled `.cfe` already exists.
 Creating an extension only in the infobase, without an EDT project or a `.cfe`, is not supported here.
 
 In windowed EDT, use `<root>/<path>` with a root name from `get_server_status.allowedRoots`. Headless EDT also accepts plain paths.

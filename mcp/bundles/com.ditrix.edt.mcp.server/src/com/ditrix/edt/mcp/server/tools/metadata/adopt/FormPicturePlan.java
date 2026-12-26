@@ -149,7 +149,7 @@ final class FormPicturePlan
                 unresolved.add(pictureFqn);
                 refusal = "Form picture '" + pictureFqn //$NON-NLS-1$
                     + "' was not found in the base configuration. Fix the reference using " //$NON-NLS-1$
-                    + "list_common_pictures and modify_metadata, then retry. No objects were adopted."; //$NON-NLS-1$
+                    + "get_common_pictures and modify_metadata, then retry. No objects were adopted."; //$NON-NLS-1$
             }
             else if (!BmTransactions.read(baseModel, "adopt_metadata_object: preflight picture", //$NON-NLS-1$
                 (tx, monitor) -> adopter.isAdoptable(AdoptionLookup.sourceInRead(project, pictureFqn, picture))))
@@ -158,7 +158,7 @@ final class FormPicturePlan
                 unresolved.add(pictureFqn);
                 refusal = "Form picture '" + pictureFqn //$NON-NLS-1$
                     + "' cannot be adopted into extension '" + extName //$NON-NLS-1$
-                    + "'. Choose an adoptable picture using list_common_pictures and update the form " //$NON-NLS-1$
+                    + "'. Choose an adoptable picture using get_common_pictures and update the form " //$NON-NLS-1$
                     + "with modify_metadata, then retry. No objects were adopted."; //$NON-NLS-1$
             }
             else if (extensionModel != null && AdoptionLookup.isAdoptedInModel(extensionModel, adopter, picture, pictureFqn, target))
@@ -201,7 +201,7 @@ final class FormPicturePlan
             {
                 message = "Cannot adopt '" + source.fqn //$NON-NLS-1$
                     + "': unresolved form picture references " + unresolved //$NON-NLS-1$
-                    + ". Fix the form references using list_common_pictures and modify_metadata, then retry. " //$NON-NLS-1$
+                    + ". Fix the form references using get_common_pictures and modify_metadata, then retry. " //$NON-NLS-1$
                     + "No objects were adopted."; //$NON-NLS-1$
             }
             return withPictures(ToolResult.error(message), found, List.of(), alreadyPresent, unresolved);

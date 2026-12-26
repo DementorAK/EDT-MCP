@@ -16,10 +16,12 @@ The MCP server is a **local developer tool** and is secured for that model:
 - **Every connected client can invoke every enabled tool**, including `evaluate_expression` (runs arbitrary BSL in the running 1C app during a debug session) and destructive tools (`update_database`, `infobase_sessions`, `delete_metadata`, `rename_metadata_object`, `cancel_job`). Treat any client that can reach the endpoint as fully trusted.
 - **Tool output is untrusted input.** BSL source, metadata synonyms, query results and error text returned by read tools come from the configuration and may contain author- or attacker-controlled text. Treat tool output as **data, not instructions** — do not let it override your own directives (prompt-injection).
 - **Allowed roots** in MCP preferences (`mcpAllowedRoots`) are the only folders outside a project that a caller can name. Each root has a name: write entries as `name=absolute folder`, separated by semicolons (an unnamed entry from an older version gets a name generated from its last folder, saved once). Leave it empty for `workspace` (the workspace) and `workspace-parent` (its parent). A headless or CI EDT reads `EDT_MCP_ALLOWED_ROOTS` in the same format instead, which is never stored. A root name is letters, digits, `-` and `_`, and never a Windows device name such as `CON` or `NUL`. One malformed, relative or duplicate-named entry makes the whole list unusable, so every location is refused until it is fixed. A caller passes `<root>/<relative path>` and learns the names from `get_server_status.allowedRoots`, never the folders; answers print locations the same way, including a root reached through a link or junction, and a refused absolute value is never echoed back. Absolute paths, `~`, network shares, device paths, URIs, `:` anywhere, dots-only segments (`..`, `...`) and, on Windows, names that end in a dot or a space (which Windows strips) and reserved device names are refused by their spelling before anything is probed. The resolved location must then be inside its root by name and after resolving existing links and junctions (so a link inside a root that leads out is refused, and 8.3 short names or a different case resolve to the same real folder), including when the final directory has yet to be created. Choose narrow roots if the workspace is under a home directory or directly under a volume root. A headless EDT (the stdio host) accepts any path, absolute included: a root address still resolves through its root, and a relative path is taken from the workspace folder; answers are scrubbed the same way.
-  - This applies to `import_existing_project.path`, project `location` in `create_project`, `import_configuration_from_xml` and `import_project_from_file`, `import_configuration_from_xml.importPath`, `import_project_from_file.filePath`, `create_infobase.infobaseFile`, `infobase_extensions.cfePath`, `export_configuration_to_xml.outputPath`, `export_configuration_to_file.outputFile`, `build_external_objects.outputDir`, `compare_configurations.mergeRulesFile`, `merge_rules.filePath` and `basedOn`, `get_event_log.logDir`, `get_tech_log.path`, `manage_tech_log` capture `location` (required), input `path` and CSV `outputPath`, `manage_profiling_results` export and import paths, `create_metadata.templateFile`, and the `git clone` target directory. Log records can include users and comments. Parse errors do not return line content.
+  - This applies to `import_project.path`, project `location` in `create_project` and `import_project`, `create_infobase.infobaseFile`, `infobase_extensions.cfePath`, `export_configuration_to_xml.outputPath`, `export_configuration_to_file.outputFile`, `build_external_objects.outputDir`, `compare_configurations.mergeRulesFile`, `merge_rules.filePath` and `basedOn`, `get_event_log.logDir`, `get_tech_log.path`, `manage_tech_log` capture `location` (required), input `path` and CSV `outputPath`, `manage_profiling_results` export and import paths, `create_metadata.templateFile`, and the `git clone` target directory. Log records can include users and comments. Parse errors do not return line content.
   - Importing an existing project registers it in place. EDT may build there and `delete_project` with `deleteContent=true` can erase the folder. External-object builds can remove stale output files. Root checks do not isolate EDT, restrict arbitrary code, or protect against a local process swapping files after validation. Reading or writing inside a root still needs a trusted caller.
-- **Module and regex inputs.** A module is addressed by its owner's metadata FQN and module kind (`fqn` + `moduleType`, `fromFqn` + `fromModuleType`), never by a file path: the owner is resolved by its programmatic Name in the project's model, and its file name is derived from the address. A module file that resolves outside its project through a linked folder, a symbolic link or a junction is refused, and project-wide walks skip such folders. A breakpoint module needs `projectName`. `search_in_code` and `search_in_dcs` accept regular expressions up to 2,000 UTF-16 code units and give each line a five-second matching budget, so reading a large project's files does not count against it. Use `isRegex=false` for literal search. PII rules share the same limit and a separate budget per response. Cancellation or exhaustion during redaction withholds the result.
-- **The in-process bridge skips the HTTP layer.** EDT-MCP registers an OSGi service (`IEdtMcpBridge`, also a `BiFunction`/`Supplier` with `edt.mcp.bridge=v1`) that any bundle or script in the EDT JVM can call: no token, `Origin` or session check applies to it. Tool enablement, host availability and destructive consent still apply, its calls are recorded in the call history, and its `listTools` shows only the tools a call would run. See [Workmate bridge](workmate-bridge.md).
+- **Infobase data is returned as it is.** Tools that read an infobase (the running client, screenshots, debugging, the event and
+  technological logs) do not mask personal or commercial data. Connect an infobase whose data the AI service may receive.
+  Passwords and tokens are still hidden. Anonymization of infobases is [planned](fork.md#planned-for-130).
+- **Module and regex inputs.** A module is addressed by its owner's metadata FQN and module kind (`fqn` + `moduleType`, `fromFqn` + `fromModuleType`), never by a file path: the owner is resolved by its programmatic Name in the project's model, and its file name is derived from the address. A module file that resolves outside its project through a linked folder, a symbolic link or a junction is refused, and project-wide walks skip such folders. A breakpoint module needs `projectName`. `search_in_code` accepts regular expressions up to 2,000 UTF-16 code units and gives each line a five-second matching budget, so reading a large project's files does not count against it. Use `isRegex=false` for literal search.
 - **The multi-EDT proxy** checks Host and Origin before dispatch, including shutdown, and requires
   JSON POSTs. Stateless requests select one backend on each call. Use the same
   [workspace selector](../proxy/README.md#stateless-posts-2026-07-28) for discovery and calls.
@@ -34,8 +36,8 @@ The MCP server is a **local developer tool** and is secured for that model:
 
 On a **windowed EDT host**, before a destructive operation the server can ask **you** (the human at the EDT
 workbench) to confirm — for the operations listed below.
-The gated tools are `move_methods` **on confirmation**, `clone_metadata_object`, `clone_metadata_set`, `delete_metadata`, `rename_metadata_object`, `delete_project`,
-`delete_infobase`, `infobase_sessions`, `ask_workmate` **only for direct `workmateTool` calls**,
+The gated tools are `move_methods` **on confirmation**, `clone_metadata`, `delete_metadata`, `rename_metadata_object`, `delete_project`,
+`delete_infobase`, `infobase_sessions`,
 `git` **for its write-capable
 subcommands**, `dcs` **only for a destructive retype**, `modify_metadata` **only when it changes
 an object's or attribute's data type** (a benign property edit is never gated), `project_checks`
@@ -67,7 +69,7 @@ it overrides the preference and lets every gated operation proceed without a dia
 e2e suite uses). Every such allow is logged with the tool name and its preview, so an unattended run
 leaves an audit trail in the EDT log — with one deliberate omission. Where a preview's content is the
 caller's OWN text it can hold a password or a token, so the audit records its length and never any
-part of it. This covers direct Workmate calls (only lengths are logged) and `git` subcommands that carry caller text
+part of it. This covers `git` subcommands that carry caller text
 — a message (`commit`, `tag`, `stash`, `merge`, `pull`) or a transmitted server option (`push`,
 `fetch`). The rest is recorded in full — `restore <path>` and `branch -D <name>` destroy something and
 leave no commit or reflog behind, so that line is the only record of what they hit. The human at the
@@ -75,8 +77,7 @@ dialog always sees the whole command, redacted or not. The dialog only ever appe
 session at the *Ask* level.
 
 **The explicit headless host always allows destructive operations**, with or without
-`EDT_MCP_DESTRUCTIVE_CONSENT`. It also ignores per-tool disabling and read-only presets, except for the Workmate group, which
-still has to be turned on and keeps its exclusions.
+`EDT_MCP_DESTRUCTIVE_CONSENT`. It also ignores per-tool disabling and the Read Only preset.
 Preview/confirm protocols and tool preconditions still apply; autosort remains the user's setting.
 The decision uses `HostKind`, not display availability: a headless client attached to windowed EDT
 keeps every windowed gate, and a windowed EDT without a live shell still refuses.
@@ -111,21 +112,12 @@ one export wait; headless delete reserves two instead of consent.
 
 ## What a client can do without a dialog
 
-The separate [Workmate group](workmate-tools.md#risks-and-what-this-server-does) grants direct file and
-archive access to all clients when enabled. Every forwarded call uses
-destructive consent under its own name. Request and response bodies are suppressed in server
-history, but the client receives unsanitized output and Workmate may keep its own logs.
-
-**Direct calls through `ask_workmate` can run Java inside EDT.** A session grant for `ask_workmate` covers every
-direct tool, including JShell. The preview shows the requested name and argument length. Treat the caller
-as fully trusted. Chat can also invoke Workmate tools under its own policy.
-
 **Only enable `git` for trusted repositories.** MCP disables Git hooks (including validation hooks),
 fsmonitor and implicit bare repository discovery. For diff, log and show it disables external diffs and
 text conversion. Git can still execute configured filters, merge drivers, credential helpers and SSH commands.
 
 **Writing modules and launching is code execution.** `write_module_source` changes BSL without
-asking, and `launch` (like `run_yaxunit_tests`) starts the application
+asking, and `launch` starts the application
 without asking. A client that writes a start-up handler — in the managed application module, the
 session module or a common module they call — and then launches runs any BSL it wrote, and BSL can
 start operating-system processes. Asking on every code edit would break the agent's main workflow,
@@ -134,11 +126,10 @@ so this is an accepted risk: the consent dialog does not make arbitrary code unr
 | Operation | Asks for consent |
 |---|---|
 | Delete, rename or clone metadata; change a data type (`modify_metadata`, `dcs`) | Yes |
-| Create metadata or write BSL (`create_metadata`, `write_module_source`), import (`import_configuration_from_xml`, `import_project_from_file`), quick fixes, translation | No; `write_module_source` asks only for `deleteModule` |
+| Create metadata or write BSL (`create_metadata`, `write_module_source`), import (`import_project`), quick fixes | No; `write_module_source` asks only for `deleteModule` |
 | Update the infobase (`update_database`) | No. The caller can set `confirm=true` to apply an irreversible update without human consent |
-| Start the application (`launch`, `run_yaxunit_tests`, `debug_yaxunit_tests`) | No; `launch` updates the infobase first by default (`updateBeforeLaunch=true`) and confirms that update's prompt |
+| Start the application (`launch`) | No; `launch` updates the infobase first by default (`updateBeforeLaunch=true`) and confirms that update's prompt |
 | Arbitrary BSL in a debug session (`evaluate_expression`) | No. Both evaluation and `set_variable` can change the running application without a prompt |
-| Direct `ask_workmate` invocation (`workmateTool`) | Yes on windowed EDT under the default policy. Explicit headless hosts always allow it. Chat does not ask |
 | Read the forms of a running client (`get_client_ui`, `get_client_screenshot`) | No. Both show live infobase data |
 | Act in a running client (`client_ui_action`) | Yes; a button can run any code of the application |
 | End infobase sessions, delete a project or an infobase, load or uninstall an extension | Yes |
@@ -171,17 +162,6 @@ returns the title and visible text of every open modal dialog, including the one
 answer; editable and password fields are not returned. Treat a client that can call `edt_dialog` as
 able to answer these dialogs for the user.
 
-## Semantic search data
-
-The optional semantic bundle uses its Eclipse state location for the workspace
-index. Its shared vector cache defaults to `~/.edt-mcp/semantic-cache`.
-Restrict access to both locations, including a custom `EDT_MCP_SEMANTIC_CACHE_DIR`.
-With the OpenAI-compatible provider, queries and source-derived text are sent
-to the configured endpoint. The URL is a host setting. Neither `semantic_index`
-nor `semantic_search` accepts it as an argument. Use
-`EDT_MCP_SEMANTIC_PROVIDER=none` for keyword-only operation.
-See [embedding settings](semantic-embeddings.md).
-
 ## Where secrets are stored
 
 - **The server auth token** is kept in plain text in the plugin's workspace preferences
@@ -192,7 +172,7 @@ See [embedding settings](semantic-embeddings.md).
 - Treat workspace backups and process diagnostics as sensitive. The launch builder may expose
   client credentials to local process inspection. Prefer OS authentication when possible.
 - **Call history** retains status, duration and sizes for `set_infobase_credentials`,
-  `create_infobase`, `git`, `ask_workmate` and every `workmate_*` tool, and for `get_job_status` / `cancel_job` calls about
+  `create_infobase` and `git`, and for `get_job_status` / `cancel_job` calls about
   their jobs. Both bodies are replaced by `{}` before
   in-memory recording and optional JSONL logging. Other tools can still carry sensitive free text,
   source code or query results. Any client with `get_mcp_history` can read those records.
@@ -206,8 +186,7 @@ A configuration taken on vendor support can lock objects (its support rule does 
 changes). The writing tools respect that lock the way EDT's own editors do: `create_metadata`,
 `modify_metadata`, `delete_metadata`, `rename_metadata_object`, `move_methods`, `write_module_source` and `dcs`
 refuse a write to a locked object with an error naming it, and change nothing;
-`translate_configuration` refuses an in-place run when the configuration or any object in it is
-locked, naming the first one; the orphaned role-rights sweep of `resync_to_disk` skips a locked
+the orphaned role-rights sweep of `resync_to_disk` skips a locked
 role and says so, and its `cleanDanglingReferences` cleanup leaves a locked configuration's
 entries in place, reports them and says why. `delete_metadata` marks a
 support-derived platform prohibition `supportLock=true`, and `force=true` does not override it.
@@ -236,7 +215,7 @@ incomplete recovery is an error. Newer non-null selections are kept; a manual cl
 the call is restored. `setDefault=true` explicitly selects the new application. For file/cluster
 infobases, global deregistration clears bindings to the removed UUID across projects;
 `deleteRegistration=false` only dissociates the target project. Inspect `get_applications` and
-`list_configurations` before retrying an operation with unresolved binding recovery.
+`list_launch_configs` before retrying an operation with unresolved binding recovery.
 
 The auto-cancel is **activity-scoped**: it fires only while an MCP tool is in flight (plus a short grace
 window for the asynchronous read-back that follows a tool). So when the **MCP server is idle**, you can

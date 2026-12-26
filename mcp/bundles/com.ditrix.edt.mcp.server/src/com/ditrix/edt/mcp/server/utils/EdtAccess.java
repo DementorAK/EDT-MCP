@@ -24,7 +24,6 @@ import com._1c.g5.v8.dt.form.refactoring.IFormRefactoringService;
 import com._1c.g5.v8.dt.form.service.attribute.FormAttributeManagementService;
 import com._1c.g5.v8.dt.lifecycle.IServicesOrchestrator;
 import com._1c.g5.v8.dt.md.refactoring.core.IMdRefactoringService;
-import com._1c.g5.v8.dt.navigator.providers.INavigatorContentProviderStateProvider;
 import com._1c.g5.v8.dt.platform.IRuntimeRegistry;
 import com._1c.g5.v8.dt.platform.services.core.infobases.IInfobaseAssociationManager;
 import com._1c.g5.v8.dt.platform.services.core.infobases.IInfobaseAssociationContextProvider;
@@ -75,12 +74,6 @@ public final class EdtAccess
 
         Object getImportConfigurationFilesApi();
 
-        Object getSynchronizeProjectApi();
-
-        Object getProjectInformationApi();
-
-        Object getTranslatingProjectManager();
-
         IEventBroker getEventBroker();
 
         IModelObjectCollectionRuntimeOrderSorter getCollectionOrderSorter();
@@ -103,8 +96,6 @@ public final class EdtAccess
 
     public interface Editors
     {
-        INavigatorContentProviderStateProvider getNavigatorStateProvider();
-
         IMdRefactoringService getMdRefactoringService();
 
         IFormRefactoringService getFormRefactoringService();
@@ -118,14 +109,7 @@ public final class EdtAccess
         IRightInfosService getRightInfosService();
     }
 
-    public interface Integration
-    {
-        com.ditrix.edt.mcp.server.semantic.api.SemanticSearchService getSemanticSearchService();
-
-        Object getGenerateTranslationStringsApi();
-    }
-
-    public interface Services extends Projects, Applications, EdtValidationServices, Editors, Integration { }
+    public interface Services extends Projects, Applications, EdtValidationServices, Editors { }
 
     private static final AtomicReference<Supplier<Services>> PROVIDER = new AtomicReference<>(() -> null);
 
@@ -154,8 +138,4 @@ public final class EdtAccess
         return PROVIDER.get().get();
     }
 
-    public static Integration integration()
-    {
-        return PROVIDER.get().get();
-    }
 }

@@ -2,12 +2,12 @@
 
 Apply the current EDT configuration to an infobase. Before applying, call infobase_sessions(action='list'); any non-agent session blocks the update, so clear it with action='terminate' and confirm=true. DESTRUCTIVE: call once WITHOUT confirm to preview, then again with confirm=true to apply. Returns a jobId when not finished within waitSeconds; poll get_job_status. Full parameters and examples: call get_tool_guide('update_database').
 
-Skill: `edt-run-and-debug`: load it by name, or resources/read `skill://edt-run-and-debug/SKILL.md`.
+Skills: `edt-work-through-tools`, `edt-run-and-debug`: load one by name, or resources/read `skill://<name>/SKILL.md`.
 
 ## Parameters
 | Parameter | Required | Type | Description |
 | --- | --- | --- | --- |
-| launchConfigurationName | — | string | Exact runtime-client config name from list_configurations (preferred target). |
+| launchConfigurationName | — | string | Exact runtime-client config name from list_launch_configs (preferred target). |
 | projectName | — | string | EDT project name; required if launchConfigurationName is omitted. An extension project without applications of its own targets its base project's application (the whole infobase is updated); an external-objects project is refused. |
 | applicationId | — | string | Application ID from get_applications; required if launchConfigurationName is omitted. |
 | fullUpdate | — | boolean | true = full reload, false = incremental (default false). |
@@ -38,7 +38,7 @@ If a project keeps `.bsl` files outside `src/`, results carry `warning` and `str
 
 ## Targeting
 
-1. **`launchConfigurationName`** (preferred) — exact runtime-client config name from `list_configurations`. The project and the applicationId are read off the configuration, so a configuration that is bound to an application cannot be mismatched. Must be a runtime-client config (not an Attach config).
+1. **`launchConfigurationName`** (preferred) — exact runtime-client config name from `list_launch_configs`. The project and the applicationId are read off the configuration, so a configuration that is bound to an application cannot be mismatched. Must be a runtime-client config (not an Attach config).
 2. **`projectName` + `applicationId`** — used when `launchConfigurationName` is omitted. Get `applicationId` from `get_applications`. Both are required in this mode.
 
 `projectName` is always taken from the configuration when one is named. `applicationId` is too — unless the configuration has no application binding, and then the section below applies.
@@ -47,15 +47,15 @@ If a project keeps `.bsl` files outside `src/`, results carry `warning` and `str
 
 A runtime-client configuration can be created without being bound to an application (its `applicationId` attribute is empty) — the same case the launch tools cover by falling back to the project's default application. Here the fallback is deliberately narrower, because this call WRITES to a database and cannot be undone:
 
-- the project has **exactly one** application → that application is the target, and it is the same one `run_yaxunit_tests` / `launch` would have used for this configuration;
+- the project has **exactly one** application → that application is the target, and it is the same one `launch` would have used for this configuration;
 - the project has **several** → the call is REFUSED and lists the candidates. Pick one and re-call with `projectName` + `applicationId`; updating the wrong database is not something this tool will guess at;
 - the project has **none of its own** → refused (an extension project is resolved through its base project first, see "Extension and external-objects projects" below).
 
 If you pass `launchConfigurationName` **and** an explicit `applicationId`, the configuration's own binding still wins when it has one; your value is used only when the configuration has none (instead of falling back to the project).
 
-### The `applicationId` from `list_configurations` is not always an application id
+### The `applicationId` from `list_launch_configs` is not always an application id
 
-`list_configurations` reports `applicationId: "launch:<name>"` (or `"attach:<name>"`) for a configuration whose application binding is absent or unreadable — a launch identifier for debug tracking, minted from the configuration name. It is **not** an application id and `update_database` cannot resolve it ("Application not found"). Use the entry's `name` as `launchConfigurationName` (runtime-client configs only — an Attach config is rejected by type), or take a real id from `get_applications`. If targeting by name then reports that the configuration *could not be read*, one of its attributes is unreadable — do NOT conclude the binding is absent: repair or recreate the configuration in EDT, or target the update with `projectName` + a real `applicationId`.
+`list_launch_configs` reports `applicationId: "launch:<name>"` (or `"attach:<name>"`) for a configuration whose application binding is absent or unreadable — a launch identifier for debug tracking, minted from the configuration name. It is **not** an application id and `update_database` cannot resolve it ("Application not found"). Use the entry's `name` as `launchConfigurationName` (runtime-client configs only — an Attach config is rejected by type), or take a real id from `get_applications`. If targeting by name then reports that the configuration *could not be read*, one of its attributes is unreadable — do NOT conclude the binding is absent: repair or recreate the configuration in EDT, or target the update with `projectName` + a real `applicationId`.
 
 ## Extension and external-objects projects
 
@@ -106,7 +106,7 @@ Reachability matters. `reachable=true` with `sessions=[]` proves the list is emp
 
 A 1C client launched from this EDT that is running against the target infobase holds it in **exclusive** use (so the update fails) and **caches the old module version** (it keeps running stale code even after a successful publish). With the default `terminateRunningClients=true` the tool frees the infobase itself before applying: it terminates that EDT-launched client using the same client-typed sweep the launch tools use — it never touches a debug-server session or a launch owned by another MCP tool — and reports `terminatedClient`.
 
-Pass `terminateRunningClients=false` to keep the client running; then the old manual flow applies — check `list_configurations` for `running: true` and call `terminate_launch` yourself before retrying. Externally launched clients (Designer, ad-hoc 1cv8c.exe) are invisible to both this sweep and `terminate_launch`, and must be closed by hand.
+Pass `terminateRunningClients=false` to keep the client running; then the old manual flow applies — check `list_launch_configs` for `running: true` and call `terminate_launch` yourself before retrying. Externally launched clients (Designer, ad-hoc 1cv8c.exe) are invisible to both this sweep and `terminate_launch`, and must be closed by hand.
 
 ## Database restructure (auto-confirmed)
 
@@ -144,7 +144,7 @@ Workaround: update via the platform CLI instead — `export_configuration_to_xml
 - With `terminateRunningClients=false`, most failures are the exclusive lock above — terminate the running launch first (the default frees it automatically).
 - `launchConfigurationName` must reference a runtime-client config; an Attach config is rejected.
 - The project must exist and be open; a closed project returns an error.
-- Running this on a **standalone-server** application (`applicationId` starting with `ServerApplication.`) STARTS the standalone server in RUN mode as a side effect — that is EDT-native behaviour of the server-application update (the configurator agent publishes the modules into the running server). A subsequent `launch` will then have to restart that server in DEBUG mode. Prefer letting the launch do the update: `launch` / `run_yaxunit_tests` with `updateBeforeLaunch=true` defer the server-app update to EDT's coordinated launch flow.
+- Running this on a **standalone-server** application (`applicationId` starting with `ServerApplication.`) STARTS the standalone server in RUN mode as a side effect — that is EDT-native behaviour of the server-application update (the configurator agent publishes the modules into the running server). A subsequent `launch` will then have to restart that server in DEBUG mode. Prefer letting the launch do the update: `launch` with `updateBeforeLaunch=true` defers the server-app update to EDT's coordinated launch flow.
 
 ## Infobase changed outside EDT
 
@@ -193,10 +193,8 @@ The usual holder of a busy port is an `ibsrv` process left over from an earlier 
 survives EDT being killed. Stopping it (or stopping the server in EDT's *Servers* view) is
 usually preferable to re-addressing the server.
 
-The same parameter exists on `launch` and `run_yaxunit_tests`, which start the server too.
-Where the refusal shows up differs: `launch` is fire-and-forget, so it reports through
-`debug_status` under `recentLaunchFailures`; `run_yaxunit_tests` reports through its own named job -
-in the initial response, or from `get_job_status(jobId)`.
+The same parameter exists on `launch`, which starts the server too. `launch` is fire-and-forget,
+so a refusal shows up in `debug_status` under `recentLaunchFailures`.
 
 ## Standalone server: "can only start server that is stopped" (handled for you)
 

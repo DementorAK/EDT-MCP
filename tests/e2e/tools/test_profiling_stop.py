@@ -1,0 +1,228 @@
+"""Stop profiling is idempotent for inactive sessions and optionally names a new UUID.
+
+The headless CI stand has no active infobase, so these wire tests verify the
+inactive/no-rename contract and name/id refusals. Java service-mock tests cover
+asynchronous arrival, naming and timeout. The live stand owns a real stop run.
+JSON results expose active/stopped/applicationId/message, with measurementId/name
+only when a new measurement was actually observed. Project sources stay clean.
+"""
+
+from harness import (
+    call,
+    assert_ok,
+    assert_error,
+    assert_error_quality,
+    assert_contains,
+    assert_no_diff,
+    e2e_test,
+    PROJECT,
+)
+
+
+@e2e_test(tool="profiling", kind="read")
+def test_invalid_measurement_name_is_refused_even_when_inactive():
+    for name, hint in (("", "Use"), ("../escape", "Use"), ("CON", "Choose"), ("trailing.", "Use")):
+        result = call("profiling", {"action": "stop", "applicationId": "inactive-e2e", "name": name})
+        error = assert_error(result, "unsafe measurement name")
+        assert_error_quality(error, names=["measurement name"], suggests=[hint])
+    assert_no_diff("invalid names must not change project sources")
+
+
+# The exact benign "nothing to stop" message emitted when profiling is not active.
+# Asserted in a delimiter-free fragment so JSON/Gson escaping cannot break the match.
+_NOTHING_TO_STOP = "Profiling was not active for this applicationId"
+
+
+def _benign_not_active_envelope(r, app_id, ctx):
+    """Validate the idempotent "nothing to stop" success envelope and return it.
+
+    A JSON tool MUST populate structuredContent; a missing/typed-wrong envelope means
+    the tool returned the wrong shape (a real regression), so we hard-fail. Every
+    invariant below holds in THIS no-session fixture (isProfilingActive is always
+    false), so each one breaks if the tool is broken:
+      - success:true and NO 'error' key  -> it took the benign branch, not an error;
+      - active:false                      -> it reports profiling is not running;
+      - stopped:false                     -> it did NOT toggle (toggling an inactive id
+                                             would switch profiling ON — the guarded bug);
+      - applicationId == the echoed input -> it operated on the id we passed, not a
+                                             default / wrong one;
+      - message names the "nothing to stop" reason.
+    """
+    sc = r.structured
+    if not isinstance(sc, dict):
+        raise AssertionError("expected structuredContent dict [%s]: %r" % (ctx, sc))
+    if sc.get("success") is not True:
+        raise AssertionError("benign envelope must set success=true [%s]: %r" % (ctx, sc))
+    if "error" in sc:
+        raise AssertionError(
+            "the idempotent not-active branch must NOT carry an 'error' field [%s]: %r" % (ctx, sc))
+    if sc.get("active") is not False:
+        raise AssertionError(
+            "no profiling was ever started -> active must be False [%s]: %r" % (ctx, sc.get("active")))
+    # The decisive anti-toggle invariant: stopping a never-started id must NOT toggle
+    # (stopped:false). A regression that toggled regardless of state would set
+    # stopped:true here and SILENTLY SWITCH PROFILING ON — exactly the bug the
+    # isProfilingActive guard exists to prevent. This is the most mutation-sensitive
+    # assertion in the file.
+    if sc.get("stopped") is not False:
+        raise AssertionError(
+            "stopping a never-started id must NOT toggle -> stopped must be False [%s]: %r"
+            % (ctx, sc.get("stopped")))
+    if sc.get("applicationId") != app_id:
+        raise AssertionError(
+            "the tool must echo the requested applicationId %r, got %r [%s]"
+            % (app_id, sc.get("applicationId"), ctx))
+    msg = sc.get("message") or ""
+    if _NOTHING_TO_STOP not in msg:
+        raise AssertionError(
+            "message must explain the not-active idempotent result [%s]: %r" % (ctx, msg))
+    return sc
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# HAPPY / SENTINEL  (no profiling active -> benign idempotent "nothing to stop")
+# ──────────────────────────────────────────────────────────────────────────────
+@e2e_test(tool="profiling", kind="read")
+def test_no_active_profiling_returns_benign_nothing_to_stop():
+    """No profiling was started in this EDT (ACTIVE_APPLICATION_IDS is empty), so
+    profiling for any id takes its first branch: isProfilingActive==false ->
+    a BENIGN success that did NOT toggle (active:false, stopped:false) and explains
+    "nothing to stop". This is the documented idempotent contract and the realistic
+    happy path here (we do not start a real profiling session).
+
+    Mutation-sensitive on every axis (see _benign_not_active_envelope): a tool that
+    wrongly errored on a not-active id fails assert_ok; a tool that toggled anyway
+    (stopped:true) — silently switching profiling ON — fails the stopped:false
+    invariant; a tool that echoed the wrong id or dropped the message also fails.
+    """
+    app_id = PROJECT  # a realistic, plainly-not-running applicationId
+    r = call("profiling", {"action": "stop", "applicationId": app_id, "name": "E2E inactive must not rename"})
+    assert_ok(r, "profiling for a never-started id is benign, not an error")
+
+    _benign_not_active_envelope(r, app_id, "no-active-profiling envelope")
+    assert "measurementId" not in r.structured and "name" not in r.structured, r.structured
+
+    # Belt-and-suspenders on the wire payload (independent of the dict-typed checks):
+    # the specific not-active message must be present. profiling is a JSON tool,
+    # so the message lives in structuredContent.message (r.text is just the digest).
+    assert_contains(
+        str((r.structured or {}).get("message", "")), _NOTHING_TO_STOP,
+        "the not-active sentinel message must surface in the response payload",
+    )
+
+    # AUDIT: the idempotent "nothing to stop" result is benign-but-silent — it does not
+    # point the caller at how to verify there IS a session to stop (e.g. debug_status /
+    # get_applications to find a live applicationId, or profiling first). Arguably
+    # fine for an idempotent stop, but it offers no discoverability when the caller
+    # expected an active session. Not weakened (benign success IS the current contract);
+    # fix-card: have the not-active message name a next step (debug_status/get_applications).
+    assert_no_diff("a debug/profiling tool must not touch the project on disk")
+
+
+@e2e_test(tool="profiling", kind="read")
+def test_unknown_application_id_is_idempotent_not_an_error():
+    """A bogus / never-seen applicationId is NOT a validation error here: it is simply
+    not in ACTIVE_APPLICATION_IDS, so isProfilingActive==false and the SAME benign
+    "nothing to stop" success is returned (active:false, stopped:false, the bogus id
+    echoed). This pins the idempotent contract: stop on an unknown id is a safe no-op,
+    never a forced toggle and never an isError.
+
+    Distinct from the happy test (which uses the project name): this proves the
+    not-active branch is reached purely by the id being absent from the active set, for
+    an id that resembles nothing real. A tool that toggled on an unknown id (stopped:true)
+    would SWITCH PROFILING ON — caught by the stopped:false invariant.
+
+    Forcing an assert_error here would be a CHEAT (SKILL §6) — the tool genuinely cannot
+    produce a validation error for a well-formed-but-unknown id.
+    """
+    bogus = "no-such-app-id_ZZZ_e2e"
+    r = call("profiling", {"action": "stop", "applicationId": bogus})
+    if r.is_error:
+        raise AssertionError(
+            "an unknown applicationId must be a benign idempotent success, not isError: %s"
+            % (r.error_text()[:200],))
+    assert_ok(r, "unknown applicationId is a benign no-op")
+
+    _benign_not_active_envelope(r, bogus, "unknown-id envelope")
+
+    # AUDIT: an unknown applicationId yields a SILENT "nothing to stop" with no signal
+    # distinguishing "this id is unknown / never profiled" from "it was profiling and is
+    # now stopped". Debatable for caller discoverability; not weakened (the silent benign
+    # result IS the current idempotent contract). Fix-card: make the not-active message
+    # self-describing (e.g. point at get_applications/debug_status to find a real id).
+    assert_no_diff("an unknown-id no-op must not touch the project on disk")
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Required application-id validation (name validation is covered above).
+# ──────────────────────────────────────────────────────────────────────────────
+@e2e_test(tool="profiling", kind="read")
+def test_missing_application_id_errors_clearly():
+    """applicationId is required; name is optional. Omitting it must
+    hit JsonUtils.requireArgument -> ToolResult.error("applicationId is required") and
+    be flagged isError — NOT a NullPointer, not a benign success, and not a toggle.
+
+    Mutation-sensitive: a tool that dropped the required-arg guard would fall through to
+    isProfilingActive(null)->false and return a benign success (no isError) — caught by
+    assert_error; one that crashed would leak a stack trace — caught by
+    assert_error_quality's stack-trace check.
+    """
+    r = call("profiling", {"action": "stop"})
+    e = assert_error(r, "missing required applicationId")
+    # The message names the missing parameter.
+    # AUDIT: "applicationId is required" names the param but is not actionable — it does
+    # not point at the sibling that enumerates valid ids (get_applications / debug_status).
+    # suggests=[] is intentional; fix-card: make the required-arg guard suggest a way to
+    # discover a valid applicationId.
+    assert_error_quality(
+        e,
+        names=["applicationId"],
+        suggests=[],
+        ctx="missing applicationId names the required param",
+    )
+    assert_contains(
+        e, "required",
+        "the guard must state the param is required, not a generic failure",
+    )
+    assert_no_diff("a rejected call must not touch the project on disk")
+
+
+@e2e_test(tool="profiling", kind="read")
+def test_empty_string_application_id_errors_clearly():
+    """Boundary: applicationId present but the EMPTY string. JsonUtils.requireArgument
+    treats null||isEmpty() identically, so "" hits the SAME required-arg guard as the
+    omitted-param case — it must NOT silently coerce to a real id or fall through to a
+    benign "nothing to stop" success. Confirms the empty-string boundary is rejected.
+
+    (Verified against JsonUtils.requireArgument: it uses isEmpty(), NOT trim()+isEmpty,
+    so a whitespace-only id would instead pass the guard and flow to the idempotent
+    not-active branch — that benign-success behavior is already covered by the
+    unknown-id test, so it is not re-asserted as an error here.)
+    """
+    r = call("profiling", {"action": "stop", "applicationId": ""})
+    e = assert_error(r, "empty-string applicationId")
+    # AUDIT: an empty value is reported via the same "applicationId is required" guard;
+    # it does not distinguish "empty" from "omitted" and offers no next step.
+    # suggests=[] intentional; fix-card to make the guard actionable.
+    assert_error_quality(
+        e,
+        names=["applicationId"],
+        suggests=[],
+        ctx="empty-string applicationId rejected by the required-arg guard",
+    )
+    assert_contains(
+        e, "required",
+        "an empty applicationId must surface as the required-arg guard, not a NPE",
+    )
+    assert_no_diff("a rejected call must not touch the project on disk")
+
+
+@e2e_test(tool="profiling", kind="read")
+def test_unknown_argument_is_refused_before_any_action():
+    """profiling can toggle profiling, so an argument it does not declare (#1137) is refused
+    before it runs instead of being ignored; nothing changes."""
+    r = call("profiling", {"action": "stop", "applicationId": PROJECT, "bogusUnknownArg_e2e": "x"})
+    e = assert_error(r, "an unknown argument of a tool that is not read-only")
+    assert_error_quality(e, names=["bogusUnknownArg_e2e", "applicationId"], suggests=[],
+                         ctx="the refusal names the unknown key and lists the accepted ones")
+    assert_no_diff("a refused call must not touch the project on disk")

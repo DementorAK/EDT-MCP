@@ -7,6 +7,7 @@
 package com.ditrix.edt.mcp.server.tools.impl;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -22,6 +23,7 @@ import com.ditrix.edt.mcp.server.protocol.JsonUtils;
 import com.ditrix.edt.mcp.server.protocol.McpKeys;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
+import com.ditrix.edt.mcp.server.tools.source.MethodSourceReader;
 import com.ditrix.edt.mcp.server.utils.ContentHash;
 import com.ditrix.edt.mcp.server.utils.FrontMatter;
 import com.ditrix.edt.mcp.server.utils.BoundedJob;
@@ -39,7 +41,8 @@ import com.ditrix.edt.mcp.server.utils.Refusals;
 import com.ditrix.edt.mcp.server.utils.SavedModuleSource;
 
 /**
- * Tool to read BSL module source code (whole file or line range), addressed by fqn + moduleType.
+ * Tool to read BSL module source code, addressed by fqn + moduleType: the whole file, a line range, or named methods
+ * ({@link MethodSourceReader}).
  * Returns YAML frontmatter (projectName, fqn, moduleType, startLine, endLine, totalLines;
  * plus truncated: true, nextStartLine, hint when clamped by the configured line
  * limit) followed by the source in a fenced bsl block. For an empty file,
@@ -58,6 +61,7 @@ public class ReadModuleSourceTool implements IMcpTool
 
     private static final String START_LINE = "startLine"; //$NON-NLS-1$
     private static final String END_LINE = "endLine"; //$NON-NLS-1$
+    private static final String METHOD_NAMES = "methodNames"; //$NON-NLS-1$
     private static final String TEMPLATE_TYPE = "CommonTemplate"; //$NON-NLS-1$
     private static final String TEMPLATE_KIND = "Template"; //$NON-NLS-1$
 
@@ -102,8 +106,8 @@ public class ReadModuleSourceTool implements IMcpTool
     @Override
     public String getDescription()
     {
-        return "Inspect the source of a complete BSL module. Parameters and examples: " //$NON-NLS-1$
-            + "get_tool_guide('read_module_source')."; //$NON-NLS-1$
+        return "Inspect the source of a BSL module: all of it, a range of lines or named procedures and functions. " //$NON-NLS-1$
+            + "Parameters and examples: get_tool_guide('read_module_source')."; //$NON-NLS-1$
     }
 
     @Override
@@ -116,6 +120,9 @@ public class ReadModuleSourceTool implements IMcpTool
                 "First line, 1-based inclusive; omit to read from the start.") //$NON-NLS-1$
             .integerProperty(END_LINE,
                 "Last line, 1-based inclusive; omit to read to the end.") //$NON-NLS-1$
+            .stringArrayProperty(METHOD_NAMES,
+                "Read only these procedures/functions (case-insensitive, up to " //$NON-NLS-1$
+                    + MethodSourceReader.MAX_METHOD_NAMES + "); not together with startLine/endLine.") //$NON-NLS-1$
             .build();
     }
 
@@ -128,7 +135,16 @@ public class ReadModuleSourceTool implements IMcpTool
     @Override
     public String getResultFileName(Map<String, String> params)
     {
+        List<String> methods = MethodSourceReader.listedNames(params);
+        if (methods.size() == 1)
+        {
+            return "method-" + methods.get(0).toLowerCase(Locale.ROOT) + ".md"; //$NON-NLS-1$ //$NON-NLS-2$
+        }
         String name = ModuleAddressArguments.resultFileStem(params);
+        if (!methods.isEmpty())
+        {
+            return name == null ? "methods-source.md" : "methods-" + name + ".md"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        }
         return name == null ? "module-source.md" : "source-" + name + ".md"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
@@ -149,6 +165,16 @@ public class ReadModuleSourceTool implements IMcpTool
         if (template != null)
         {
             return ToolResult.error(template).toJson();
+        }
+        if (JsonUtils.extractStringArgument(params, METHOD_NAMES) != null)
+        {
+            if (JsonUtils.extractStringArgument(params, START_LINE) != null
+                || JsonUtils.extractStringArgument(params, END_LINE) != null)
+            {
+                return ToolResult.error("Pass either methodNames or startLine/endLine, not both: named methods are " //$NON-NLS-1$
+                    + "read whole.").toJson(); //$NON-NLS-1$
+            }
+            return new MethodSourceReader().execute(params);
         }
         ModuleAddressArguments.Outcome target = ModuleAddressArguments.read(params, ProjectContext.of(projectName),
             ModuleAddressArguments.Need.EXISTING_FILE);

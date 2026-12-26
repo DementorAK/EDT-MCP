@@ -20,7 +20,7 @@ Other args (all optional): `nameFilter` (case-insensitive substring of `<fqn> <m
 | CommonModule.OK | Module |
 | Configuration | ManagedApplicationModule |
 ```
-A form module is `Catalog.Catalog.Form.ItemForm` + `Module`; a common form's module is `CommonForm.X` + `Module`; a command module `...Command.C` + `CommandModule`. Every row pastes into `read_module_source` / `read_method_source` / `get_module_structure` / `write_module_source` as `fqn` + `moduleType`. A `.bsl` file outside the metadata tree (e.g. an adopted form's `BaseForm/Module.bsl`) is printed as its project-relative file name with `outsideMetadata`; no tool takes it as input.
+A form module is `Catalog.Catalog.Form.ItemForm` + `Module`; a common form's module is `CommonForm.X` + `Module`; a command module `...Command.C` + `CommandModule`. Every row pastes into `read_module_source` / `get_module_structure` / `write_module_source` as `fqn` + `moduleType`. A `.bsl` file outside the metadata tree (e.g. an adopted form's `BaseForm/Module.bsl`) is printed as its project-relative file name with `outsideMetadata`; no tool takes it as input.
 
 **Gotchas.**
 - **`objectName` is retired**: pass the object as `fqn`. An unknown owner is refused (Names are programmatic, never synonyms; the TYPE token is bilingual, e.g. `Справочник.Catalog`).

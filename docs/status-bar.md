@@ -9,6 +9,9 @@ The MCP server status bar shows real-time execution status with interactive cont
 
 ![Status Bar Menu](../img/StatusButtons.png)
 
+**Start**, **Restart** and **Stop** control the server. The last item is enabled when a newer version
+was found, and opens its release notes.
+
 <details>
 <summary><strong>User Signal Controls</strong> - Send signals to AI agent during tool execution</summary>
 

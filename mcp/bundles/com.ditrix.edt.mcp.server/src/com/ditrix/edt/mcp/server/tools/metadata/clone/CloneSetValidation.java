@@ -5,7 +5,7 @@
  */
 package com.ditrix.edt.mcp.server.tools.metadata.clone;
 
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataSetTool.MAX_OBJECTS;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.MAX_OBJECTS;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -42,8 +42,8 @@ public final class CloneSetValidation
         }
         if (target.equals(projectName))
         {
-            return "targetProjectName equals projectName '" + projectName + "'. clone_metadata_set copies between two "
-                + "projects; clone inside one project with clone_metadata_object.";
+            return "targetProjectName equals projectName '" + projectName + "'. A set is copied between two "
+                + "projects; inside one project clone the objects one by one, each in its own call.";
         }
         String error = validateMembers(fqns);
         if (error != null) return error;

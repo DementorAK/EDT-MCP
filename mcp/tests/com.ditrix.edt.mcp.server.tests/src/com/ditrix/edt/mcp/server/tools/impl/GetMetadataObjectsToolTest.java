@@ -538,7 +538,7 @@ public class GetMetadataObjectsToolTest
         assertTrue(guide.contains("nameFilter")); //$NON-NLS-1$
         assertTrue(guide.contains("textFilter")); //$NON-NLS-1$
         assertTrue(guide.contains("ManagerModule")); //$NON-NLS-1$
-        assertTrue(guide.contains("list_subsystems")); //$NON-NLS-1$
+        assertTrue(guide.contains("get_subsystems")); //$NON-NLS-1$
     }
 
     // ==================== Argument validation (returns before any workbench access) ====================

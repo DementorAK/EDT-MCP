@@ -5,6 +5,7 @@
  */
 package com.ditrix.edt.mcp.server.tools.impl;
 
+import com.ditrix.edt.mcp.server.tools.pictures.CommonPictureExport;
 import static org.junit.Assert.*;
 import static com.ditrix.edt.mcp.server.utils.ExternalDataSourceFixtures.*;
 import java.util.List;
@@ -34,14 +35,12 @@ public class ExternalDataSourceOperationBoundaryTest
         }
     }
 
-    @Test public void typedPictureAndXdtoToolsRefuseEdsMembers()
+    @Test public void typedPictureToolRefusesEdsMembers()
     {
         for (String fqn : addresses())
         {
-            assertRefused(new ExportCommonPictureTool().execute(Map.of("projectName", "P", "fqn", fqn)),
-                "export_common_picture");
-            assertRefused(new ValidateXdtoPackageTool().execute(Map.of("projectName", "P", "fqn", fqn)),
-                "validate_xdto_package");
+            assertRefused(new CommonPictureExport().execute(Map.of("projectName", "P", "fqn", fqn)),
+                "get_common_pictures");
         }
     }
 

@@ -34,7 +34,6 @@ import com.ditrix.edt.mcp.server.tools.HostToolCapabilities;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
 import com.ditrix.edt.mcp.server.tools.McpToolRegistry;
 import com.ditrix.edt.mcp.server.tools.UnknownArguments;
-import com.ditrix.edt.mcp.server.tools.WorkmateTools.Forwarded;
 import com.ditrix.edt.mcp.server.utils.InfobaseAuthDialogSuppressor;
 import com.ditrix.edt.mcp.server.utils.LocationScrubber;
 import com.google.gson.JsonElement;
@@ -99,14 +98,6 @@ public final class ToolInvocation
         ClientCapabilities capabilities, HeadlessLifetime.Lease execution)
     {
         // A value a tool's reader would silently drop or replace is refused before anything runs.
-        if (tool instanceof Forwarded)
-        {
-            if (request.getParams().containsKey("arguments") && request.getArguments() == null)
-            {
-                return JsonRpcResponse.toolRefusal(requestId, "Workmate arguments must be a JSON object.");
-            }
-            return invoke(tool, request, requestId, capabilities, execution, List.of());
-        }
         String invalid = ToolArgumentValidator.validate(tool.getName(), tool.getInputSchema(),
             request.getArguments());
         if (invalid != null)
@@ -138,8 +129,7 @@ public final class ToolInvocation
         Log.info("Processing tools/call: " + tool.getName()); //$NON-NLS-1$
 
         // Extract parameters from request arguments
-        Map<String, String> params = tool instanceof Forwarded
-            ? Map.of("arguments", request.argumentJson()) : extractToolParams(request);
+        Map<String, String> params = extractToolParams(request);
 
         ServerRuntime server = ServerAccess.current();
         com.ditrix.edt.mcp.server.execution.ActiveToolCall call = server != null ? server.getExecutingToolCall() : null;
@@ -155,15 +145,7 @@ public final class ToolInvocation
             try
             {
                 result = executeToolTimed(tool, params, server, call, projectNameArgument(request), execution);
-
-                // PII redaction (#242): the single wire-serialization choke point.
-                // A no-op unless redaction is enabled AND the tool is flagged returnsInfobaseData -
-                // returns the same reference otherwise, so output stays byte-identical.
-                if (!(tool instanceof Forwarded))
-                {
-                    result = PiiRedactor.redactIfEnabled(tool, params, result);
-                    result = withoutPrivateLocations(result, request);
-                }
+                result = withoutPrivateLocations(result, request);
 
                 if (!unknown.isEmpty())
                 {
@@ -215,7 +197,7 @@ public final class ToolInvocation
     /** {@link #withoutPrivateLocations(String, JsonRpcRequest)} with its scrub given. */
     static String withoutPrivateLocations(String result, java.util.function.UnaryOperator<String> scrub)
     {
-        if (!PiiRedactor.isJsonErrorPayload(result))
+        if (!ToolResult.isErrorPayload(result))
         {
             return result;
         }

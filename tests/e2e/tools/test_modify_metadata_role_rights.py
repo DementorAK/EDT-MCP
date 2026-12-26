@@ -396,7 +396,7 @@ def test_role_rights_on_a_missing_nested_chain_teach_the_chain():
     })
     e = assert_error(r, "a right on a nested chain that names no subsystem")
     assert_error_quality(e, names=[missing],
-                         suggests=["'Subsystem.<Parent>.Subsystem.<Child>'", "list_subsystems"],
+                         suggests=["'Subsystem.<Parent>.Subsystem.<Child>'", "get_subsystems"],
                          ctx="the refusal names the address and teaches the chain")
     assert_not_contains(e, "Did you mean", "the parent is not a suggestion for a missing child")
     assert_tree_unchanged(before, "a refused rights write must leave the seeded role unchanged")

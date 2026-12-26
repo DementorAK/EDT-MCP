@@ -1253,60 +1253,6 @@ public class BackgroundJobsTest
     }
 
     @Test
-    public void testInterruptedYaxunitVerificationPreservesIrreversibleTerminationRequest()
-        throws Exception
-    {
-        ILaunch launch = mock(ILaunch.class);
-        when(launch.canTerminate()).thenReturn(true);
-        when(launch.isTerminated()).thenReturn(false);
-        CountDownLatch terminateReturned = new CountDownLatch(1);
-        doAnswer(invocation -> {
-            terminateReturned.countDown();
-            return null;
-        }).when(launch).terminate();
-
-        Path reportDir = Files.createTempDirectory("edt-mcp-yaxunit-interrupted-stop-test-"); //$NON-NLS-1$
-        YaxunitJobCancellation cancellation = new YaxunitJobCancellation(null, 10);
-        cancellation.track(launch, reportDir);
-        try (BackgroundJobs jobs = new BackgroundJobs(20, 1, 100L))
-        {
-            CountDownLatch committed = new CountDownLatch(1);
-            CountDownLatch releaseWork = new CountDownLatch(1);
-            JobSnapshot started = jobs.start("interrupted_yaxunit", 60_000L, "start", //$NON-NLS-1$ //$NON-NLS-2$
-                cancellation.capability(), progress -> {
-                    assertTrue(progress.tryCommit());
-                    committed.countDown();
-                    releaseWork.await();
-                    return "clean-looking result"; //$NON-NLS-1$
-                });
-            assertTrue(committed.await(2, TimeUnit.SECONDS));
-
-            CancellationResult requested = jobs.cancel(started.getId());
-            assertTrue(terminateReturned.await(2, TimeUnit.SECONDS));
-            assertEquals(Status.RUNNING, requested.getSnapshot().getStatus());
-            assertTrue("the interrupted YAXUnit handler did not actually exit", //$NON-NLS-1$
-                waitForHandlerExit(jobs, started.getId()));
-            CancellationResult reconciled = jobs.cancel(started.getId());
-            assertEquals(CancellationOutcome.TERMINATION_REQUESTED,
-                reconciled.getOutcome());
-            assertTrue(reconciled.getDetail().contains(
-                "termination verification was interrupted")); //$NON-NLS-1$
-
-            releaseWork.countDown();
-            JobSnapshot cancelled = jobs.await(started.getId(), 2_000L);
-            assertEquals(Status.CANCELLED, cancelled.getStatus());
-            assertTrue(cancelled.getResult().toString().contains(
-                "termination verification was interrupted")); //$NON-NLS-1$
-            assertTrue(!cancelled.getResult().toString().contains("clean-looking result")); //$NON-NLS-1$
-        }
-        finally
-        {
-            verify(launch).terminate();
-            Files.deleteIfExists(reportDir);
-        }
-    }
-
-    @Test
     public void testThrowingCommittedCancellationHandlerLeavesJobRunning() throws Exception
     {
         String detail = "The owning tool's cancellation handler failed, so the committed " //$NON-NLS-1$

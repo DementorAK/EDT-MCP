@@ -194,7 +194,7 @@ public final class JsonUtils
             case "applicationId": //$NON-NLS-1$
                 return ". Use get_applications to list available application IDs."; //$NON-NLS-1$
             case "launchConfigurationName": //$NON-NLS-1$
-                return ". Use list_configurations to find available configuration names."; //$NON-NLS-1$
+                return ". Use list_launch_configs to find available configuration names."; //$NON-NLS-1$
             default:
                 return ""; //$NON-NLS-1$
         }

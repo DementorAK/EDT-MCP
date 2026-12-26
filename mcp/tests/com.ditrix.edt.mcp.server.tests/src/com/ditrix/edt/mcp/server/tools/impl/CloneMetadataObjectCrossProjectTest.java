@@ -56,13 +56,13 @@ public class CloneMetadataObjectCrossProjectTest
         assertNull("Inside one project transfer keeps working",
             CloneProjects.targetRequestError("Base", true, "Base", List.of(selection)));
 
-        String viaExecute = new CloneMetadataObjectTool().execute(Map.of("projectName", "NoProject",
-            "fqn", "Catalog.Source", "targetProjectName", "NoTarget",
+        String viaExecute = new CloneMetadataTool().execute(Map.of("projectName", "NoProject",
+            "fqns", "[\"Catalog.Source\"]", "targetProjectName", "NoTarget",
             "transfer", "[{\"kind\":\"subsystem\",\"owner\":\"Subsystem.S\"}]"));
         assertTrue(viaExecute, ToolResult.isErrorPayload(viaExecute));
         assertTrue(viaExecute, viaExecute.contains("transfer is not supported"));
-        String blankViaExecute = new CloneMetadataObjectTool().execute(Map.of("projectName", "NoProject",
-            "fqn", "Catalog.Source", "targetProjectName", ""));
+        String blankViaExecute = new CloneMetadataTool().execute(Map.of("projectName", "NoProject",
+            "fqns", "[\"Catalog.Source\"]", "targetProjectName", ""));
         assertTrue(blankViaExecute, blankViaExecute.contains("targetProjectName is blank"));
     }
 

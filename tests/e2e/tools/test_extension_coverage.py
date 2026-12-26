@@ -19,7 +19,7 @@ One test also creates and cleans up a temporary extension; the tests never mutat
 the git-tracked base project and each ends with assert_no_diff().
 
 Extension fixture ground truth (tests/tests, English module names):
-  CommonModules tests_SampleTests / tests_MathHelper / tests_FailureDemo;
+  CommonModules tests_SampleTests / tests_MathHelper;
   tests_MathHelper exports Function Subtract(Minuend, Subtrahend); it is called from
   tests_SampleTests.MathHelperSubtracts (an intra-extension cross-module reference).
 """
@@ -173,14 +173,14 @@ def test_extension_details_report_origin():
 # A regression that lost the service wiring drops the footer and fails these.
 # ──────────────────────────────────────────────────────────────────────────────
 
-@e2e_test(tool="read_method_source", kind="read")
+@e2e_test(tool="read_module_source", kind="read")
 def test_core_method_footer_names_intercepting_extension():
     """Reading the CORE method appends a footer naming the extension that intercepts
     it, the intercepting method, and the annotation kind."""
-    r = call("read_method_source",
+    r = call("read_module_source",
              {"projectName": PROJECT,
-              "fqn": "CommonModule.Calc", "methodName": "Test"})
-    assert_ok(r, "read_method_source on the intercepted core method")
+              "fqn": "CommonModule.Calc", "methodNames": ["Test"]})
+    assert_ok(r, "read_module_source on the intercepted core method")
     assert_contains(r.text, "Intercepted by extension",
                     "the core method footer must announce extension interception")
     assert_contains(r.text, TESTS_PROJECT,
@@ -192,14 +192,14 @@ def test_core_method_footer_names_intercepting_extension():
     assert_no_diff("a read tool must not touch the base project on disk")
 
 
-@e2e_test(tool="read_method_source", kind="read")
+@e2e_test(tool="read_module_source", kind="read")
 def test_extension_method_footer_names_core_target():
     """Reading the EXTENSION method appends a footer naming the core method it
     intercepts and the annotation kind."""
-    r = call("read_method_source",
+    r = call("read_module_source",
              {"projectName": TESTS_PROJECT,
-              "fqn": "CommonModule.Calc", "methodName": "tests_Test"})
-    assert_ok(r, "read_method_source on the intercepting extension method")
+              "fqn": "CommonModule.Calc", "methodNames": ["tests_Test"]})
+    assert_ok(r, "read_module_source on the intercepting extension method")
     assert_contains(r.text, "intercepts core method",
                     "the extension method footer must announce what it intercepts")
     assert_contains(r.text, "&ChangeAndValidate",
@@ -278,7 +278,7 @@ def test_base_module_footers_include_an_extension_created_after_first_read():
         assert_ok(written, "write the interceptor into the new extension")
         settle_or_fail("the new interception module after its source was written")
 
-        method = call("read_method_source", method_args)
+        method = call("read_module_source", method_args)
         assert_ok(method, "resolve the individual base method's interceptors")
         for link in (existing, fresh):
             assert_contains(method.text, link, "eligibility established by the method footer")

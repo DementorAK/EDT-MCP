@@ -79,7 +79,7 @@ def test_initialize_cannot_open_a_stateless_session():
 
 @e2e_test(tool="_modern_http", kind="read")
 def test_stateless_tool_and_refusals():
-    params = {"name": "get_edt_version", "arguments": {}}
+    params = {"name": "get_server_status", "arguments": {}}
     response = modern_rpc("tools/call", params)
     assert not response.get("isError")
     assert re.search(r"\d+\.\d+", response["content"][0]["text"])

@@ -48,7 +48,7 @@ public class FormScreenshotMigrationTest
         Set<String> expected = new HashSet<>(Set.of("owner_disabled_tool", SCREENSHOT,
             "switch_git_branch", "create_git_branch", "set_branch_infobase", "create_project",
             "resync_to_disk", "clean_project"));
-        ToolMigrationTestSupport.addReadOnlyAdditionsAfter(15, ToolPreset.CODE_REVIEW, expected);
+        ToolMigrationTestSupport.addReadOnlyAdditionsAfter(15, LegacyPreset.CODE_REVIEW, expected);
         assertEquals(expected, disabled(store));
         assertEquals(List.of(PreferenceConstants.PREF_DISABLED_TOOLS,
             PreferenceConstants.PREF_TOOL_PREFS_MIGRATION), writes);
@@ -96,7 +96,7 @@ public class FormScreenshotMigrationTest
         PreferenceStore store = new PreferenceStore();
         store.setDefault(PreferenceConstants.PREF_DISABLED_TOOLS, PreferenceConstants.DEFAULT_DISABLED_TOOLS);
         ToolSettingsService.ensureMigratedForTest(store);
-        assertEquals(Set.of("git", "ask_workmate", SCREENSHOT), disabled(store));
+        assertEquals(Set.of("git", SCREENSHOT), disabled(store));
         assertTrue(store.isDefault(PreferenceConstants.PREF_DISABLED_TOOLS));
         assertFalse(store.contains(PreferenceConstants.PREF_TOOL_PRESET_ID));
         assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
@@ -106,11 +106,11 @@ public class FormScreenshotMigrationTest
     @Test
     public void testOnlyAllToolsPresetOptsIntoScreenshot()
     {
-        for (ToolPreset preset : List.of(ToolPreset.ANALYSIS_ONLY, ToolPreset.CODE_REVIEW, ToolPreset.DEVELOPMENT))
+        for (LegacyPreset preset : List.of(LegacyPreset.ANALYSIS_ONLY, LegacyPreset.CODE_REVIEW, LegacyPreset.DEVELOPMENT))
         {
             assertTrue(preset.name(), preset.getDisabledTools().contains(SCREENSHOT));
         }
-        assertFalse(ToolPreset.ALL_TOOLS.getDisabledTools().contains(SCREENSHOT));
+        assertFalse(LegacyPreset.ALL_TOOLS.getDisabledTools().contains(SCREENSHOT));
     }
 
     private static PreferenceStore stored(Set<String> disabled, int version, String preset)

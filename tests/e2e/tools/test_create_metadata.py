@@ -3570,8 +3570,8 @@ def test_create_nested_subsystem_lands_on_disk():
 
     # MODEL read-back over the wire: the tree really carries the new child.
     wait_for_project_ready()
-    d = call("list_subsystems", {"projectName": PROJECT})
-    assert_ok(d, "list_subsystems read-back")
+    d = call("get_subsystems", {"projectName": PROJECT})
+    assert_ok(d, "get_subsystems read-back")
     assert_contains(d.text, fqn, "MODEL read-back: the nested subsystem is in the tree")
 
 
@@ -3633,7 +3633,7 @@ def test_nested_subsystem_with_a_missing_parent_is_a_clear_error():
     r = call("create_metadata", {"projectName": PROJECT, "fqn": fqn})
     e = assert_error(r, "nested subsystem under a parent that does not exist")
     assert_error_quality(e, names=["Subsystem." + missing],
-                         suggests=["not found", "list_subsystems"])
+                         suggests=["not found", "get_subsystems"])
     assert_no_diff("a rejected nested-subsystem create must not change the project")
 
 

@@ -6,6 +6,7 @@
 
 package com.ditrix.edt.mcp.server.tools;
 
+import com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -42,11 +43,9 @@ public class CheckoutReloadGateRatchetTest
 
     /**
      * Tools that write the model, or write from it into the work tree or the infobase, through an API this ratchet
-     * cannot see by a marker (LanguageTool, the external-object builder, the DCS writer, the infobase update).
+     * cannot see by a marker (the external-object builder, the DCS writer, the infobase update).
      */
     private static final Set<String> MODEL_DERIVED_WRITERS = Set.of(
-        "TranslateConfigurationTool", //$NON-NLS-1$
-        "GenerateTranslationStringsTool", //$NON-NLS-1$
         "BuildExternalObjectsTool", //$NON-NLS-1$
         "DcsTool", //$NON-NLS-1$
         "WriteModuleSourceTool", //$NON-NLS-1$
@@ -70,8 +69,8 @@ public class CheckoutReloadGateRatchetTest
     private static final List<WritePath> DELEGATED_WRITES = List.of(
         new WritePath("AdoptMetadataObjectTool", "AdoptMetadataObjectTool",
             List.of("AdoptedUpdate", "AdoptionTransaction", "FormAdoptionFailure")),
-        new WritePath("CloneMetadataObjectTool", "AbstractMetadataCloneTool", List.of("CloneWrite")),
-        new WritePath("CloneMetadataSetTool", "AbstractMetadataCloneTool",
+        new WritePath("CloneMetadataTool", "AbstractMetadataCloneTool", List.of("CloneWrite")),
+        new WritePath("CloneMetadataTool", "AbstractMetadataCloneTool",
             List.of("CloneSetWrite", "CloneTemplateWrite")),
         new WritePath("CreateMetadataTool", "CreateMetadataService", List.of("CreateExternalRoot",
             "CreateMetadataMember", "CreateNestedSubsystem", "CreateOwnedForm", "CreatePredefinedItem",

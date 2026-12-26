@@ -6,120 +6,29 @@
 
 package com.ditrix.edt.mcp.server.preferences;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import com.ditrix.edt.mcp.server.tools.Toolsets;
-import com.ditrix.edt.mcp.server.utils.WorkmateGateway;
 
 /**
- * Defines logical groups for MCP tools.
- * Each group contains a set of related tools that can be enabled/disabled together.
+ * The sections of the Tools preference tab, whose tools can be enabled or disabled together.
+ * The division itself is {@link Toolsets}, the same one the {@code toolsets} tool shows.
  */
 public enum ToolGroup
 {
-    CORE("core", "Core / Project", //$NON-NLS-1$ //$NON-NLS-2$
-        "Essential server, project, configuration, history, and XML export/import tools, " //$NON-NLS-1$
-            + "external-object builds, EDT dialogs, background jobs, and Workmate", //$NON-NLS-1$
-        "get_edt_version", "get_server_status", "get_tool_guide", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "list_toolsets", "enable_toolset", "list_projects", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "get_configuration_properties", //$NON-NLS-1$
-        "clean_project", "revalidate_objects", "resync_to_disk", "get_check_description", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        "export_configuration_to_xml", "import_configuration_from_xml", //$NON-NLS-1$ //$NON-NLS-2$
-        "import_project_from_file", "import_existing_project", //$NON-NLS-1$ //$NON-NLS-2$
-        "delete_project", "create_project", "set_extension_base_project", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "get_event_log", "get_mcp_history", "get_bm_activity", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "build_external_objects", "edt_dialog", "get_job_status", "cancel_job", "ask_workmate"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
-
-    PROBLEMS("problems", "Errors & Problems", //$NON-NLS-1$ //$NON-NLS-2$
-        "Error reporting, validation, and workspace markers (bookmarks, tasks)", //$NON-NLS-1$
-        "get_problem_summary", "get_project_errors", "get_markers", "apply_quick_fix", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        "get_tech_log", "manage_tech_log", "project_checks", //$NON-NLS-1$
-        "validate_xdto_package"), //$NON-NLS-1$
-
-    CODE_INTELLIGENCE("codeIntelligence", "Code Intelligence", //$NON-NLS-1$ //$NON-NLS-2$
-        "Content assist, documentation, metadata and common-picture browsing, and references", //$NON-NLS-1$
-        "get_content_assist", "get_platform_documentation", "get_metadata_objects", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "get_metadata_details", "list_subsystems", "get_subsystem_content", "find_references", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        "list_common_pictures", "export_common_picture", "search_in_dcs"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-
-    TAGS("tags", "Tags", //$NON-NLS-1$ //$NON-NLS-2$
-        "Metadata tag management", //$NON-NLS-1$
-        "get_tags", "get_objects_by_tags"), //$NON-NLS-1$ //$NON-NLS-2$
-
-    APPLICATIONS("applications", "Applications", //$NON-NLS-1$ //$NON-NLS-2$
-        "Launch configurations, applications and infobases", //$NON-NLS-1$
-        "list_configurations", "create_launch_config", "delete_launch_config", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "launch", "terminate_launch", "get_applications", "standalone_server", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        "create_infobase", "delete_infobase", "update_database", "infobase_sessions", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        "infobase_extensions", "set_infobase_credentials", "export_configuration_to_file"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-
-    /** Keeps the id "debug" of the former Debugging group. */
-    DEBUG("debug", "Testing & Debugging", //$NON-NLS-1$ //$NON-NLS-2$
-        "Working in a running test client, screenshots, YAXUnit tests, breakpoints, stepping, variables, " //$NON-NLS-1$
-            + "expression evaluation, and profiling", //$NON-NLS-1$
-        "get_client_ui", "client_ui_action", "get_client_screenshot", "run_yaxunit_tests", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        "set_breakpoint", "set_error_breakpoint", "remove_breakpoint", "list_breakpoints", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        "wait_for_break", //$NON-NLS-1$
-        "get_variables", "set_variable", "step", "resume", "debug_pause", "evaluate_expression", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
-        "debug_status", "start_profiling", "stop_profiling", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "get_profiling_results", "manage_profiling_results"), //$NON-NLS-1$ //$NON-NLS-2$
-
-    BSL_CODE("bslCode", "BSL Code", //$NON-NLS-1$ //$NON-NLS-2$
-        "Module source reading/writing, structure, search, call hierarchy, navigation, and forms", //$NON-NLS-1$
-        "open_editor", "read_module_source", "write_module_source", "get_module_structure", "list_modules", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        "semantic_search", "semantic_index",
-        "search_in_code", "read_method_source", "get_method_call_hierarchy", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "get_outgoing_structures", "go_to_definition", "get_symbol_info", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "get_form_layout_snapshot", //$NON-NLS-1$
-        "get_form_screenshot", "get_template_screenshot", "validate_query", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "validate_form_model"), //$NON-NLS-1$
-
-    REFACTORING("refactoring", "Refactoring", //$NON-NLS-1$ //$NON-NLS-2$
-        "Metadata and DCS create, inspect, rename, adopt, delete, and property management", //$NON-NLS-1$
-        "move_methods",
-        "rename_metadata_object", "delete_metadata", "create_metadata", "apply_metadata_changes", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "set_extension_object_mapping", //$NON-NLS-1$
-        "sort_metadata", "modify_metadata", "template_content", "clone_metadata_object", "clone_metadata_set", "adopt_metadata_object", "dcs", "business_process_route_map"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-
-    TRANSLATION("translation", "Translation (LanguageTool)", //$NON-NLS-1$ //$NON-NLS-2$
-        "LanguageTool: translation strings generation, configuration sync, project info", //$NON-NLS-1$
-        "generate_translation_strings", "translate_configuration", //$NON-NLS-1$ //$NON-NLS-2$
-        "get_translation_project_info"), //$NON-NLS-1$
-
-    /**
-     * Three-way configuration comparison. Its own group rather than a few names appended to an
-     * existing one: the three tools are useless apart (a comparison is started, then expanded,
-     * then its merge rules are read or authored), and EDT runs ONE comparison at a time, so an
-     * operator who wants that slot left alone turns off exactly this group. Nothing here ships
-     * disabled - the family never merges and never writes the project.
-     */
-    COMPARISON("comparison", "Comparison", //$NON-NLS-1$ //$NON-NLS-2$
-        "Three-way configuration comparison: start one against two git revisions, expand a node," //$NON-NLS-1$
-            + " and read or author the merge-rules file", //$NON-NLS-1$
-        "compare_configurations", "get_comparison_node", "merge_rules"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-
-    WORKMATE("workmate", "Workmate (files and metadata)",
-        "Forward selected Workmate tools directly. File operations bypass Allowed roots checks."),
-
-    /**
-     * Git tools. The {@code git} command tool ships DISABLED by default, and this tree is the UI its
-     * description points at - so it MUST appear here, otherwise there is no way to enable it from the
-     * Tools tab. The branch tools - including {@code set_branch_infobase}, which MUTATES the
-     * branch-to-infobase binding - are listed alongside it so the whole Git surface is manageable in
-     * one place: a group that omitted one would leave it enabled after the operator disabled the
-     * group (and after a disable-all, which iterates the groups). Membership does not change what
-     * ships enabled - only {@code git} is disabled by default - but it does put the branch tools
-     * under this group's toggle, which is the point.
-     */
-    GIT("git", "Git", //$NON-NLS-1$ //$NON-NLS-2$
-        "Git operations: the 'git' command tool (disabled by default), branch listing/switching" //$NON-NLS-1$
-            + " and the branch-to-infobase binding", //$NON-NLS-1$
-        "git", "list_git_branches", "switch_git_branch", "create_git_branch", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-        "set_branch_infobase"); //$NON-NLS-1$
+    PROJECTS(Toolsets.PROJECTS),
+    ERRORS(Toolsets.ERRORS),
+    CODE(Toolsets.CODE),
+    METADATA(Toolsets.METADATA),
+    FORMS(Toolsets.FORMS),
+    APPLICATIONS(Toolsets.APPLICATIONS),
+    DEBUG(Toolsets.DEBUG),
+    PERFORMANCE(Toolsets.PERFORMANCE),
+    COMPARISON(Toolsets.COMPARISON),
+    GIT(Toolsets.GIT);
 
     private final String id;
     private final String displayName;
@@ -142,12 +51,13 @@ public enum ToolGroup
         TOOL_TO_GROUP = Collections.unmodifiableMap(map);
     }
 
-    ToolGroup(String id, String displayName, String description, String... toolNames)
+    ToolGroup(String id)
     {
+        Toolsets.Toolset section = Toolsets.get(id);
         this.id = id;
-        this.displayName = displayName;
-        this.description = description;
-        this.toolNames = Collections.unmodifiableList(Arrays.asList(toolNames));
+        this.displayName = section.getTitle();
+        this.description = section.getDescription();
+        this.toolNames = Toolsets.toolNamesOf(id);
     }
 
     /**
@@ -179,7 +89,7 @@ public enum ToolGroup
      */
     public List<String> getToolNames()
     {
-        return this == WORKMATE ? Toolsets.toolNamesOf(id) : toolNames;
+        return toolNames;
     }
 
     /**
@@ -187,8 +97,7 @@ public enum ToolGroup
      */
     public static ToolGroup getGroupForTool(String toolName)
     {
-        return TOOL_TO_GROUP.getOrDefault(toolName,
-            WorkmateGateway.forwarded(toolName) ? WORKMATE : null);
+        return TOOL_TO_GROUP.get(toolName);
     }
 
     /**
@@ -196,6 +105,6 @@ public enum ToolGroup
      */
     public static int getTotalToolCount()
     {
-        return TOOL_TO_GROUP.size() + WORKMATE.getToolNames().size();
+        return TOOL_TO_GROUP.size();
     }
 }

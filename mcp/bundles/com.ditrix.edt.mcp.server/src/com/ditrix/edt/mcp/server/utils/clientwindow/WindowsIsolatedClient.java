@@ -228,6 +228,13 @@ public final class WindowsIsolatedClient implements IsolatedClientLauncher.Owned
         return onDesktop(Function.identity(), false);
     }
 
+    /** A window message reaches only windows of the sender's desktop, so the desktop worker posts it. */
+    synchronized boolean requestClose() throws Exception
+    {
+        return desktop != null && !closing && alive()
+            && onDesktop(windows -> Boolean.valueOf(WindowsNative.requestClose(windows)), false).booleanValue();
+    }
+
     synchronized Map<String, Object> diagnose(String windowId) throws Exception
     {
         if (desktop == null || closing || !alive()) { throw new IllegalStateException("Isolated client stopped."); }

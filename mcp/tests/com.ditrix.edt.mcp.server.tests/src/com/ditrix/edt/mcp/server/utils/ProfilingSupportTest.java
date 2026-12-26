@@ -20,7 +20,7 @@ import com._1c.g5.v8.dt.profiling.core.IProfilingResult;
 import com._1c.g5.v8.dt.profiling.core.IProfilingService;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.tools.impl.GetProfilingResultsToolTest;
-import com.ditrix.edt.mcp.server.tools.impl.StopProfilingTool;
+import com.ditrix.edt.mcp.server.tools.profiling.StopProfiling;
 
 public class ProfilingSupportTest
 {
@@ -29,7 +29,7 @@ public class ProfilingSupportTest
         IProfilingService service = mock(IProfilingService.class);
         IProfilingResult old = GetProfilingResultsToolTest.measurement("Old", 1, List.of());
         when(service.getResults()).thenReturn(List.of(old));
-        String output = StopProfilingTool.describeMeasurement(ToolResult.success(), service,
+        String output = StopProfiling.describeMeasurement(ToolResult.success(), service,
             Set.of(old.getUuid()), null, "New name", 0).toJson();
         assertTrue(output, output.contains("No measurement was named") && output.contains("mode=list"));
         verify(service, never()).setResultName(any(), anyString());
@@ -40,7 +40,7 @@ public class ProfilingSupportTest
         IProfilingResult result = GetProfilingResultsToolTest.measurement("Original", 2, List.of());
         when(service.getResults()).thenReturn(List.of(result));
         doAnswer(call -> { when(result.getName()).thenReturn("After"); return null; }).when(service).setResultName(result, "After");
-        String output = StopProfilingTool.describeMeasurement(ToolResult.success(), service, Set.of(), result.getUuid(), "After", 0).toJson();
+        String output = StopProfiling.describeMeasurement(ToolResult.success(), service, Set.of(), result.getUuid(), "After", 0).toJson();
         assertTrue(output, output.contains(result.getUuid().toString()) && output.contains("\"name\":\"After\""));
         verify(service).setResultName(result, "After");
     }
@@ -72,7 +72,7 @@ public class ProfilingSupportTest
         IProfilingService service = mock(IProfilingService.class);
         IProfilingResult foreign = GetProfilingResultsToolTest.measurement("Foreign", 1, List.of());
         when(service.getResults()).thenReturn(List.of(foreign));
-        String output = StopProfilingTool.describeMeasurement(ToolResult.success(), service, Set.of(), null, "Mine", 0).toJson();
+        String output = StopProfiling.describeMeasurement(ToolResult.success(), service, Set.of(), null, "Mine", 0).toJson();
         assertTrue(output, output.contains("\"success\":false") && output.contains("none was named"));
         verify(service, never()).setResultName(any(), anyString());
     }
@@ -97,7 +97,7 @@ public class ProfilingSupportTest
         IProfilingService service = mock(IProfilingService.class);
         IProfilingResult result = GetProfilingResultsToolTest.measurement("Arrival", 2, List.of());
         when(service.getResults()).thenReturn(List.of(result));
-        String output = StopProfilingTool.describeMeasurement(ToolResult.success(), service, Set.of(), null, null, 0).toJson();
+        String output = StopProfiling.describeMeasurement(ToolResult.success(), service, Set.of(), null, null, 0).toJson();
         assertTrue(output, output.contains(result.getUuid().toString()) && output.contains("Arrival"));
         verify(service, never()).setResultName(any(), anyString());
     }
@@ -106,7 +106,7 @@ public class ProfilingSupportTest
         IProfilingService service = mock(IProfilingService.class);
         IProfilingResult result = GetProfilingResultsToolTest.measurement("Original", 2, List.of());
         when(service.getResults()).thenReturn(List.of(result));
-        String output = StopProfilingTool.describeMeasurement(ToolResult.success(), service, Set.of(), result.getUuid(), "After", 0).toJson();
+        String output = StopProfiling.describeMeasurement(ToolResult.success(), service, Set.of(), result.getUuid(), "After", 0).toJson();
         assertTrue(output, output.contains("EDT did not apply") && output.contains("\"success\":false"));
     }
     @Test public void invalidStopNameRefusedBeforeInactiveShortcut()
@@ -119,7 +119,7 @@ public class ProfilingSupportTest
         org.eclipse.core.runtime.Platform.addLogListener(listener);
         try
         {
-            String output = new StopProfilingTool().execute(java.util.Map.of("applicationId", "inactive", "name", "../escape"));
+            String output = new StopProfiling().execute(java.util.Map.of("applicationId", "inactive", "name", "../escape"));
             assertTrue(output, output.contains("Invalid measurement name") && output.contains("\"success\":false"));
             assertTrue("Expected validation refusals must not log platform errors: " + errors, errors.isEmpty());
         }
@@ -144,7 +144,7 @@ public class ProfilingSupportTest
             when(service.getResults()).thenReturn(List.of(persisted));
             throw new NullPointerException("No active profiling window");
         }).when(service).setResultName(original, "After");
-        String output = StopProfilingTool.describeMeasurement(ToolResult.success(), service, Set.of(), uuid, "After", 0).toJson();
+        String output = StopProfiling.describeMeasurement(ToolResult.success(), service, Set.of(), uuid, "After", 0).toJson();
         assertTrue(output, output.contains("\"success\":true") && output.contains("\"name\":\"After\""));
         assertTrue(output, output.contains("profiling view may need a refresh"));
         assertEquals("The original object deliberately stays stale", "Original", original.getName());
@@ -156,7 +156,7 @@ public class ProfilingSupportTest
         IProfilingResult result = GetProfilingResultsToolTest.measurement("Original", 2, List.of());
         when(service.getResults()).thenReturn(List.of(result));
         doThrow(new IllegalStateException("Save refused")).when(service).setResultName(result, "After");
-        String output = StopProfilingTool.describeMeasurement(ToolResult.success(), service, Set.of(), result.getUuid(), "After", 0).toJson();
+        String output = StopProfiling.describeMeasurement(ToolResult.success(), service, Set.of(), result.getUuid(), "After", 0).toJson();
         assertTrue(output, output.contains("\"success\":false") && output.contains("Save refused"));
         assertFalse(output, output.contains("profiling view may need a refresh"));
     }

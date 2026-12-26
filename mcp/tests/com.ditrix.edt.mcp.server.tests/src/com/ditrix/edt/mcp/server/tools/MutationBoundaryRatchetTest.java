@@ -5,6 +5,7 @@
  */
 package com.ditrix.edt.mcp.server.tools;
 
+import com.ditrix.edt.mcp.server.tools.project.ExistingProjectImport;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -198,7 +199,7 @@ public class MutationBoundaryRatchetTest
             "Project deletion evidence; independent tool outside this cap model.")), //$NON-NLS-1$
         Map.entry("tools/exportxml/ExportState.java", new MarkerOwner(1, //$NON-NLS-1$
             "Export owner: native entry without observed publication/root refusal; entered/settled model.")), //$NON-NLS-1$
-        Map.entry("tools/impl/ImportExistingProjectTool.java", new MarkerOwner(1, //$NON-NLS-1$
+        Map.entry("tools/project/ExistingProjectImport.java", new MarkerOwner(1, //$NON-NLS-1$
             "Project import evidence; independent tool outside this cap model.")), //$NON-NLS-1$
         Map.entry("tools/impl/InfobaseExtensionsTool.java", new MarkerOwner(1, //$NON-NLS-1$
             "Output schema declaration only; no marker construction.")), //$NON-NLS-1$
@@ -228,16 +229,12 @@ public class MutationBoundaryRatchetTest
         Map.entry("tools/impl/WriteModuleSourceTool.java", new MarkerOwner(4, //$NON-NLS-1$
             "Module write evidence, plus its job (#1341): a lost job record, and a job failure after the write " //$NON-NLS-1$
             + "started and its marker; independent tool outside this cap model.")), //$NON-NLS-1$
-        Map.entry("tools/impl/AskWorkmateTool.java", new MarkerOwner(2, //$NON-NLS-1$
-            "Workmate job: a failure or an empty answer after the request was sent, when its tools may have written.")), //$NON-NLS-1$
         Map.entry("tools/move/MovePlan.java", new MarkerOwner(1,
             "The move writer could not verify the saved state of a module after recovery.")),
         Map.entry("utils/BackgroundJobPolling.java", new MarkerOwner(1, //$NON-NLS-1$
             "The answer of a FAILED job snapshot that carries the unknown-outcome marker.")), //$NON-NLS-1$
         Map.entry("utils/CleanProjectJobs.java", new MarkerOwner(6, //$NON-NLS-1$
             "clean_project job answers: the commit point of the owner decides which failure carries the unknown-outcome marker.")), //$NON-NLS-1$
-        Map.entry("utils/CliReflectionErrors.java", new MarkerOwner(1, //$NON-NLS-1$
-            "Translation API entry evidence for both LanguageTool tools; a LanguageTool pre-write refusal stays unmarked.")), //$NON-NLS-1$
         Map.entry("utils/CloneCallEvidence.java", new MarkerOwner(1, //$NON-NLS-1$
             "Removes uncertainty after observing clone commit evidence.")), //$NON-NLS-1$
         Map.entry("utils/CommittedCloneInventory.java", new MarkerOwner(1, //$NON-NLS-1$
@@ -252,8 +249,6 @@ public class MutationBoundaryRatchetTest
             "Launch job (#1080): a lost job record and a dispatch that threw after EDT may have the launch.")), //$NON-NLS-1$
         Map.entry("tools/launch/RestartTermination.java", new MarkerOwner(2, //$NON-NLS-1$
             "A launch failure after a restartIfRunning stop: an unconfirmed stop, or EDT may have the new launch.")), //$NON-NLS-1$
-        Map.entry("utils/LanguageToolJobs.java", new MarkerOwner(2, //$NON-NLS-1$
-            "LanguageTool job (#1080): a lost job record and the call that failed after entry.")), //$NON-NLS-1$
         Map.entry("utils/ImportJobAnswers.java", new MarkerOwner(3, //$NON-NLS-1$
             "Import jobs' answer renderer: import API entry evidence of both import tools, outside this cap model.")), //$NON-NLS-1$
         Map.entry("utils/HeadlessInfobaseUpdate.java", new MarkerOwner(2, //$NON-NLS-1$

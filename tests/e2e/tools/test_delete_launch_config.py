@@ -77,8 +77,8 @@ def test_preview_then_delete_roundtrip():
             "preview must echo the config name: %r" % sc.get("name")
 
         # Verify the config still exists after the preview.
-        lc = call("list_configurations", {"projectName": PROJECT})
-        assert_ok(lc, "list_configurations after preview")
+        lc = call("list_launch_configs", {"projectName": PROJECT})
+        assert_ok(lc, "list_launch_configs after preview")
         configs = lc.structured.get("configurations", []) if lc.structured else []
         names = [c.get("name") for c in configs]
         assert _CONFIG_NAME in names, \
@@ -94,8 +94,8 @@ def test_preview_then_delete_roundtrip():
             "confirm delete must return action='deleted', got: %r" % (del_sc,)
 
         # 3) Verify the config is gone.
-        lc2 = call("list_configurations", {"projectName": PROJECT})
-        assert_ok(lc2, "list_configurations after delete")
+        lc2 = call("list_launch_configs", {"projectName": PROJECT})
+        assert_ok(lc2, "list_launch_configs after delete")
         configs2 = lc2.structured.get("configurations", []) if lc2.structured else []
         names2 = [c.get("name") for c in configs2]
         assert _CONFIG_NAME not in names2, \
@@ -111,29 +111,29 @@ def test_preview_then_delete_roundtrip():
 # ──────────────────────────────────────────────────────────────────────────────
 @e2e_test(tool="delete_launch_config", kind="action")
 def test_missing_name_errors_with_hint():
-    """No name -> the shared required-arg guard fires and steers to list_configurations."""
+    """No name -> the shared required-arg guard fires and steers to list_launch_configs."""
     r = call("delete_launch_config", {})
     e = assert_error(r, "missing name")
     assert_error_quality(
         e,
         names=["name"],
-        suggests=["list_configurations"],
-        ctx="missing name names the param and steers to list_configurations",
+        suggests=["list_launch_configs"],
+        ctx="missing name names the param and steers to list_launch_configs",
     )
     assert_no_diff("a rejected call must not touch the fixture")
 
 
 @e2e_test(tool="delete_launch_config", kind="action")
 def test_nonexistent_config_errors_with_hint():
-    """A config name that does not exist -> actionable error with list_configurations hint."""
+    """A config name that does not exist -> actionable error with list_launch_configs hint."""
     bad = "NoSuchLaunchConfig_dlc_zzz"
     r = call("delete_launch_config", {"name": bad})
     e = assert_error(r, "nonexistent config")
     assert_error_quality(
         e,
         names=[bad],
-        suggests=["list_configurations"],
-        ctx="nonexistent config names the bad name and steers to list_configurations",
+        suggests=["list_launch_configs"],
+        ctx="nonexistent config names the bad name and steers to list_launch_configs",
     )
     assert_no_diff("a rejected call must not touch the fixture")
 

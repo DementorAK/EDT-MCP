@@ -66,7 +66,7 @@ import com.ditrix.edt.mcp.server.host.HostKind;
  *       opens directly and a pre-scheduled {@link Display#timerExec} closer fires
  *       inside {@code open()}'s nested event loop to auto-close it on timeout
  *       ({@link #promptOnUiThread}). Otherwise (an MCP worker thread —
- *       {@code delete_project} / {@code delete_infobase} / {@code ask_workmate} /
+ *       {@code delete_project} / {@code delete_infobase} /
  *       {@code infobase_sessions} / {@code merge_rules} call the gate straight from the worker)
  *       the dialog is opened via
  *       {@code display.asyncExec} (NOT {@code syncExec}, so the UI thread is never
@@ -140,8 +140,7 @@ public final class DestructiveConsentGate // NOSONAR intentional singleton (Ecli
     public static final Set<String> GATED_TOOLS = Set.of(
         // Profiling exchange has its own write permission; the read tool never asks.
         "manage_profiling_results",
-        "clone_metadata_object",
-        "clone_metadata_set",
+        "clone_metadata",
         "delete_metadata", //$NON-NLS-1$
         "apply_metadata_changes", //$NON-NLS-1$
         "move_methods", "rename_metadata_object", //$NON-NLS-1$
@@ -169,15 +168,13 @@ public final class DestructiveConsentGate // NOSONAR intentional singleton (Ecli
         // free path asks nothing — see MergeRulesTool#writeUnderMutex.
         "merge_rules", //$NON-NLS-1$
         // Every action: what a button of the running application does is not known in advance.
-        "client_ui_action", //$NON-NLS-1$
-        // Direct tool calls only. Workmate chat follows its own interaction model.
-        "ask_workmate" //$NON-NLS-1$
+        "client_ui_action" //$NON-NLS-1$
     );
 
-    /** Use the filtered Workmate catalogue visible in Preferences, including tools pending opt-in. */
-    public static boolean isGated(String toolName, Set<String> forwardedNames)
+    /** Whether the tool has an operation that asks for consent. */
+    public static boolean isGated(String toolName)
     {
-        return GATED_TOOLS.contains(toolName) || forwardedNames.contains(toolName);
+        return GATED_TOOLS.contains(toolName);
     }
 
     /**
@@ -538,7 +535,7 @@ public final class DestructiveConsentGate // NOSONAR intentional singleton (Ecli
      *       against, so {@link #promptOnUiThread} bounds it with a
      *       {@link Display#timerExec} closer instead;</li>
      *   <li><b>a worker thread</b> — {@code delete_project} / {@code delete_infobase}
-     *       / {@code ask_workmate} / {@code merge_rules} call the gate straight from the MCP
+     *       / {@code merge_rules} call the gate straight from the MCP
      *       worker — bounded by {@link #promptWithTimeout}'s latch await.</li>
      * </ul>
      */
@@ -944,7 +941,7 @@ public final class DestructiveConsentGate // NOSONAR intentional singleton (Ecli
      * </p>
      * <p>
      * Sanitising is not enough when the names are the caller's own TEXT rather than identifiers
-     * this server chose - {@code ask_workmate} sends caller text that may carry a password or a
+     * this server chose - {@code git} arguments are caller text that may carry a password or a
      * token, and a bounded, single-line secret is still a secret written to disk. Such a preview
      * says so ({@link ConsentPreview#areNamesLoggable()}), and then the line records how many
      * characters were allowed to run instead of any part of them.

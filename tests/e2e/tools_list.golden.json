@@ -893,7 +893,7 @@
       "openWorldHint": false,
       "readOnlyHint": false
     },
-    "description": "Clone one metadata object with EDT's native paste semantics. Call once without confirm to preview, then repeat the same newName and transfer selection with confirm=true and expectedHash. Code text stays unchanged; incoming relations transfer only when selected. Full parameters and examples: call get_tool_guide('clone_metadata_object').",
+    "description": "Clone metadata objects with EDT's native copy: one object inside its project or into another one, or a set into another project, optionally swapping a name prefix. Call without confirm to preview, then repeat the same arguments with confirm=true and expectedHash. For one object code text stays unchanged and incoming relations transfer only when selected; a prefix swap also rewrites every token starting with fromPrefix in module text and strings. Full parameters and examples: call get_tool_guide('clone_metadata').",
     "inputSchema": {
       "properties": {
         "confirm": {
@@ -902,7 +902,13 @@
         "expectedHash": {
           "type": "string"
         },
-        "fqn": {
+        "fqns": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "fromPrefix": {
           "type": "string"
         },
         "newName": {
@@ -912,6 +918,9 @@
           "type": "string"
         },
         "targetProjectName": {
+          "type": "string"
+        },
+        "toPrefix": {
           "type": "string"
         },
         "transfer": {
@@ -940,11 +949,11 @@
       },
       "required": [
         "projectName",
-        "fqn"
+        "fqns"
       ],
       "type": "object"
     },
-    "name": "clone_metadata_object",
+    "name": "clone_metadata",
     "outputSchema": {
       "properties": {
         "action": {
@@ -953,6 +962,12 @@
             "cloned"
           ],
           "type": "string"
+        },
+        "addToSet": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "codeReferencePolicy": {
           "type": "string"
@@ -967,6 +982,9 @@
           "type": "string"
         },
         "fqn": {
+          "type": "string"
+        },
+        "fromPrefix": {
           "type": "string"
         },
         "incomingReferencePolicy": {
@@ -987,6 +1005,12 @@
         "modelObjects": {
           "type": "integer"
         },
+        "moduleRewrites": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
         "namePolicy": {
           "type": "string"
         },
@@ -996,11 +1020,23 @@
           },
           "type": "array"
         },
+        "objects": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
         "persisted": {
           "type": "boolean"
         },
+        "projectName": {
+          "type": "string"
+        },
         "referenceScanComplete": {
           "type": "boolean"
+        },
+        "renames": {
+          "type": "object"
         },
         "resources": {
           "items": {
@@ -1032,132 +1068,14 @@
         "targetProjectName": {
           "type": "string"
         },
+        "toPrefix": {
+          "type": "string"
+        },
         "transferred": {
           "items": {
             "type": "object"
           },
           "type": "array"
-        },
-        "warning": {
-          "type": "string"
-        },
-        "writtenProjects": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "success"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "annotations": {
-      "destructiveHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": false
-    },
-    "description": "Clone a set of metadata objects into another project with EDT's native copy, optionally swapping a name prefix. Call without confirm to preview the plan, then repeat the same arguments with confirm=true and expectedHash. Every token starting with fromPrefix is rewritten in module text, strings and model strings; links between the objects follow. Full parameters and examples: call get_tool_guide('clone_metadata_set').",
-    "inputSchema": {
-      "properties": {
-        "confirm": {
-          "type": "boolean"
-        },
-        "expectedHash": {
-          "type": "string"
-        },
-        "fqns": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "fromPrefix": {
-          "type": "string"
-        },
-        "projectName": {
-          "type": "string"
-        },
-        "targetProjectName": {
-          "type": "string"
-        },
-        "toPrefix": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "projectName",
-        "targetProjectName",
-        "fqns"
-      ],
-      "type": "object"
-    },
-    "name": "clone_metadata_set",
-    "outputSchema": {
-      "properties": {
-        "action": {
-          "enum": [
-            "preview",
-            "cloned"
-          ],
-          "type": "string"
-        },
-        "addToSet": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "contentHash": {
-          "type": "string"
-        },
-        "fromPrefix": {
-          "type": "string"
-        },
-        "missingReferences": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "moduleRewrites": {
-          "items": {
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "objects": {
-          "items": {
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "persisted": {
-          "type": "boolean"
-        },
-        "projectName": {
-          "type": "string"
-        },
-        "renames": {
-          "type": "object"
-        },
-        "resources": {
-          "items": {
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "success": {
-          "type": "boolean"
-        },
-        "targetProjectName": {
-          "type": "string"
-        },
-        "toPrefix": {
-          "type": "string"
         },
         "unmatchedPrefixedNames": {
           "items": {
@@ -2737,79 +2655,6 @@
       "openWorldHint": false,
       "readOnlyHint": false
     },
-    "description": "Make additional MCP tool groups visible or hide them. Parameters and examples: get_tool_guide('enable_toolset').",
-    "inputSchema": {
-      "properties": {
-        "disable": {
-          "type": "boolean"
-        },
-        "toolsets": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "toolsets"
-      ],
-      "type": "object"
-    },
-    "name": "enable_toolset",
-    "outputSchema": {
-      "properties": {
-        "action": {
-          "type": "string"
-        },
-        "applied": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "ignored": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "invalid": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "note": {
-          "type": "string"
-        },
-        "progressiveDisclosure": {
-          "type": "boolean"
-        },
-        "success": {
-          "type": "boolean"
-        },
-        "visibleToolsets": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "workmateStatus": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "success"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "annotations": {
-      "destructiveHint": false,
-      "openWorldHint": false,
-      "readOnlyHint": false
-    },
     "description": "Evaluate a BSL expression in a paused debug frame and return the value. WARNING: this executes arbitrary code in the running application - it can change state, not just read it. Parameters and examples: get_tool_guide('evaluate_expression').",
     "inputSchema": {
       "properties": {
@@ -2843,57 +2688,6 @@
         },
         "value": {
           "type": "string"
-        }
-      },
-      "required": [
-        "success"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
-    "description": "Inspect or extract the image data of a 1C common picture. Parameters and examples: get_tool_guide('export_common_picture').",
-    "inputSchema": {
-      "properties": {
-        "fqn": {
-          "type": "string"
-        },
-        "projectName": {
-          "type": "string"
-        },
-        "variant": {
-          "description": "Optional. Which variant to decode to PNG: 'best' (the best raster variant), 'svg' (the vector variant, rasterized), or an exact variant/entry name from the 'variants' list. Omit it to return the inventory only (no image bytes).",
-          "type": "string"
-        }
-      },
-      "required": [
-        "projectName",
-        "fqn"
-      ],
-      "type": "object"
-    },
-    "name": "export_common_picture",
-    "outputSchema": {
-      "properties": {
-        "fqn": {
-          "type": "string"
-        },
-        "selected": {
-          "type": "object"
-        },
-        "success": {
-          "type": "boolean"
-        },
-        "variants": {
-          "items": {
-            "type": "object"
-          },
-          "type": "array"
         }
       },
       "required": [
@@ -3012,59 +2806,6 @@
       "type": "object"
     },
     "name": "find_references",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "destructiveHint": false,
-      "openWorldHint": false,
-      "readOnlyHint": false
-    },
-    "description": "Collect translatable strings of a configuration and WRITE the generated keys into the project's translation storage (.lstr/.trans/.dict; storageId, default 'edit:default'). This changes project files - it is not a read-only scan. Run it on the configuration project (V8ConfigurationNature), not a dictionary storage project; requires LanguageTool installed in EDT. Returns a jobId when not finished within waitSeconds; poll get_job_status, do not repeat the call. Parameters and examples: get_tool_guide('generate_translation_strings').",
-    "inputSchema": {
-      "properties": {
-        "collectInterface": {
-          "type": "boolean"
-        },
-        "collectModel": {
-          "type": "boolean"
-        },
-        "collectModelType": {
-          "type": "string"
-        },
-        "fillUpType": {
-          "description": "Pre-fill source: NOT_FILLUP | FROM_SOURCE_LANGUAGE | FROM_PROVIDER. Default: NOT_FILLUP.",
-          "type": "string"
-        },
-        "projectName": {
-          "type": "string"
-        },
-        "providerId": {
-          "description": "Translation provider ID; required only when fillUpType=FROM_PROVIDER (see get_translation_project_info).",
-          "type": "string"
-        },
-        "storageId": {
-          "type": "string"
-        },
-        "targetLanguages": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "waitSeconds": {
-          "maximum": 45,
-          "minimum": 0,
-          "type": "integer"
-        }
-      },
-      "required": [
-        "projectName",
-        "targetLanguages"
-      ],
-      "type": "object"
-    },
-    "name": "generate_translation_strings",
     "outputSchema": null
   },
   {
@@ -3359,6 +3100,41 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
+    "description": "Inventory the common pictures of a 1C configuration, or inspect one and extract its image. Parameters and examples: get_tool_guide('get_common_pictures').",
+    "inputSchema": {
+      "properties": {
+        "fqn": {
+          "description": "Inspect this picture, e.g. 'CommonPicture.МояКартинка' (Russian type token ОбщаяКартинка accepted); omit to list the pictures",
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "projectName": {
+          "type": "string"
+        },
+        "variant": {
+          "description": "With fqn: which variant to decode to PNG: 'best' (the best raster variant), 'svg' (the vector variant, rasterized), or an exact variant/entry name from the 'variants' list. Omit it to return the inventory only (no image bytes).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "projectName"
+      ],
+      "type": "object"
+    },
+    "name": "get_common_pictures",
+    "outputSchema": null
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
     "description": "Expand one node of a comparison started by compare_configurations: three-way property table, form structure, module sections, support state and potential problems. Address the node by objectFqn (Russian or English type tokens both work) or by the nodeId from the comparison report. The tree is built lazily, so an unfinished subtree is reported as unfinished, never as 'no differences'. Read-only: it never merges. Parameters and examples: get_tool_guide('get_comparison_node').",
     "inputSchema": {
       "properties": {
@@ -3533,21 +3309,6 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "Identify the installed 1C:EDT version. Parameters and examples: get_tool_guide('get_edt_version').",
-    "inputSchema": {
-      "properties": {},
-      "required": [],
-      "type": "object"
-    },
-    "name": "get_edt_version",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
     "description": "Investigate infobase activity and errors through its event log. Reads the LEGACY text format only (1Cv8.lgf + *.lgp); a SQLite .lgd log is refused. For a SERVER (cluster) infobase pass logDir: projectName/applicationId cannot resolve it. Returns PII and live infobase data. Parameters and examples: get_tool_guide('get_event_log').",
     "inputSchema": {
       "properties": {
@@ -3713,37 +3474,6 @@
       "type": "object"
     },
     "name": "get_form_layout_snapshot",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
-    "description": "Visually inspect an EDT form. ATTENTION: disabled by default. EDT 2027.1 needs no flag but works on Windows only. EDT 2026.2 on Windows needs EDT started with -DnativeFormBufferedLayoutRender=true in 1cedt.ini, which makes EDT's form designer show a grey rectangle instead of the form for the whole session (EDT behaviour); changing the flag needs an EDT restart. Parameters and examples: get_tool_guide('get_form_screenshot').",
-    "inputSchema": {
-      "properties": {
-        "fqn": {
-          "description": "Form FQN, e.g. 'Catalog.Products.Form.ItemForm' or 'CommonForm.MyForm'; if omitted, the active form editor is used.",
-          "type": "string"
-        },
-        "projectName": {
-          "description": "EDT project name. Required when fqn is specified.",
-          "type": "string"
-        },
-        "refresh": {
-          "description": "Force a real WYSIWYG re-render before capture; fails with an explicit error instead of returning a stale image when the re-render cannot be completed (default: false)",
-          "type": "boolean"
-        },
-        "showElement": {
-          "type": "string"
-        }
-      },
-      "required": [],
-      "type": "object"
-    },
-    "name": "get_form_screenshot",
     "outputSchema": null
   },
   {
@@ -4136,116 +3866,6 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "Find metadata objects organized under selected tags. Parameters and examples: get_tool_guide('get_objects_by_tags').",
-    "inputSchema": {
-      "properties": {
-        "limit": {
-          "type": "integer"
-        },
-        "projectName": {
-          "type": "string"
-        },
-        "tags": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "projectName",
-        "tags"
-      ],
-      "type": "object"
-    },
-    "name": "get_objects_by_tags",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
-    "description": "Discover the fields passed to outgoing or qualified BSL method calls. BEST-EFFORT and incomplete by design: only top-level LITERAL keys of the first argument, found by a flow-insensitive scan - computed keys, constructor-supplied keys and deeper helper chains are missed, so absence is not proof. Parameters and examples: get_tool_guide('get_outgoing_structures').",
-    "inputSchema": {
-      "properties": {
-        "fqn": {
-          "description": "Object that owns the module, e.g. 'CommonModule.Calc', 'Catalog.Goods', 'Catalog.Goods.Form.ItemForm', 'Configuration'.",
-          "type": "string"
-        },
-        "limit": {
-          "type": "integer"
-        },
-        "method": {
-          "type": "string"
-        },
-        "moduleType": {
-          "description": "One of Module, ObjectModule, ManagerModule, RecordSetModule, ValueManagerModule, CommandModule, ManagedApplicationModule, OrdinaryApplicationModule, SessionModule, ExternalConnectionModule; Russian names accepted. Omit when the object has only one module.",
-          "type": "string"
-        },
-        "offset": {
-          "type": "integer"
-        },
-        "projectName": {
-          "type": "string"
-        },
-        "qualifier": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "projectName",
-        "fqn"
-      ],
-      "type": "object"
-    },
-    "name": "get_outgoing_structures",
-    "outputSchema": {
-      "properties": {
-        "hint": {
-          "type": "string"
-        },
-        "nextOffset": {
-          "type": "integer"
-        },
-        "note": {
-          "type": "string"
-        },
-        "stoppedIn": {
-          "type": "string"
-        },
-        "structureCount": {
-          "type": "integer"
-        },
-        "structures": {
-          "items": {
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "success": {
-          "type": "boolean"
-        },
-        "truncated": {
-          "type": "boolean"
-        },
-        "unscannedMethods": {
-          "type": "integer"
-        }
-      },
-      "required": [
-        "success"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
     "description": "Look up a built-in 1C type or global function in the platform documentation. Returns headers and member names by default - pass responseFormat='detailed' for signatures, parameters and return types. Parameters and examples: get_tool_guide('get_platform_documentation').",
     "inputSchema": {
       "properties": {
@@ -4300,69 +3920,6 @@
       "type": "object"
     },
     "name": "get_platform_documentation",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
-    "description": "See validation problem counts grouped by project, severity, check, module or object. Parameters and examples: get_tool_guide('get_problem_summary').",
-    "inputSchema": {
-      "properties": {
-        "checkId": {
-          "type": "string"
-        },
-        "groupBy": {
-          "enum": [
-            "check",
-            "module",
-            "object"
-          ],
-          "type": "string"
-        },
-        "modules": {
-          "description": "Modules as {fqn, moduleType} items; omit moduleType when the object has only one module. moduleType: One of Module, ObjectModule, ManagerModule, RecordSetModule, ValueManagerModule, CommandModule, ManagedApplicationModule, OrdinaryApplicationModule, SessionModule, ExternalConnectionModule; Russian names accepted.",
-          "items": {
-            "properties": {
-              "fqn": {
-                "type": "string"
-              },
-              "moduleType": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "fqn"
-            ],
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "projectName": {
-          "type": "string"
-        },
-        "severity": {
-          "enum": [
-            "ERRORS",
-            "BLOCKER",
-            "CRITICAL",
-            "MAJOR",
-            "MINOR",
-            "TRIVIAL",
-            "NONE"
-          ],
-          "type": "string"
-        },
-        "top": {
-          "type": "integer"
-        }
-      },
-      "required": [],
-      "type": "object"
-    },
-    "name": "get_problem_summary",
     "outputSchema": null
   },
   {
@@ -4444,10 +4001,20 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "Find detailed validation errors and warnings in an EDT project. Parameters and examples: get_tool_guide('get_project_errors').",
+    "description": "Find validation errors and warnings in an EDT project, or count them with groupBy. Parameters and examples: get_tool_guide('get_project_errors').",
     "inputSchema": {
       "properties": {
         "checkId": {
+          "type": "string"
+        },
+        "groupBy": {
+          "description": "Count instead of listing (optional): 'project' = totals by project and severity; 'check', 'module' or 'object' = one table of groups. Not with objects, objectFqns, limit, offset or responseFormat",
+          "enum": [
+            "project",
+            "check",
+            "module",
+            "object"
+          ],
           "type": "string"
         },
         "limit": {
@@ -4509,6 +4076,10 @@
             "NONE"
           ],
           "type": "string"
+        },
+        "top": {
+          "description": "Groups shown with groupBy check, module or object; default 25, max 1000 (optional)",
+          "type": "integer"
         }
       },
       "required": [],
@@ -4763,9 +4334,6 @@
             "ipc"
           ],
           "type": "object"
-        },
-        "workmateStatus": {
-          "type": "string"
         }
       },
       "required": [
@@ -4780,29 +4348,39 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "Inspect which metadata objects and child subsystems belong to a 1C subsystem. Parameters and examples: get_tool_guide('get_subsystem_content').",
+    "description": "Discover the subsystem hierarchy of a 1C configuration, or the metadata objects of one subsystem. Parameters and examples: get_tool_guide('get_subsystems').",
     "inputSchema": {
       "properties": {
         "language": {
           "type": "string"
         },
+        "limit": {
+          "type": "integer"
+        },
+        "nameFilter": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer"
+        },
         "projectName": {
           "type": "string"
         },
         "recursive": {
+          "description": "Include nested subsystems (default: true for the list, false for subsystemFqn)",
           "type": "boolean"
         },
         "subsystemFqn": {
+          "description": "Return the content of this subsystem, e.g. 'Subsystem.Sales.Subsystem.Orders'; omit to list the subsystems",
           "type": "string"
         }
       },
       "required": [
-        "projectName",
-        "subsystemFqn"
+        "projectName"
       ],
       "type": "object"
     },
-    "name": "get_subsystem_content",
+    "name": "get_subsystems",
     "outputSchema": null
   },
   {
@@ -4841,27 +4419,6 @@
       "type": "object"
     },
     "name": "get_symbol_info",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
-    "description": "Discover user-defined tags used to organize project metadata. Parameters and examples: get_tool_guide('get_tags').",
-    "inputSchema": {
-      "properties": {
-        "projectName": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "projectName"
-      ],
-      "type": "object"
-    },
-    "name": "get_tags",
     "outputSchema": null
   },
   {
@@ -5005,27 +4562,6 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "Inspect the translation setup of an EDT project. Parameters and examples: get_tool_guide('get_translation_project_info').",
-    "inputSchema": {
-      "properties": {
-        "projectName": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "projectName"
-      ],
-      "type": "object"
-    },
-    "name": "get_translation_project_info",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
     "description": "Inspect runtime variables in a paused debug frame. Parameters and examples: get_tool_guide('get_variables').",
     "inputSchema": {
       "properties": {
@@ -5115,58 +4651,35 @@
       "openWorldHint": false,
       "readOnlyHint": false
     },
-    "description": "Create an EDT project from exported 1C configuration XML files. Use platformVersion for the new project's runtime, derived from the dump by default (xmlVersion is a deprecated alias; conflicting values are refused). projectNature checks the dump kind and refuses mismatches. For extensions, pass baseProjectName; omit it for main configurations; optional for external objects. With a base, omit platformVersion and xmlVersion: the runtime is inherited. Runs in background: an unfinished call returns a jobId - poll get_job_status, do not call again. Parameters and examples: get_tool_guide('import_configuration_from_xml').",
+    "description": "Bring a project into the workspace; path decides how. A .cf/.cfe/.epf/.erf file is converted by an installed 1C:Enterprise platform, a folder of exported configuration XML is imported: both create a NEW project. A folder with .project (for example in a git clone) is added in place, nothing is copied. Runs in background: an unfinished call returns a jobId - poll get_job_status, do not call again. Parameters and examples: get_tool_guide('import_project').",
     "inputSchema": {
       "properties": {
         "baseProjectName": {
+          "description": "Open configuration project the new one depends on: required for an extension, optional for external objects, refused for a configuration.",
           "type": "string"
         },
-        "importPath": {
-          "description": "Source directory of XML files. As '<root>/<path>' (headless EDT: any path); root names: get_server_status.",
+        "converterVersion": {
+          "description": "File: installed platform version or mask that converts the file, e.g. '8.3.24'; default: the best match.",
           "type": "string"
         },
         "location": {
           "description": "Project folder; its last folder is the project name. Default: <projectName> in the workspace folder. As '<root>/<path>' (headless EDT: any path); root names: get_server_status.",
           "type": "string"
         },
+        "path": {
+          "description": "The .cf, .cfe, .epf or .erf file, the folder of XML files, or the EDT project folder that directly contains .project. As '<root>/<path>' (headless EDT: any path); root names: get_server_status.",
+          "type": "string"
+        },
         "platformVersion": {
+          "description": "XML: runtime version of the NEW project, e.g. '8.3.24'; empty = derive from the XML dump; refused with baseProjectName, whose runtime is inherited.",
           "type": "string"
         },
         "projectName": {
+          "description": "Name of the NEW EDT project (must not already exist): required for a file or XML, refused for an EDT project folder.",
           "type": "string"
         },
         "projectNature": {
-          "type": "string"
-        },
-        "waitSeconds": {
-          "maximum": 45,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "xmlVersion": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "importPath",
-        "projectName"
-      ],
-      "type": "object"
-    },
-    "name": "import_configuration_from_xml",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "destructiveHint": false,
-      "openWorldHint": false,
-      "readOnlyHint": false
-    },
-    "description": "Add an EXISTING EDT project folder (.project, DT-INF/PROJECT.PMF, src) to the workspace in place, like Import > Existing Projects into Workspace; nothing is copied. For projects of a git clone. The name comes from .project; an extension needs its base project imported first. Runs in background: an unfinished call returns a jobId - poll get_job_status, do not import again. Parameters and examples: get_tool_guide('import_existing_project').",
-    "inputSchema": {
-      "properties": {
-        "path": {
-          "description": "Project folder that directly contains .project. As '<root>/<path>' (headless EDT: any path); root names: get_server_status.",
+          "description": "XML: check the dump's EDT nature ID, e.g. 'com._1c.g5.v8.dt.core.V8ConfigurationNature'; mismatch is refused; empty = auto-detect.",
           "type": "string"
         },
         "waitSeconds": {
@@ -5180,49 +4693,7 @@
       ],
       "type": "object"
     },
-    "name": "import_existing_project",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "destructiveHint": false,
-      "openWorldHint": false,
-      "readOnlyHint": false
-    },
-    "description": "Create a NEW EDT project from a 1C binary file: .cf (configuration), .cfe (extension; baseProjectName required) or .epf/.erf (external data processor/report). Needs an installed 1C:Enterprise platform. Runs in background: an unfinished call returns a jobId - poll get_job_status, do not call again. Parameters and examples: get_tool_guide('import_project_from_file').",
-    "inputSchema": {
-      "properties": {
-        "baseProjectName": {
-          "description": "Configuration project the result depends on: REQUIRED for .cfe, optional for .epf/.erf, refused for .cf.",
-          "type": "string"
-        },
-        "filePath": {
-          "description": "The .cf, .cfe, .epf or .erf file. As '<root>/<path>' (headless EDT: any path); root names: get_server_status.",
-          "type": "string"
-        },
-        "location": {
-          "description": "Project folder; its last folder is the project name. Default: <projectName> in the workspace folder. As '<root>/<path>' (headless EDT: any path); root names: get_server_status.",
-          "type": "string"
-        },
-        "platformVersion": {
-          "type": "string"
-        },
-        "projectName": {
-          "type": "string"
-        },
-        "waitSeconds": {
-          "maximum": 45,
-          "minimum": 0,
-          "type": "integer"
-        }
-      },
-      "required": [
-        "filePath",
-        "projectName"
-      ],
-      "type": "object"
-    },
-    "name": "import_project_from_file",
+    "name": "import_project",
     "outputSchema": null
   },
   {
@@ -5726,15 +5197,9 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "Inventory common pictures available in a 1C configuration. Parameters and examples: get_tool_guide('list_common_pictures').",
+    "description": "Inspect available Git branches and their EDT infobase bindings. Parameters and examples: get_tool_guide('list_git_branches').",
     "inputSchema": {
       "properties": {
-        "language": {
-          "type": "string"
-        },
-        "limit": {
-          "type": "integer"
-        },
         "projectName": {
           "type": "string"
         }
@@ -5744,7 +5209,7 @@
       ],
       "type": "object"
     },
-    "name": "list_common_pictures",
+    "name": "list_git_branches",
     "outputSchema": null
   },
   {
@@ -5753,7 +5218,7 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "Discover EDT runtime and server-side launch configurations. Parameters and examples: get_tool_guide('list_configurations').",
+    "description": "Discover EDT runtime and server-side launch configurations. Parameters and examples: get_tool_guide('list_launch_configs').",
     "inputSchema": {
       "properties": {
         "projectName": {
@@ -5771,7 +5236,7 @@
       "required": [],
       "type": "object"
     },
-    "name": "list_configurations",
+    "name": "list_launch_configs",
     "outputSchema": {
       "properties": {
         "configurations": {
@@ -5792,27 +5257,6 @@
       ],
       "type": "object"
     }
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
-    "description": "Inspect available Git branches and their EDT infobase bindings. Parameters and examples: get_tool_guide('list_git_branches').",
-    "inputSchema": {
-      "properties": {
-        "projectName": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "projectName"
-      ],
-      "type": "object"
-    },
-    "name": "list_git_branches",
-    "outputSchema": null
   },
   {
     "annotations": {
@@ -5904,85 +5348,6 @@
     },
     "name": "list_projects",
     "outputSchema": null
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
-    "description": "Discover the subsystem hierarchy of a 1C configuration. Parameters and examples: get_tool_guide('list_subsystems').",
-    "inputSchema": {
-      "properties": {
-        "language": {
-          "type": "string"
-        },
-        "limit": {
-          "type": "integer"
-        },
-        "nameFilter": {
-          "type": "string"
-        },
-        "offset": {
-          "type": "integer"
-        },
-        "projectName": {
-          "type": "string"
-        },
-        "recursive": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "projectName"
-      ],
-      "type": "object"
-    },
-    "name": "list_subsystems",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
-    "description": "Discover available groups of MCP tools and their visibility. Parameters and examples: get_tool_guide('list_toolsets').",
-    "inputSchema": {
-      "properties": {},
-      "required": [],
-      "type": "object"
-    },
-    "name": "list_toolsets",
-    "outputSchema": {
-      "properties": {
-        "count": {
-          "type": "integer"
-        },
-        "note": {
-          "type": "string"
-        },
-        "progressiveDisclosure": {
-          "type": "boolean"
-        },
-        "success": {
-          "type": "boolean"
-        },
-        "toolsets": {
-          "items": {
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "workmateStatus": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "success"
-      ],
-      "type": "object"
-    }
   },
   {
     "annotations": {
@@ -6583,6 +5948,70 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Measure execution time and coverage of BSL code in a debug session: start the measurement, run the code, then stop it. Parameters and examples: get_tool_guide('profiling').",
+    "inputSchema": {
+      "properties": {
+        "action": {
+          "enum": [
+            "start",
+            "stop"
+          ],
+          "type": "string"
+        },
+        "applicationId": {
+          "type": "string"
+        },
+        "name": {
+          "description": "action=stop: optional measurement name; a new UUID must arrive within 5 seconds.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "applicationId"
+      ],
+      "type": "object"
+    },
+    "name": "profiling",
+    "outputSchema": {
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "applicationId": {
+          "type": "string"
+        },
+        "measurementId": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "started": {
+          "type": "boolean"
+        },
+        "stopped": {
+          "type": "boolean"
+        },
+        "success": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
       "destructiveHint": true,
       "openWorldHint": false,
       "readOnlyHint": false
@@ -6691,47 +6120,7 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "Inspect the source of one or more BSL procedures or functions. Parameters and examples: get_tool_guide('read_method_source').",
-    "inputSchema": {
-      "properties": {
-        "fqn": {
-          "description": "Object that owns the module, e.g. 'CommonModule.Calc', 'Catalog.Goods', 'Catalog.Goods.Form.ItemForm', 'Configuration'.",
-          "type": "string"
-        },
-        "methodName": {
-          "type": "string"
-        },
-        "methodNames": {
-          "description": "Several procedure/function names read in one call (up to 50); use instead of methodName. One of the two is required.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "moduleType": {
-          "description": "One of Module, ObjectModule, ManagerModule, RecordSetModule, ValueManagerModule, CommandModule, ManagedApplicationModule, OrdinaryApplicationModule, SessionModule, ExternalConnectionModule; Russian names accepted. Omit when the object has only one module.",
-          "type": "string"
-        },
-        "projectName": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "projectName",
-        "fqn"
-      ],
-      "type": "object"
-    },
-    "name": "read_method_source",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
-    "description": "Inspect the source of a complete BSL module. Parameters and examples: get_tool_guide('read_module_source').",
+    "description": "Inspect the source of a BSL module: all of it, a range of lines or named procedures and functions. Parameters and examples: get_tool_guide('read_module_source').",
     "inputSchema": {
       "properties": {
         "endLine": {
@@ -6740,6 +6129,13 @@
         "fqn": {
           "description": "Object that owns the module, e.g. 'CommonModule.Calc', 'Catalog.Goods', 'Catalog.Goods.Form.ItemForm', 'Configuration'.",
           "type": "string"
+        },
+        "methodNames": {
+          "description": "Read only these procedures/functions (case-insensitive, up to 50); not together with startLine/endLine.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "moduleType": {
           "description": "One of Module, ObjectModule, ManagerModule, RecordSetModule, ValueManagerModule, CommandModule, ManagedApplicationModule, OrdinaryApplicationModule, SessionModule, ExternalConnectionModule; Russian names accepted. Omit when the object has only one module.",
@@ -7151,90 +6547,11 @@
   },
   {
     "annotations": {
-      "destructiveHint": false,
-      "openWorldHint": false,
-      "readOnlyHint": false
-    },
-    "description": "Run YAXUnit tests as a named background job and return a JUnit Markdown report. The start call waits up to `waitSeconds` (default and maximum 45s): a short run returns the report in that call, otherwise Pending returns a jobId to poll with get_job_status. Address a known run by jobId, NOT by repeating the arguments - a repeated start attaches only while that job is still running, and otherwise launches a second run. Parameters and examples: get_tool_guide('run_yaxunit_tests').",
-    "inputSchema": {
-      "properties": {
-        "applicationId": {
-          "description": "Application ID from get_applications (required if launchConfigurationName is omitted).",
-          "type": "string"
-        },
-        "debug": {
-          "description": "true launches in DEBUG mode so breakpoints fire: a short start returns the launch handle and you call wait_for_break next, while Pending returns a jobId for get_job_status. Default false polls and returns the report.",
-          "type": "boolean"
-        },
-        "extensions": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "externalInfobaseChanges": {
-          "description": "When the infobase was changed outside EDT: 'override' (default) overwrites it with the project and DISCARDS those changes; 'import' pulls them into the PROJECT sources; 'cancel' aborts with an error.",
-          "type": "string"
-        },
-        "launchConfigurationName": {
-          "description": "Exact runtime-client launch config name (preferred; from list_configurations).",
-          "type": "string"
-        },
-        "modules": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "projectName": {
-          "description": "EDT project name (required if launchConfigurationName is omitted).",
-          "type": "string"
-        },
-        "standaloneServerPortConflict": {
-          "description": "On a standalone-server port conflict: cancel (default) = fail and name the busy ports; reassign = move the server to free ports (rewrites its configuration).",
-          "type": "string"
-        },
-        "tags": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "tests": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "timeout": {
-          "type": "integer"
-        },
-        "updateBeforeLaunch": {
-          "description": "Default true: recompute only the projects whose sources changed (the configuration is not exempt), terminate a live client and update the database first, answering the platform's update dialogs, so a freshly edited extension runs fresh. A blocking dialog is unlikely, NOT impossible: the run then stays Pending with an unchanged phase. false: legacy delegate behaviour - no client sweep; platform dialogs may appear and block.",
-          "type": "boolean"
-        },
-        "updateScope": {
-          "type": "string"
-        },
-        "waitSeconds": {
-          "maximum": 45,
-          "minimum": 0,
-          "type": "integer"
-        }
-      },
-      "required": [],
-      "type": "object"
-    },
-    "name": "run_yaxunit_tests",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "Literal/regex full-text search across BSL modules. Matching is textual and NOT ru/en dialect-aware, so a query in one BSL language will not find the other spelling - for a symbol's usages use find_references, for where it is defined use go_to_definition. Parameters and examples: get_tool_guide('search_in_code').",
+    "description": "Literal/regex full-text search across BSL modules or data composition schemas. Matching is textual and NOT ru/en dialect-aware, so a query in one BSL language will not find the other spelling - for a symbol's usages use find_references, for where it is defined use go_to_definition. Parameters and examples: get_tool_guide('search_in_code').",
     "inputSchema": {
       "properties": {
         "allOf": {
@@ -7258,9 +6575,6 @@
           "type": "boolean"
         },
         "limit": {
-          "type": "integer"
-        },
-        "maxResults": {
           "type": "integer"
         },
         "metadataType": {
@@ -7310,6 +6624,14 @@
           "maximum": 25,
           "minimum": 0,
           "type": "integer"
+        },
+        "where": {
+          "description": "'modules' (default): BSL modules; 'dcs': data composition schemas, each hit names the template FQN to pass to dcs. allOf, includeTextTemplates, metadataType, moduleTypes and waitSeconds are for modules only",
+          "enum": [
+            "modules",
+            "dcs"
+          ],
+          "type": "string"
         }
       },
       "required": [
@@ -7319,180 +6641,6 @@
       "type": "object"
     },
     "name": "search_in_code",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
-    "description": "Literal/regex full-text search inside DCS schemas; each hit names the template FQN to pass to dcs. Parameters and examples: get_tool_guide('search_in_dcs').",
-    "inputSchema": {
-      "properties": {
-        "caseSensitive": {
-          "type": "boolean"
-        },
-        "contextLines": {
-          "type": "integer"
-        },
-        "isRegex": {
-          "type": "boolean"
-        },
-        "limit": {
-          "type": "integer"
-        },
-        "objectFqns": {
-          "description": "EXACT model addresses; a file matches when its object is the address or under it. Mutually exclusive with objects; unknown addresses are reported as objectsNotFound.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "objects": {
-          "description": "Loose case-insensitive SUBSTRING match against each hit's FQN ('Catalog.Goods', 'CommonModule.Calc'); mutually exclusive with objectFqns.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "offset": {
-          "type": "integer"
-        },
-        "outputMode": {
-          "enum": [
-            "full",
-            "lines",
-            "count",
-            "files"
-          ],
-          "type": "string"
-        },
-        "projectName": {
-          "type": "string"
-        },
-        "query": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "projectName",
-        "query"
-      ],
-      "type": "object"
-    },
-    "name": "search_in_dcs",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "destructiveHint": false,
-      "openWorldHint": false,
-      "readOnlyHint": false
-    },
-    "description": "Start, inspect, rebuild or clear the workspace semantic index; poll or cancel its job with get_job_status or cancel_job. See get_tool_guide('semantic_index').",
-    "inputSchema": {
-      "properties": {
-        "action": {
-          "description": "clearIndex removes the workspace index and manifest, not the shared cache.",
-          "enum": [
-            "start",
-            "status",
-            "reindex",
-            "clearIndex"
-          ],
-          "type": "string"
-        }
-      },
-      "required": [
-        "action"
-      ],
-      "type": "object"
-    },
-    "name": "semantic_index",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
-    "description": "Find existing BSL methods by meaning (also project documentation and Gherkin tests). Matches each method's name, signature and doc comment, not its body: use search_in_code for exact text in code. Write the query in an indexed project's code language (named in every result).",
-    "inputSchema": {
-      "properties": {
-        "hybrid": {
-          "description": "Also rank by the query's words when it is in the code language (default false: by meaning only).",
-          "type": "boolean"
-        },
-        "includeDeprecated": {
-          "description": "Include deprecated methods (default true).",
-          "type": "boolean"
-        },
-        "limit": {
-          "description": "Page size (default top, maximum 50).",
-          "type": "integer"
-        },
-        "moduleKinds": {
-          "description": "Methods only; defaults to indexed scope.",
-          "items": {
-            "enum": [
-              "common",
-              "manager",
-              "object",
-              "other",
-              "form"
-            ],
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "offset": {
-          "type": "integer"
-        },
-        "projects": {
-          "description": "Limit hits to these projects; omit to search the whole workspace.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "query": {
-          "type": "string"
-        },
-        "sources": {
-          "description": "Defaults to all three sources.",
-          "items": {
-            "enum": [
-              "methods",
-              "documentation",
-              "tests"
-            ],
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "top": {
-          "description": "How many best-ranked candidates to return besides exact-name matches (default 20, maximum 100).",
-          "type": "integer"
-        },
-        "visibility": {
-          "description": "Methods only; defaults to exported.",
-          "enum": [
-            "publicApi",
-            "internalApi",
-            "exported",
-            "all"
-          ],
-          "type": "string"
-        }
-      },
-      "required": [
-        "query"
-      ],
-      "type": "object"
-    },
-    "name": "semantic_search",
     "outputSchema": null
   },
   {
@@ -8078,6 +7226,101 @@
       "openWorldHint": false,
       "readOnlyHint": false
     },
+    "description": "Set or remove a bookmark with a text on a line of a BSL module; the module itself is not changed. Parameters and examples: get_tool_guide('set_markers').",
+    "inputSchema": {
+      "properties": {
+        "action": {
+          "description": "set (default) creates the bookmark or replaces its text; remove deletes the bookmarks of the line",
+          "enum": [
+            "set",
+            "remove"
+          ],
+          "type": "string"
+        },
+        "fqn": {
+          "description": "Object that owns the module, e.g. 'CommonModule.Calc', 'Catalog.Goods', 'Catalog.Goods.Form.ItemForm', 'Configuration'.",
+          "type": "string"
+        },
+        "lineNumber": {
+          "type": "integer"
+        },
+        "moduleType": {
+          "description": "One of Module, ObjectModule, ManagerModule, RecordSetModule, ValueManagerModule, CommandModule, ManagedApplicationModule, OrdinaryApplicationModule, SessionModule, ExternalConnectionModule; Russian names accepted. Omit when the object has only one module.",
+          "type": "string"
+        },
+        "projectName": {
+          "type": "string"
+        },
+        "text": {
+          "description": "Bookmark text; required for action=set",
+          "type": "string"
+        }
+      },
+      "required": [
+        "projectName",
+        "fqn",
+        "lineNumber"
+      ],
+      "type": "object"
+    },
+    "name": "set_markers",
+    "outputSchema": {
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "changed": {
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "fqn": {
+          "type": "string"
+        },
+        "lineNumber": {
+          "type": "integer"
+        },
+        "moduleType": {
+          "enum": [
+            "Module",
+            "ObjectModule",
+            "ManagerModule",
+            "RecordSetModule",
+            "ValueManagerModule",
+            "CommandModule",
+            "ManagedApplicationModule",
+            "OrdinaryApplicationModule",
+            "SessionModule",
+            "ExternalConnectionModule"
+          ],
+          "type": "string"
+        },
+        "outsideMetadata": {
+          "type": "boolean"
+        },
+        "projectName": {
+          "type": "string"
+        },
+        "success": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "success"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
     "description": "Change a variable while execution is paused in the debugger. WARNING: the value is EVALUATED as a BSL expression in the running application, so it can invoke code and change state beyond the named variable. Parameters and examples: get_tool_guide('set_variable').",
     "inputSchema": {
       "properties": {
@@ -8394,49 +7637,6 @@
       "openWorldHint": false,
       "readOnlyHint": false
     },
-    "description": "Measure execution time and coverage of BSL code in a debug session. Parameters and examples: get_tool_guide('start_profiling').",
-    "inputSchema": {
-      "properties": {
-        "applicationId": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "applicationId"
-      ],
-      "type": "object"
-    },
-    "name": "start_profiling",
-    "outputSchema": {
-      "properties": {
-        "active": {
-          "type": "boolean"
-        },
-        "applicationId": {
-          "type": "string"
-        },
-        "message": {
-          "type": "string"
-        },
-        "started": {
-          "type": "boolean"
-        },
-        "success": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "success"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "annotations": {
-      "destructiveHint": false,
-      "openWorldHint": false,
-      "readOnlyHint": false
-    },
     "description": "Advance paused debug execution one step. Parameters and examples: get_tool_guide('step').",
     "inputSchema": {
       "properties": {
@@ -8494,59 +7694,6 @@
         },
         "topFrameRef": {
           "type": "integer"
-        }
-      },
-      "required": [
-        "success"
-      ],
-      "type": "object"
-    }
-  },
-  {
-    "annotations": {
-      "destructiveHint": false,
-      "openWorldHint": false,
-      "readOnlyHint": false
-    },
-    "description": "Stop BSL performance measurement and optionally name the newly collected measurement.",
-    "inputSchema": {
-      "properties": {
-        "applicationId": {
-          "type": "string"
-        },
-        "name": {
-          "description": "Optional measurement name; a new UUID must arrive within 5 seconds.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "applicationId"
-      ],
-      "type": "object"
-    },
-    "name": "stop_profiling",
-    "outputSchema": {
-      "properties": {
-        "active": {
-          "type": "boolean"
-        },
-        "applicationId": {
-          "type": "string"
-        },
-        "measurementId": {
-          "type": "string"
-        },
-        "message": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "stopped": {
-          "type": "boolean"
-        },
-        "success": {
-          "type": "boolean"
         }
       },
       "required": [
@@ -8743,7 +7890,7 @@
       "openWorldHint": false,
       "readOnlyHint": false
     },
-    "description": "Stop 1C sessions started by EDT. NOT two-phase for a single launch: selecting one (launchConfigurationName, or projectName + applicationId) stops it IMMEDIATELY, with no preview call. Only mass termination is gated - all=true is rejected without confirm=true. Either way, list_configurations first to see what is running. Parameters and examples: get_tool_guide('terminate_launch').",
+    "description": "Stop 1C sessions started by EDT. NOT two-phase for a single launch: selecting one (launchConfigurationName, or projectName + applicationId) stops it IMMEDIATELY, with no preview call. Only mass termination is gated - all=true is rejected without confirm=true. Either way, list_launch_configs first to see what is running. Parameters and examples: get_tool_guide('terminate_launch').",
     "inputSchema": {
       "properties": {
         "all": {
@@ -8788,32 +7935,81 @@
       "openWorldHint": false,
       "readOnlyHint": false
     },
-    "description": "SYNCHRONIZE a 1C configuration's translated artifacts with the target languages. Does NOT translate anything itself: it regenerates the artifacts from translations ALREADY present in the bound dictionary storages, so text absent from the dictionaries stays untranslated - fill the dictionaries first (generate_translation_strings). Returns a jobId when not finished within waitSeconds; poll get_job_status, do not repeat the call. Parameters and examples: get_tool_guide('translate_configuration').",
+    "description": "Discover the groups of MCP tools and make them visible or hide them. Parameters and examples: get_tool_guide('toolsets').",
     "inputSchema": {
       "properties": {
-        "projectName": {
+        "action": {
+          "enum": [
+            "list",
+            "enable",
+            "disable"
+          ],
           "type": "string"
         },
-        "targetLanguages": {
+        "toolsets": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "toolsets",
+    "outputSchema": {
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "applied": {
           "items": {
             "type": "string"
           },
           "type": "array"
         },
-        "waitSeconds": {
-          "maximum": 45,
-          "minimum": 0,
+        "count": {
           "type": "integer"
+        },
+        "ignored": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "invalid": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "note": {
+          "type": "string"
+        },
+        "progressiveDisclosure": {
+          "type": "boolean"
+        },
+        "success": {
+          "type": "boolean"
+        },
+        "toolsets": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "visibleToolsets": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "required": [
-        "projectName",
-        "targetLanguages"
+        "success"
       ],
       "type": "object"
-    },
-    "name": "translate_configuration",
-    "outputSchema": null
+    }
   },
   {
     "annotations": {
@@ -9165,34 +8361,6 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "Check an XDTO package for configuration validation problems. Reads the markers EDT computed EARLIER - it does not validate on demand, so a verdict right after an edit can be stale; run revalidate_objects first when you need it current. Parameters and examples: get_tool_guide('validate_xdto_package').",
-    "inputSchema": {
-      "properties": {
-        "fqn": {
-          "type": "string"
-        },
-        "limit": {
-          "type": "integer"
-        },
-        "projectName": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "projectName",
-        "fqn"
-      ],
-      "type": "object"
-    },
-    "name": "validate_xdto_package",
-    "outputSchema": null
-  },
-  {
-    "annotations": {
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true
-    },
     "description": "Wait until a running 1C debug session reaches a breakpoint or other suspend event. Parameters and examples: get_tool_guide('wait_for_break').",
     "inputSchema": {
       "properties": {
@@ -9256,7 +8424,7 @@
       "openWorldHint": false,
       "readOnlyHint": false
     },
-    "description": "Create or edit BSL source, or remove a blank object/manager module. Edit in blocks, not the whole module: searchReplace, line or method modes, several in one call with edits; create writes only a missing or blank module. Returns the module's EDT markers and newMarkers. Look for an existing method first: semantic_search when its index is ready, else search_in_code. Returns a jobId when not finished within waitSeconds; poll get_job_status, do not repeat the call. Parameters and examples: get_tool_guide('write_module_source').",
+    "description": "Create or edit BSL source, or remove a blank object/manager module. Edit in blocks, not the whole module: searchReplace, line or method modes, several in one call with edits; create writes only a missing or blank module. Returns the module's EDT markers and newMarkers. Look for an existing method first with search_in_code. Returns a jobId when not finished within waitSeconds; poll get_job_status, do not repeat the call. Parameters and examples: get_tool_guide('write_module_source').",
     "inputSchema": {
       "properties": {
         "afterLine": {

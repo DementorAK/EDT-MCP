@@ -55,7 +55,7 @@ The last two arise only on a deletion; a preview can only report the first four.
 
 Unrelated project defaults and RuntimeClient selections are verified and restored if EDT cleared them. Differing non-null choices are kept; manual clears during the call are restored too. `preservedBindings` and `restoredBindings` report these outcomes. After confirmed deletion, stale defaults and launch bindings to the removed application are cleared through EDT and reported in `removedBindings` only after read-back verifies removal. Confirmed global removal returns `registrationId` even when selected by `applicationId` or `infobaseName`, and cleans matching bindings across projects. If deregistration fails, `deleteRegistration=false` limits cleanup to the target project's application.
 
-`unrestoredBindings` names incomplete recovery or cleanup and makes the response an error, even when `action='deleted'`. Inspect EDT's Applications/Run Configurations, `get_applications`, and `list_configurations` before retrying. A pending native write leaves recovery unverified until it finishes.
+`unrestoredBindings` names incomplete recovery or cleanup and makes the response an error, even when `action='deleted'`. Inspect EDT's Applications/Run Configurations, `get_applications`, and `list_launch_configs` before retrying. A pending native write leaves recovery unverified until it finishes.
 
 ## Typical usage (round-trip cleanup)
 

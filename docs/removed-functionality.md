@@ -5,8 +5,7 @@ This page has two uses:
 1. It says what the fork removes from the original project, and why.
 2. It is the checklist for every merge from the original: which of its changes to take and which to leave out.
 
-Status: **planned for 1.2.0**. The code listed here is still in the sources until that work is merged. When an item is
-removed, set its status in the table. When the fork decides to remove something else, add it here in the same pull request.
+Everything listed here was **removed in 1.2.0**. When the fork decides to remove something else, add it here in the same pull request.
 
 Tools that are merged or renamed, not removed, are listed in [Merged and renamed tools](#merged-and-renamed-tools). The full set
 of tools after the change is in the [plan of 1.2.0](plan-1.2.md).
@@ -25,17 +24,17 @@ the 1C:Enterprise platform and 1C:EDT installed ([why](fork.md#why-it-exists)). 
 
 | # | Functionality | MCP tools | Status |
 |---|---|---|---|
-| 1 | 1C:Workmate connector | `ask_workmate`, the forwarded Workmate tools | planned |
-| 2 | YAXUnit connector | `run_yaxunit_tests` | planned |
-| 3 | Semantic search | `semantic_search`, `semantic_index` | planned |
-| 4 | Metadata tags | `get_tags`, `get_objects_by_tags` | planned |
-| 5 | Metadata groups in the Navigator | none | planned |
-| 6 | Other Navigator additions | none | planned |
-| 7 | Privacy (PII redaction) | none; it changes the answers of other tools | planned |
-| 8 | Translation (LanguageTool) | `generate_translation_strings`, `translate_configuration`, `get_translation_project_info` | planned |
-| 9 | Duplicating tools | `get_edt_version`, `validate_xdto_package`, `get_outgoing_structures` | planned |
-| 10 | Guided workflows | none; one prompt and two resource templates, off by default | planned |
-| 11 | Agent packs and development aids | none | planned |
+| 1 | 1C:Workmate connector | `ask_workmate`, the forwarded Workmate tools | removed |
+| 2 | YAXUnit connector | `run_yaxunit_tests` | removed |
+| 3 | Semantic search | `semantic_search`, `semantic_index` | removed |
+| 4 | Metadata tags | `get_tags`, `get_objects_by_tags` | removed |
+| 5 | Metadata groups in the Navigator | none | removed |
+| 6 | Other Navigator additions | none | removed |
+| 7 | Privacy (PII redaction) | none; it changes the answers of other tools | removed |
+| 8 | Translation (LanguageTool) | `generate_translation_strings`, `translate_configuration`, `get_translation_project_info` | removed |
+| 9 | Duplicating tools | `get_edt_version`, `validate_xdto_package`, `get_outgoing_structures` | removed |
+| 10 | Guided workflows | none; one prompt and two resource templates, off by default | removed |
+| 11 | Agent packs and development aids | none | removed |
 
 In the paths below, `SRC` is `mcp/bundles/com.ditrix.edt.mcp.server/src/com/ditrix/edt/mcp/server`. "Shared code" names the
 files that stay and lose only the part that belongs to the removed item.
@@ -116,7 +115,7 @@ pictures gallery opened from the Navigator menu. After the removal the Navigator
 **Why it goes.** It serves only a person in the Navigator.
 
 - **Own code:** `SRC/handlers/`, `SRC/pictures/`, `SRC/ui/NavigatorToolbarCustomizer.java`. After items 4 and 5 nothing uses
-  `SRC/navigator/` and `SRC/refactoring/` either.
+  `SRC/navigator/`, `SRC/refactoring/`, `SRC/utils/EObjectFqnNavigator.java` and `SRC/utils/yaml/AbstractProjectYamlStore.java` either.
 - **Own documents:** `img/navigator-toolbar-buttons.png`.
 - **Stays:** the tool `get_common_pictures` (see [Merged and renamed tools](#merged-and-renamed-tools)), the status bar control, the call history view, and
   `SpreadsheetRenameRepair`, which is registered next to the tag and group contributors in `plugin.xml`.
@@ -227,8 +226,7 @@ After 1.2.0 the merge itself helps only in part:
 - **A new file in a removed area** arrives **without any conflict**. Only the check below finds it.
 - **A new call into removed code** from a shared file also merges silently and shows up as a compile error.
 
-Run the check after resolving conflicts and before committing the merge. Once an item is removed, its lines must print
-nothing:
+Run the check after resolving conflicts and before committing the merge. It must print only the headings:
 
 ```bash
 SRC=mcp/bundles/com.ditrix.edt.mcp.server/src/com/ditrix/edt/mcp/server

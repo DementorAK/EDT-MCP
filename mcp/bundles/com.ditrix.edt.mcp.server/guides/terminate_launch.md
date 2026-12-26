@@ -2,11 +2,11 @@ Terminates 1C launches started from THIS EDT instance. The affectable set is exa
 
 ## When to use
 
-Run `list_configurations` first to see what is currently running (look for entries with `running: true`), then pick a selection mode below. Use this to stop a runtime-client launch, or to disconnect an Attach session.
+Run `list_launch_configs` first to see what is currently running (look for entries with `running: true`), then pick a selection mode below. Use this to stop a runtime-client launch, or to disconnect an Attach session.
 
 ## Selection modes (mutually exclusive — choose exactly ONE)
 
-1. **`launchConfigurationName`** — one live launch by exact config name (from `list_configurations`).
+1. **`launchConfigurationName`** — one live launch by exact config name (from `list_launch_configs`).
 2. **`projectName` + `applicationId`** — one live launch by project + appId (appId from `get_applications`). The search is scoped to the project first, then matches the applicationId, so a same-named appId in another project won't cause a false not_found.
 3. **`all=true`** (requires **`confirm=true`**) — every live EDT launch, optionally narrowed by `projectName`.
 
@@ -29,9 +29,18 @@ Every mode additionally matches **already-terminated launches that still linger 
 
 Attach launches (RemoteRuntime / LocalRuntime) are **disconnected**, not killed: the 1C server (ragent/rphost) keeps running, only the debugger detaches. Per the Eclipse Debug Platform contract, disconnect does not flip `ILaunch.isTerminated()`. A detach is reported as `detached`. Set `includeAttach=false` to skip Attach launches entirely.
 
+## How a client is stopped
+
+The tool first closes the client's main window, as a user would, and gives the client up to 5 seconds (half of `timeout` when that is shorter) to exit. A client that is still running then is killed. `launch` with `restartIfRunning=true` stops the old client the same way. Closing a window works on Windows only; elsewhere the client is killed at once.
+
+A killed client can leave its session in a file infobase for as long as EDT keeps that infobase open. Under a developer licence two such sessions make 1C refuse the next login; restarting EDT clears them. The result carries a note when a client had to be killed. To avoid it:
+
+- `resume` a session paused at a breakpoint before terminating it: a paused client cannot close.
+- Answer an open dialog in the client first (`get_client_ui`, `client_ui_action`), for example a question about unsaved data.
+
 ## Force escalation
 
-By default the tool waits up to `timeout` for a polite `ILaunch.terminate()`. With `force=true`, an unfinished termination escalates to an OS-level `IProcess.terminate()` on the launch's processes (plus a short grace window). This can lose unsaved 1C state. `force` is ignored for Attach launches.
+By default the tool waits up to `timeout` for the client to end. With `force=true`, an unfinished termination escalates to an OS-level `IProcess.terminate()` on the launch's processes (plus a short grace window). This can lose unsaved 1C state. `force` is ignored for Attach launches.
 
 ## A launch that is still starting
 
@@ -39,7 +48,7 @@ A launch started by `launch` has no 1C client while EDT prepares it — often lo
 
 ## Registry cleanup
 
-Once a launch has actually ended (`terminated`, `force_terminated`, or an Attach `detached`), this tool also removes it from EDT's launch registry (`ILaunchManager.removeLaunch`) and clears any cached debug-session state for its applicationId. This prevents a terminated-but-not-removed launch from lingering and blocking a later run (e.g. `run_yaxunit_tests` seeing it as a stale session).
+Once a launch has actually ended (`terminated`, `force_terminated`, or an Attach `detached`), this tool also removes it from EDT's launch registry (`ILaunchManager.removeLaunch`) and clears any cached debug-session state for its applicationId. This prevents a terminated-but-not-removed launch from lingering and blocking a later run.
 
 Selection deliberately includes launches that are **already terminated** but still present in the registry — the "stuck" entry that previously needed an EDT restart to clear. They are matched by the same criteria (name / project+applicationId / all, restricted to EDT/1C configs), reported as `already_terminated`, and evicted without restarting EDT. So calling this tool on a stale entry is the supported way to clean it up; it is never answered with `not_found` just because the process already exited.
 
@@ -58,7 +67,7 @@ The response reports `Removed from registry: Yes/No` (single) or a `Removed from
 
 ## Gotchas
 
-- Nothing matched returns a `not_found` result, not an error — verify the name/appId against `list_configurations`/`get_applications`.
+- Nothing matched returns a `not_found` result, not an error — verify the name/appId against `list_launch_configs`/`get_applications`.
 - `force` only affects runtime launches; it never kills the 1C server behind an Attach session.
 - `includeAttach=false` skips Attach launches in every respect — including stale already-terminated Attach entries, which then stay in the registry.
 - This tool can only ever affect launches owned by this EDT instance.

@@ -40,19 +40,19 @@ class UnknownProjectRefusalTest(unittest.TestCase):
         call.assert_called_once()
 
     def test_guide_pointer_can_name_the_refused_tool(self):
-        for tool in ("list_configurations", "list_breakpoints", "get_platform_documentation"):
+        for tool in ("list_launch_configs", "list_breakpoints", "get_platform_documentation"):
             with self.subTest(tool=tool):
                 self.run_probe(tool)
 
     def test_an_empty_result_array_is_still_a_result(self):
-        for key in ("configurations", "breakpoints"):
+        for tool, key in (("list_launch_configs", "configurations"), ("list_breakpoints", "breakpoints")):
             with self.subTest(key=key):
                 with self.assertRaises(H.E2EAssertion) as caught:
-                    self.run_probe("list_" + key, **{key: []})
+                    self.run_probe(tool, **{key: []})
                 self.assertIn(key, str(caught.exception))
 
     def test_a_result_in_the_text_channel_also_fails(self):
-        for tool, output in (("list_configurations", "| Name | Type |"), ("list_breakpoints", "## Breakpoints"),
+        for tool, output in (("list_launch_configs", "| Name | Type |"), ("list_breakpoints", "## Breakpoints"),
                              ("list_breakpoints", "OK - breakpoints: 0 - keys: success, breakpoints, count"),
                              ("get_platform_documentation", "# Array / Массив")):
             with self.subTest(tool=tool, output=output):

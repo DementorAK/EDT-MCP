@@ -9,6 +9,7 @@ package com.ditrix.edt.mcp.server.tools.registry;
 import java.util.List;
 
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
+import com.ditrix.edt.mcp.server.tools.impl.ProfilingTool;
 import com.ditrix.edt.mcp.server.tools.impl.ClientUiActionTool;
 import com.ditrix.edt.mcp.server.tools.impl.DebugPauseTool;
 import com.ditrix.edt.mcp.server.tools.impl.DebugStatusTool;
@@ -24,9 +25,7 @@ import com.ditrix.edt.mcp.server.tools.impl.ResumeTool;
 import com.ditrix.edt.mcp.server.tools.impl.SetBreakpointTool;
 import com.ditrix.edt.mcp.server.tools.impl.SetErrorBreakpointTool;
 import com.ditrix.edt.mcp.server.tools.impl.SetVariableTool;
-import com.ditrix.edt.mcp.server.tools.impl.StartProfilingTool;
 import com.ditrix.edt.mcp.server.tools.impl.StepTool;
-import com.ditrix.edt.mcp.server.tools.impl.StopProfilingTool;
 import com.ditrix.edt.mcp.server.tools.impl.WaitForBreakTool;
 
 /** Debug tools in their public listing order. */
@@ -52,8 +51,7 @@ final class DebugToolCatalogue
         catalogue.add(new GetClientScreenshotTool());
         catalogue.add(new GetClientUiTool());
         catalogue.add(new ClientUiActionTool());
-        catalogue.add(new StartProfilingTool());
-        catalogue.add(new StopProfilingTool());
+        catalogue.add(new ProfilingTool());
         catalogue.add(new GetProfilingResultsTool());
         catalogue.add(new ManageProfilingResultsTool());
     }

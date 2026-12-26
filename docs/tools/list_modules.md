@@ -15,7 +15,7 @@ Skill: `edt-module-address`: load it by name, or resources/read `skill://edt-mod
 | limit | — | integer | Max rows, default 200 (clamped to 1000) |
 
 ## Guide
-List the BSL modules of an EDT project as a Markdown table. Each row is a module address: `fqn` (the object that owns the module) and `moduleType` (`Module`, `ObjectModule`, `ManagerModule`, `RecordSetModule`, `CommandModule`, ...). Feed a row straight into `read_module_source`, `read_method_source`, `write_module_source` or `get_module_structure`.
+List the BSL modules of an EDT project as a Markdown table. Each row is a module address: `fqn` (the object that owns the module) and `moduleType` (`Module`, `ObjectModule`, `ManagerModule`, `RecordSetModule`, `CommandModule`, ...). Feed a row straight into `read_module_source`, `write_module_source` or `get_module_structure`.
 
 ## When to use
 - Enumerate every module in a project (default `metadataType: all`).

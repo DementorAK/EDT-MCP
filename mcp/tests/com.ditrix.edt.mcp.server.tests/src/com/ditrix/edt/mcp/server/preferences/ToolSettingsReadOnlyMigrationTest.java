@@ -28,19 +28,19 @@ public class ToolSettingsReadOnlyMigrationTest
     @Test
     public void testVersion14AddsTheWorkspaceAndGitWritersToAStoredAnalysisOnlyPreset()
     {
-        assertVersion14RestoresCurrentPreset(ToolPreset.ANALYSIS_ONLY);
+        assertVersion14RestoresCurrentPreset(LegacyPreset.ANALYSIS_ONLY);
     }
 
     @Test
     public void testVersion14AddsTheWorkspaceAndGitWritersToAStoredCodeReviewPreset()
     {
-        assertVersion14RestoresCurrentPreset(ToolPreset.CODE_REVIEW);
+        assertVersion14RestoresCurrentPreset(LegacyPreset.CODE_REVIEW);
     }
 
     @Test
     public void testVersion14HonoursProvenanceDespiteOwnerEdits()
     {
-        Set<String> before = previousPreset(ToolPreset.CODE_REVIEW);
+        Set<String> before = previousPreset(LegacyPreset.CODE_REVIEW);
         before.remove("apply_quick_fix");
         before.remove("wait_for_break"); // Break the legacy shape: provenance must suffice.
         before.add("get_edt_version");
@@ -50,7 +50,7 @@ public class ToolSettingsReadOnlyMigrationTest
         Set<String> expected = new HashSet<>(before);
         expected.addAll(WRITERS);
         expected.add("get_form_screenshot"); // The universal v15 addition follows v14.
-        ToolMigrationTestSupport.addReadOnlyAdditionsAfter(14, ToolPreset.CODE_REVIEW, expected);
+        ToolMigrationTestSupport.addReadOnlyAdditionsAfter(14, LegacyPreset.CODE_REVIEW, expected);
         assertEquals(expected, disabled(store));
         assertEquals("code-review", store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
     }
@@ -66,7 +66,7 @@ public class ToolSettingsReadOnlyMigrationTest
             Set<String> expected = new HashSet<>(before);
             expected.addAll(WRITERS);
             expected.add("get_form_screenshot"); // The universal v15 addition follows v14.
-            ToolMigrationTestSupport.addReadOnlyAdditionsAfter(14, ToolPreset.fromId(id), expected);
+            ToolMigrationTestSupport.addReadOnlyAdditionsAfter(14, LegacyPreset.fromId(id), expected);
             assertEquals(id, expected, disabled(store));
         }
     }
@@ -74,13 +74,13 @@ public class ToolSettingsReadOnlyMigrationTest
     @Test
     public void testVersion14LeavesAStoredDevelopmentProfileAlone()
     {
-        assertUnchanged(ToolPreset.DEVELOPMENT.getDisabledTools(), "development");
+        assertUnchanged(LegacyPreset.DEVELOPMENT.getDisabledTools(), "development");
     }
 
     @Test
     public void testVersion14LeavesACustomProfileAloneEvenWhenItLooksReadOnly()
     {
-        assertUnchanged(previousPreset(ToolPreset.CODE_REVIEW), "custom");
+        assertUnchanged(previousPreset(LegacyPreset.CODE_REVIEW), "custom");
     }
 
     @Test
@@ -92,21 +92,21 @@ public class ToolSettingsReadOnlyMigrationTest
     @Test
     public void testVersion14LeavesAnUnknownProfileAlone()
     {
-        assertUnchanged(previousPreset(ToolPreset.ANALYSIS_ONLY), "future-preset");
+        assertUnchanged(previousPreset(LegacyPreset.ANALYSIS_ONLY), "future-preset");
     }
 
     @Test
     public void testVersion14LeavesAVersion13StoreWithoutProvenanceAlone()
     {
-        assertUnchanged(previousPreset(ToolPreset.ANALYSIS_ONLY), null);
+        assertUnchanged(previousPreset(LegacyPreset.ANALYSIS_ONLY), null);
     }
 
     @Test
     public void testVersion14RunsAfterTheVersion13StampInOnePass()
     {
-        for (ToolPreset preset : List.of(ToolPreset.ANALYSIS_ONLY, ToolPreset.CODE_REVIEW))
+        for (LegacyPreset preset : List.of(LegacyPreset.ANALYSIS_ONLY, LegacyPreset.CODE_REVIEW))
         {
-            Set<String> before = preset == ToolPreset.ANALYSIS_ONLY
+            Set<String> before = preset == LegacyPreset.ANALYSIS_ONLY
                 ? ToolSettingsService.ANALYSIS_ONLY_RECOGNITION_SHAPE
                 : ToolSettingsService.CODE_REVIEW_RECOGNITION_SHAPE;
             PreferenceStore store = stored(before, 12, null);
@@ -153,7 +153,7 @@ public class ToolSettingsReadOnlyMigrationTest
     @Test
     public void testVersion14DoesNotRunTwice()
     {
-        Set<String> edited = new HashSet<>(ToolPreset.ANALYSIS_ONLY.getDisabledTools());
+        Set<String> edited = new HashSet<>(LegacyPreset.ANALYSIS_ONLY.getDisabledTools());
         edited.remove("switch_git_branch");
         PreferenceStore store = stored(edited, 14, "analysis-only");
         int[] disabledWrites = {0};
@@ -170,7 +170,7 @@ public class ToolSettingsReadOnlyMigrationTest
         assertEquals(0, disabledWrites[0]);
     }
 
-    private static void assertVersion14RestoresCurrentPreset(ToolPreset preset)
+    private static void assertVersion14RestoresCurrentPreset(LegacyPreset preset)
     {
         Set<String> before = previousPreset(preset);
         PreferenceStore store = stored(before, 13, preset.getId());
@@ -204,7 +204,7 @@ public class ToolSettingsReadOnlyMigrationTest
             store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
     }
 
-    private static Set<String> previousPreset(ToolPreset preset)
+    private static Set<String> previousPreset(LegacyPreset preset)
     {
         Set<String> result = new HashSet<>(preset.getDisabledTools());
         result.removeAll(WRITERS);

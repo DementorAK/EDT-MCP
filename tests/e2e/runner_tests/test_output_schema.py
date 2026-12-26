@@ -159,30 +159,30 @@ class OutputSchemaCallContractTest(unittest.TestCase):
 
 
     def test_toolset_enable_refreshes_newly_revealed_schema(self):
-        self.h._OUTPUT_SCHEMAS = {"enable_toolset": self.schema}
+        self.h._OUTPUT_SCHEMAS = {"toolsets": self.schema}
         toggle = {"result": {"structuredContent": {"applied": ["metadata"]}}}
         invalid = {"result": {"structuredContent": {"applied": 42}}}
         catalogue = {"result": {"tools": [
-            {"name": "enable_toolset", "outputSchema": self.schema},
+            {"name": "toolsets", "outputSchema": self.schema},
             {"name": "modify_metadata", "outputSchema": self.schema}]}}
 
         def post(method, params):
             if method == "tools/list":
                 return catalogue
-            return toggle if params["name"] == "enable_toolset" else invalid
+            return toggle if params["name"] == "toolsets" else invalid
 
         with mock.patch.object(self.h, "_post", side_effect=post) as wire:
-            self.h.call("enable_toolset", {"toolsets": ["metadata"]})
+            self.h.call("toolsets", {"action": "enable", "toolsets": ["metadata"]})
             self.assertIn(mock.call("tools/list", {}), wire.call_args_list)
             with self.assertRaisesRegex(AssertionError, "modify_metadata.*applied.*type"):
                 self.h.call("modify_metadata", {})
         self.assertEqual(1, sum(c.args[0] == "tools/list" for c in wire.call_args_list))
 
     def test_toolset_disable_removes_hidden_tool_from_cached_catalogue(self):
-        self.h._OUTPUT_SCHEMAS = {"enable_toolset": self.schema, "modify_metadata": self.schema}
+        self.h._OUTPUT_SCHEMAS = {"toolsets": self.schema, "modify_metadata": self.schema}
         toggle = {"result": {"structuredContent": {"applied": ["metadata"]}}}
-        with mock.patch.object(self.h, "_post", side_effect=[toggle, self.catalogue("enable_toolset")]):
-            self.h.call("enable_toolset", {"toolsets": ["metadata"], "disable": True})
+        with mock.patch.object(self.h, "_post", side_effect=[toggle, self.catalogue("toolsets")]):
+            self.h.call("toolsets", {"action": "disable", "toolsets": ["metadata"]})
         self.assertNotIn("modify_metadata", self.h._OUTPUT_SCHEMAS)
 
     def test_initialize_discards_prior_session_schemas(self):

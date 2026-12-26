@@ -23,7 +23,7 @@ import org.eclipse.emf.common.util.URI;
 
 /**
  * Scans BSL method spans and detects declarations that cannot be safely edited by line.
- * Shared between get_module_structure, read_method_source, and get_method_call_hierarchy tools.
+ * Shared between get_module_structure, read_module_source, and get_method_call_hierarchy tools.
  */
 public final class BslModuleUtils
 {
@@ -469,7 +469,7 @@ public final class BslModuleUtils
 
     /**
      * Locates a method by name via a text/regex scan (case-insensitive), the
-     * shared fallback for read_method_source and go_to_definition when the EMF
+     * shared fallback for read_module_source and go_to_definition when the EMF
      * model is unavailable. The returned {@code startLine} includes any adjacent
      * doc-comment block (via {@link BslPreamble#findDocCommentStartLine}); {@code endLine} is
      * the EndProcedure/EndFunction line (or the last line if unterminated).

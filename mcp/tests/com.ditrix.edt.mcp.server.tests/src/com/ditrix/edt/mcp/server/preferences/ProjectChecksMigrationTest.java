@@ -40,9 +40,9 @@ public class ProjectChecksMigrationTest
     public void testBothCurrentReadOnlyPresetsExcludeProjectChecksByName()
     {
         assertTrue(ToolPreset.ReadOnlyPolicy.READ_ONLY_EXCLUDED_BY_NAME.contains("project_checks"));
-        assertTrue(ToolPreset.ANALYSIS_ONLY.getDisabledTools().contains("project_checks"));
-        assertTrue(ToolPreset.CODE_REVIEW.getDisabledTools().contains("project_checks"));
-        assertFalse(ToolPreset.DEVELOPMENT.getDisabledTools().contains("project_checks"));
+        assertTrue(LegacyPreset.ANALYSIS_ONLY.getDisabledTools().contains("project_checks"));
+        assertTrue(LegacyPreset.CODE_REVIEW.getDisabledTools().contains("project_checks"));
+        assertFalse(LegacyPreset.DEVELOPMENT.getDisabledTools().contains("project_checks"));
     }
 
     @Test

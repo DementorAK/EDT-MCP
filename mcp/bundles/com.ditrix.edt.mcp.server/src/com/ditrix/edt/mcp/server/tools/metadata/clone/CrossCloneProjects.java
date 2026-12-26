@@ -5,7 +5,7 @@
  */
 package com.ditrix.edt.mcp.server.tools.metadata.clone;
 
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool.NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.NAME;
 import static com.ditrix.edt.mcp.server.tools.metadata.clone.CloneProjects.sourceBaseNamespace;
 
 import com._1c.g5.v8.bm.integration.IBmModel;

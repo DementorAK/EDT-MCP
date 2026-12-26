@@ -68,25 +68,7 @@ public class GetJobStatusToolTest
             JsonParser.parseString("\"waitSeconds\""))); //$NON-NLS-1$
         String waitDescription = properties.getAsJsonObject("waitSeconds") //$NON-NLS-1$
             .get("description").getAsString(); //$NON-NLS-1$
-        assertTrue(waitDescription.contains("0 to " + AskWorkmateTool.MAX_WAIT_SECONDS)); //$NON-NLS-1$
-    }
-
-    @Test
-    public void semanticJobSourceIsPolledWithProjectRoutingParameter()
-    {
-        var source = org.mockito.Mockito.mock(com.ditrix.edt.mcp.server.semantic.api.SemanticJobSource.class);
-        var snapshot = new com.ditrix.edt.mcp.server.semantic.api.SemanticJobSource.Snapshot(
-            "semantic-1", "semantic_index",
-            com.ditrix.edt.mcp.server.semantic.api.SemanticJobSource.State.RUNNING,
-            1, 0, 3, java.util.List.of(new com.ditrix.edt.mcp.server.semantic.api.SemanticJobSource.Progress(
-                2, "Keyword: Indexing; 12.5 documents/s; estimated remaining documents: 250; ETA: 20 s")),
-            null, null, null);
-        org.mockito.Mockito.when(source.await("semantic-1", 0)).thenReturn(snapshot);
-        try (var registration = com.ditrix.edt.mcp.server.utils.SemanticJobs.register(source)) {
-            assertContains(tool.execute(Map.of("jobId", "semantic-1", "projectName", "P", "waitSeconds", "0")),
-                "semantic-1", "semantic_index", "running", "12.5 documents/s", "ETA: 20 s");
-        }
-        assertContains(tool.execute(Map.of("jobId", "semantic-1", "waitSeconds", "0")), "Unknown or expired");
+        assertTrue(waitDescription.contains("0 to " + BackgroundJobPolling.MAX_WAIT_SECONDS)); //$NON-NLS-1$
     }
 
     @Test
@@ -106,14 +88,14 @@ public class GetJobStatusToolTest
     }
 
     @Test
-    public void testWaitUsesAskWorkmateTransportBound()
+    public void testWaitUsesTheSharedTransportBound()
     {
         Map<String, String> params = new HashMap<>();
         params.put("jobId", "any"); //$NON-NLS-1$ //$NON-NLS-2$
         params.put("waitSeconds", //$NON-NLS-1$
-            Integer.toString(AskWorkmateTool.MAX_WAIT_SECONDS + 1));
+            Integer.toString(BackgroundJobPolling.MAX_WAIT_SECONDS + 1));
         assertContains(tool.execute(params), "waitSeconds", //$NON-NLS-1$
-            "0 to " + AskWorkmateTool.MAX_WAIT_SECONDS, "return immediately"); //$NON-NLS-1$ //$NON-NLS-2$
+            "0 to " + BackgroundJobPolling.MAX_WAIT_SECONDS, "return immediately"); //$NON-NLS-1$ //$NON-NLS-2$
 
         params.put("waitSeconds", "-1"); //$NON-NLS-1$ //$NON-NLS-2$
         assertContains(tool.execute(params), "waitSeconds", "return immediately"); //$NON-NLS-1$ //$NON-NLS-2$
@@ -220,9 +202,7 @@ public class GetJobStatusToolTest
     public void aCallerOnTheUiThreadGetsTheRunningJobWithoutWaiting()
     {
         java.util.concurrent.CountDownLatch finish = new java.util.concurrent.CountDownLatch(1);
-        var source = org.mockito.Mockito.mock(com.ditrix.edt.mcp.server.semantic.api.SemanticJobSource.class);
-        try (BackgroundJobs search = new BackgroundJobs(20, 2);
-            var registration = com.ditrix.edt.mcp.server.utils.SemanticJobs.register(source))
+        try (BackgroundJobs search = new BackgroundJobs(20, 2))
         {
             GetJobStatusTool withSearch = new GetJobStatusTool(jobs, null, search);
             for (BackgroundJobs registry : java.util.List.of(jobs, search))
@@ -233,10 +213,6 @@ public class GetJobStatusToolTest
                 }).getId();
                 assertContains(withSearch.execute(Map.of("jobId", id, "waitSeconds", "45"), true), id, "running"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             }
-            withSearch.execute(Map.of("jobId", "semantic-ui", "waitSeconds", "45"), true); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-            org.mockito.Mockito.verify(source).await("semantic-ui", 0); //$NON-NLS-1$
-            withSearch.execute(Map.of("jobId", "semantic-other", "waitSeconds", "45"), false); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-            org.mockito.Mockito.verify(source).await("semantic-other", 45_000L); //$NON-NLS-1$
         }
         finally
         {
@@ -278,29 +254,6 @@ public class GetJobStatusToolTest
         for (String part : expected)
         {
             assertTrue("Expected '" + part + "' in: " + value, value.contains(part)); //$NON-NLS-1$ //$NON-NLS-2$
-        }
-    }
-    @Test public void stoppedSemanticJobReportsCheckpoint()
-    {
-        var source = org.mockito.Mockito.mock(com.ditrix.edt.mcp.server.semantic.api.SemanticJobSource.class);
-        var snapshot = new com.ditrix.edt.mcp.server.semantic.api.SemanticJobSource.Snapshot(
-            "semantic-stopped", "semantic_index", com.ditrix.edt.mcp.server.semantic.api.SemanticJobSource.State.CANCELLED,
-            1, 4, 3, java.util.List.of(), null, null, null);
-        org.mockito.Mockito.when(source.await("semantic-stopped", 0)).thenReturn(snapshot);
-        try (var registration = com.ditrix.edt.mcp.server.utils.SemanticJobs.register(source)) {
-            String result = tool.execute(Map.of("jobId", "semantic-stopped", "waitSeconds", "0"));
-            assertContains(result, "stopped after cancellation was requested", "last checkpoint");
-            org.junit.Assert.assertFalse(result, result.contains("before its owning tool"));
-        }
-    }
-    @Test public void semanticPollingDescribesTextlessProviderFailure()
-    {
-        var source = org.mockito.Mockito.mock(com.ditrix.edt.mcp.server.semantic.api.SemanticJobSource.class);
-        org.mockito.Mockito.when(source.await("semantic-error", 0)).thenThrow(new IllegalStateException());
-        try (var registration = com.ditrix.edt.mcp.server.utils.SemanticJobs.register(source)) {
-            String result = tool.execute(Map.of("jobId", "semantic-error", "waitSeconds", "0"));
-            assertTrue(com.ditrix.edt.mcp.server.protocol.ServerResponses.isErrorResponse(result));
-            assertContains(result, "IllegalStateException");
         }
     }
 }

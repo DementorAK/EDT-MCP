@@ -75,7 +75,7 @@ public class ToolPresetLegacyRecognitionTest
             "import_project_from_file", "export_configuration_to_file"));
         expected.addAll(Set.of("switch_git_branch", "create_git_branch", "set_branch_infobase",
             "create_project", "resync_to_disk", "clean_project", "get_form_screenshot"));
-        ToolMigrationTestSupport.addReadOnlyAdditionsAfter(14, ToolPreset.CODE_REVIEW, expected);
+        ToolMigrationTestSupport.addReadOnlyAdditionsAfter(14, LegacyPreset.CODE_REVIEW, expected);
         assertEquals(expected, disabled(store));
         assertEquals("code-review", store.getString(PRESET_ID));
         assertFalse(disabled(store).contains("dcs"));
@@ -99,7 +99,7 @@ public class ToolPresetLegacyRecognitionTest
     @Test
     public void testIssueExampleWithoutCancelJobRecordsCodeReviewAndChangesNoTools()
     {
-        Set<String> before = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> before = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         before.remove("cancel_job");
         assertStampWithOnlyDefaultOffAddition(before, "code-review");
     }
@@ -154,7 +154,7 @@ public class ToolPresetLegacyRecognitionTest
     @Test
     public void testExistingIdentityIsNeverOverwrittenByTheStamp()
     {
-        PreferenceStore store = stored(ToolPreset.ANALYSIS_ONLY.getDisabledTools(), 12);
+        PreferenceStore store = stored(LegacyPreset.ANALYSIS_ONLY.getDisabledTools(), 12);
         store.setValue(PRESET_ID, "custom");
         ToolSettingsService.ensureMigratedForTest(store);
         assertEquals("custom", store.getString(PRESET_ID));
@@ -166,7 +166,7 @@ public class ToolPresetLegacyRecognitionTest
         Set<String> expected = new HashSet<>(before);
         expected.addAll(Set.of("switch_git_branch", "create_git_branch", "set_branch_infobase",
             "create_project", "resync_to_disk", "clean_project", "get_form_screenshot"));
-        ToolMigrationTestSupport.addReadOnlyAdditionsAfter(14, ToolPreset.fromId(id), expected);
+        ToolMigrationTestSupport.addReadOnlyAdditionsAfter(14, LegacyPreset.fromId(id), expected);
         int[] disabledWrites = {0};
         store.addPropertyChangeListener(event -> {
             if (PreferenceConstants.PREF_DISABLED_TOOLS.equals(event.getProperty()))
@@ -193,7 +193,7 @@ public class ToolPresetLegacyRecognitionTest
         PreferenceStore store = stored(before, 12);
         Set<String> expected = new HashSet<>(before);
         expected.add("get_form_screenshot");
-        if (ToolPreset.fromId(id).isReadOnly())
+        if (LegacyPreset.fromId(id).isReadOnly())
         {
             expected.addAll(Set.of("get_client_screenshot", "get_client_ui", "client_ui_action"));
         }

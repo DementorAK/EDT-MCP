@@ -788,4 +788,23 @@ public class ReadModuleSourceToolTest
             assertTrue(result, result.endsWith(ReadModuleSourceTool.FOOTER_NOT_READ));
         }
     }
+
+    @Test
+    public void testMethodNamesExcludeALineRange()
+    {
+        for (String line : new String[] { "startLine", "endLine" })
+        {
+            String refused = new ReadModuleSourceTool().execute(java.util.Map.of("projectName", "P",
+                "fqn", "CommonModule.Common", "methodNames", "[\"Run\"]", line, "1"));
+            assertTrue(refused, refused.contains("either methodNames or startLine/endLine"));
+        }
+    }
+
+    @Test
+    public void testMethodNamesWithoutANameAreRefused()
+    {
+        String refused = new ReadModuleSourceTool().execute(java.util.Map.of("projectName", "P",
+            "fqn", "CommonModule.Common", "methodNames", "[]"));
+        assertTrue(refused, refused.contains("methodNames holds no name"));
+    }
 }

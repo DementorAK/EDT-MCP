@@ -120,8 +120,8 @@ public class DeleteLaunchConfigToolTest
         Map<String, String> params = new HashMap<>();
         String result = new DeleteLaunchConfigTool().execute(params);
         assertTrue("missing name must error", result.contains("name is required")); //$NON-NLS-1$ //$NON-NLS-2$
-        // The required-arg guard must steer to list_configurations.
-        assertTrue("error must suggest list_configurations", result.contains("list_configurations")); //$NON-NLS-1$ //$NON-NLS-2$
+        // The required-arg guard must steer to list_launch_configs.
+        assertTrue("error must suggest list_launch_configs", result.contains("list_launch_configs")); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     @Test

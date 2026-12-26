@@ -17,7 +17,7 @@ import com._1c.g5.v8.dt.metadata.mdclass.Configuration;
 import com._1c.g5.v8.dt.metadata.mdclass.Subsystem;
 
 /**
- * Helpers shared between subsystem tools (list_subsystems, get_subsystem_content).
+ * Helpers shared between subsystem tools (get_subsystems, get_subsystems).
  */
 public final class SubsystemUtils
 {
@@ -36,7 +36,7 @@ public final class SubsystemUtils
     private static final String ADDRESSING_HINT = "A top-level subsystem is addressed as 'Subsystem.<Name>' and " //$NON-NLS-1$
         + "a nested one by its whole chain from a top-level subsystem, with a type token before every name " //$NON-NLS-1$
         + "('Subsystem.<Parent>.Subsystem.<Child>', any depth; the tokens may be English or Russian) - " //$NON-NLS-1$
-        + "list_subsystems lists the existing ones in exactly that form"; //$NON-NLS-1$
+        + "get_subsystems lists the existing ones in exactly that form"; //$NON-NLS-1$
 
     private SubsystemUtils()
     {
@@ -49,12 +49,12 @@ public final class SubsystemUtils
      * {@code adopt_metadata_object}'s "not found", by {@code get_metadata_details}' rows for a missing
      * and for a malformed chain, by {@code delete_metadata}'s nested-chain miss and its subsystem
      * node-not-found, and by {@link #notFoundMessage} - the "subsystem not found" of
-     * {@code modify_metadata} and {@code get_subsystem_content}. It has no final period: each refusal
+     * {@code modify_metadata} and {@code get_subsystems}. It has no final period: each refusal
      * ends it the way the rest of its own text ends.
      *
      * <p>Every clause holds wherever it is appended: each of those tools resolves a chain through
      * {@link #parseSubsystemPath}, which takes a type token before every name in either language,
-     * and {@code list_subsystems} prints every chain in the canonical English form. It does NOT
+     * and {@code get_subsystems} prints every chain in the canonical English form. It does NOT
      * point at {@code get_metadata_objects}: that tool lists top-level subsystems only.</p>
      *
      * <p>A method, not a public constant, on purpose: a String constant is compiled INTO every class
@@ -71,7 +71,7 @@ public final class SubsystemUtils
     /**
      * The refusal of a subsystem address that resolves to no subsystem: the address as the caller
      * wrote it, then how subsystems are addressed ({@link #addressingHint()}). The one text of
-     * {@code modify_metadata}'s and {@code get_subsystem_content}'s "subsystem not found".
+     * {@code modify_metadata}'s and {@code get_subsystems}'s "subsystem not found".
      *
      * @param fqn the requested address, as written
      * @return the refusal message
@@ -533,7 +533,7 @@ public final class SubsystemUtils
 
         /**
          * The leaf's canonical address - {@code Subsystem.<Top>...Subsystem.<Leaf>}, every level by
-         * its STORED name and the English token, exactly what {@code list_subsystems} prints - or
+         * its STORED name and the English token, exactly what {@code get_subsystems} prints - or
          * {@code null} when the walk did not reach a top-level subsystem. It is the leaf's address
          * only as far as the back-references are right: a caller that resolved the leaf by an
          * address asks {@link #spells} before it names the leaf by this chain.

@@ -133,7 +133,7 @@ final class FormAdoption
         {
             result = ToolResult.error("Adoption incomplete for '" + plan.source.fqn //$NON-NLS-1$
                 + "'. Inspect the extension with get_metadata_details and fix unresolved references " //$NON-NLS-1$
-                + "using list_common_pictures before retrying adopt_metadata_object."); //$NON-NLS-1$
+                + "using get_common_pictures before retrying adopt_metadata_object."); //$NON-NLS-1$
             result.put("fqn", plan.source.fqn).put(KEY_EXTENSION_PROJECT, plan.extName).put(KEY_PERSISTED, persisted); //$NON-NLS-1$
         }
         else

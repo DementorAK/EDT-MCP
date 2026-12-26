@@ -12,9 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEFAULT_PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 DEFAULT_OUTPUT_DIR="$SCRIPT_DIR/dist"
 DEFAULT_REPO_SUBPATH="mcp/repositories/com.ditrix.edt.mcp.server.repository/target/repository"
-CORE_REPO_SUBPATH="mcp/repositories/com.ditrix.edt.mcp.server.core.repository/target/repository"
 DEFAULT_ARCHIVE_PREFIX="MCP-EDT.v"
-CORE_ARCHIVE_PREFIX="MCP-EDT-core-only.v"
 
 usage() {
     cat <<EOF
@@ -24,7 +22,6 @@ Build the EDT MCP plugin and produce a versioned p2 update-site zip.
 
 Build options:
   --skip-tests                Skip running Maven Surefire tests
-  --core-only                 Build core + semantic API without the optional search feature
   --version X.Y.Z             Version label for the output archive
                               (default: parsed from README.md, falls back to 'dev')
   --archive-prefix PREFIX     Archive name prefix
@@ -116,12 +113,8 @@ run_maven() {
     local mvn="$1"; shift
     local mcp_dir="$1"; shift
     local skip_tests="$1"; shift
-    local core_only="$1"; shift
 
     local -a cmd=("$mvn" clean verify --batch-mode -T 1C)
-    if [[ "$core_only" == "true" ]]; then
-        cmd+=(-Dsemantic.coreOnly)
-    fi
     if [[ "$skip_tests" == "true" ]]; then
         cmd+=(-DskipTests)
     fi
@@ -157,7 +150,6 @@ package_zip() {
 
 main() {
     local skip_tests="false"
-    local core_only="false"
     local version=""
     local archive_prefix=""
     local project_root="${EDT_MCP_PROJECT_ROOT:-}"
@@ -170,7 +162,6 @@ main() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --skip-tests) skip_tests="true"; shift ;;
-            --core-only) core_only="true"; shift ;;
             --version)         [[ $# -ge 2 ]] || die "--version needs a value"; version="$2"; shift 2 ;;
             --version=*)       version="${1#*=}"; shift ;;
             --archive-prefix)  [[ $# -ge 2 ]] || die "--archive-prefix needs a value"; archive_prefix="$2"; shift 2 ;;
@@ -198,14 +189,8 @@ main() {
     mcp_dir="$(normalize_path "${mcp_dir:-$project_root/mcp}")"
     [[ -f "$mcp_dir/pom.xml" ]] || die "no pom.xml in --mcp-dir: $mcp_dir"
 
-    local repository_subpath="$DEFAULT_REPO_SUBPATH"
-    local default_archive_prefix="$DEFAULT_ARCHIVE_PREFIX"
-    if [[ "$core_only" == "true" ]]; then
-        repository_subpath="$CORE_REPO_SUBPATH"
-        default_archive_prefix="$CORE_ARCHIVE_PREFIX"
-    fi
-    archive_prefix="${archive_prefix:-$default_archive_prefix}"
-    repo_dir="$(normalize_path "${repo_dir:-$project_root/$repository_subpath}")"
+    archive_prefix="${archive_prefix:-$DEFAULT_ARCHIVE_PREFIX}"
+    repo_dir="$(normalize_path "${repo_dir:-$project_root/$DEFAULT_REPO_SUBPATH}")"
     output_dir="$(normalize_path "${output_dir:-$DEFAULT_OUTPUT_DIR}")"
 
     local java_home
@@ -239,16 +224,9 @@ main() {
     log "Output dir     : $output_dir"
     log "Version        : $version"
     log "Skip tests     : $skip_tests"
-    log "Core only      : $core_only"
     echo
 
-    run_maven "$mvn" "$mcp_dir" "$skip_tests" "$core_only"
-
-    local repository_mode=full
-    if [[ "$core_only" == "true" ]]; then
-        repository_mode=core
-    fi
-    java "$(to_windows_path "$SCRIPT_DIR/VerifySemanticRepository.java")" "$(to_windows_path "$repo_dir")" "$repository_mode"
+    run_maven "$mvn" "$mcp_dir" "$skip_tests"
 
     local archive_name="${archive_prefix}${version}.zip"
     local zip_path

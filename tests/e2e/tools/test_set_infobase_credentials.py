@@ -23,7 +23,7 @@ call), and the launched 1C CLIENT from the launch configuration's own attributes
 (written ONLY when the target was given as launchConfigurationName). A projectName +
 applicationId call therefore returns success:true with clientConfigured:false, and the
 launched client keeps popping the platform's login dialog — which is exactly how #359
-was reported: the call said success, run_yaxunit_tests then blocked on a password.
+was reported: the call said success, launch then blocked on a password.
 
 The client half is written into the launch configuration's own file, so it is refused
 for a SHARED configuration when a non-empty password is involved: a shared .launch file
@@ -113,7 +113,7 @@ def test_missing_target_errors_with_hint():
 @e2e_test(tool="set_infobase_credentials", kind="action")
 def test_missing_application_id_errors_with_hint():
     """projectName given but no applicationId and no launchConfigurationName -> names
-    applicationId and steers to get_applications / list_configurations."""
+    applicationId and steers to get_applications / list_launch_configs."""
     r = call("set_infobase_credentials", {"projectName": PROJECT, "user": "Admin"})
     err = assert_error(r, "missing applicationId")
     assert_error_quality(err, names=["applicationId"], suggests=["get_applications"],

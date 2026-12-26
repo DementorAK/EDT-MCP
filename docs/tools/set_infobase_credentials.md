@@ -5,7 +5,7 @@ STORE infobase credentials (user/password) in EDT settings so update_database an
 ## Parameters
 | Parameter | Required | Type | Description |
 | --- | --- | --- | --- |
-| launchConfigurationName | — | string | Exact runtime-client config name from list_configurations (preferred target: the only shape that also configures the launched 1C client). |
+| launchConfigurationName | — | string | Exact runtime-client config name from list_launch_configs (preferred target: the only shape that also configures the launched 1C client). |
 | projectName | — | string | EDT project name; required if launchConfigurationName is omitted. Configures the designer agent only - this call does not touch any launch configuration's own client-user settings. |
 | applicationId | — | string | Application ID from get_applications; required if launchConfigurationName is omitted. |
 | user | — | string | Infobase user name to authenticate as (an EXISTING user). Optional: empty stores no-user credentials (OS-authenticated or userless base / reset). |
@@ -22,7 +22,7 @@ A launch has **two** processes that authenticate, and they read the user from **
 | Process | Reads its user from | Configured by |
 |---|---|---|
 | the designer **agent** (pre-launch DB update, `update_database`, `launch`) | EDT's per-infobase **access settings** | every call of this tool |
-| the launched 1C **client** (`run_yaxunit_tests`, `launch`, any launch) | the **launch configuration's own attributes** ("Client application user" section of the launch dialog) | **only** a call that targets by `launchConfigurationName` |
+| the launched 1C **client** (`launch`, `launch`, any launch) | the **launch configuration's own attributes** ("Client application user" section of the launch dialog) | **only** a call that targets by `launchConfigurationName` |
 
 So a call targeting by `projectName` + `applicationId` configures the agent **only**. It returns `success: true` and `clientConfigured: false`, and it leaves the launched client's own settings exactly as they were — so unless somebody filled that section in by hand earlier, the client keeps popping the platform's "Infobase access" login dialog. **Target by `launchConfigurationName` whenever you want the launch itself to stop asking for a password** — that call writes both, and reports `clientConfigured: true` (the one exception is a **shared** launch configuration with a non-empty password, which is refused — see below).
 
@@ -40,7 +40,7 @@ So a call targeting by `projectName` + `applicationId` configures the agent **on
 
 Identify the application the same way as `update_database`:
 
-- **`launchConfigurationName`** (preferred) — the exact runtime-client config name from `list_configurations`; the project + applicationId are derived from it. **This is the only shape that also configures the launched client** (see the table above).
+- **`launchConfigurationName`** (preferred) — the exact runtime-client config name from `list_launch_configs`; the project + applicationId are derived from it. **This is the only shape that also configures the launched client** (see the table above).
 - or **`projectName` + `applicationId`** — `applicationId` comes from `get_applications`. Configures **agent credentials only**; client credentials stay unchanged. Application bindings cleared by EDT can still be restored.
 
 ## What the client half writes
@@ -85,7 +85,7 @@ The two writes are not atomic (EDT's Secure Storage and a launch configuration a
 
 # The launch itself must stop asking (the case issue #359 is about) — target by config NAME:
 set_infobase_credentials  launchConfigurationName="ERP - thin client"  user="Admin"  password="secret"
-#    -> clientConfigured=true; run_yaxunit_tests / launch no longer pop the login dialog.
+#    -> clientConfigured=true; launch no longer pops the login dialog.
 ```
 
 ## Storing credentials from the EDT GUI (when MCP is idle)
@@ -103,7 +103,7 @@ If a bounded call returns `mutationPending=true`, a native credential or launch-
 - **The user must exist in the infobase.** Storing credentials for a user that does not exist makes the next connect fail authentication (while a tool is running the MCP server auto-cancels the resulting dialog — see the auto-cancel note above — and the operation fails fast with a hint back to this tool). Add the user first, then set credentials.
 - **`create_infobase` can store credentials too** (its `user`/`password`/`access` parameters) — handy with `mode='register'` (the existing base already has users), including `applicationKind='standaloneServer'` + `mode='register'` (issue #275). For a brand-new `mode='create'` base (file infobase or standalone server) there are no users yet, so set credentials only after adding a matching user — `create_infobase` rejects credentials up front for a newly created standalone server.
 - **Wrong password / wrong user** → `update_database`/`launch` fail fast with "the infobase requires authentication — set the connection credentials with set_infobase_credentials" instead of hanging.
-- **`success: true` does NOT mean the launch will stop asking** — check `clientConfigured`. Storing the agent's credentials and then hitting the client's "Infobase access" dialog on the next `run_yaxunit_tests` is issue #359; the fix is to target by `launchConfigurationName`, not to retry.
+- **`success: true` does NOT mean the launch will stop asking** — check `clientConfigured`. Storing the agent's credentials and then hitting the client's "Infobase access" dialog on the next `launch` is issue #359; the fix is to target by `launchConfigurationName`, not to retry.
 - **The client half is per launch configuration.** Several configurations against the same infobase each need their own call (or their own edit in the launch dialog) — the agent-side settings are shared, the client-side attributes are not.
 - These are connection credentials, not a permission grant: the user's rights inside the infobase are unchanged.
 
@@ -111,7 +111,7 @@ If a bounded call returns `mutationPending=true`, a native credential or launch-
 
 The operation verifies existing project defaults and RuntimeClient application selections and restores values EDT cleared. This applies to both addressing forms, including writes that fail. Differing non-null choices are kept; manual clears during the call are restored too. Client credential edits do not prevent restoring its application selection.
 
-`preservedBindings`, `restoredBindings`, `removedBindings`, and `unrestoredBindings` report binding recovery separately from credential storage and `clientConfigured`. A non-empty `unrestoredBindings` makes the response an error even if credentials were stored. Inspect EDT's Applications/Run Configurations, `get_applications`, and `list_configurations` before retrying; wait for any pending native write before completing recovery.
+`preservedBindings`, `restoredBindings`, `removedBindings`, and `unrestoredBindings` report binding recovery separately from credential storage and `clientConfigured`. A non-empty `unrestoredBindings` makes the response an error even if credentials were stored. Inspect EDT's Applications/Run Configurations, `get_applications`, and `list_launch_configs` before retrying; wait for any pending native write before completing recovery.
 
 ## Which side gets configured
 

@@ -32,13 +32,12 @@ import org.osgi.framework.FrameworkUtil;
 import com.ditrix.edt.mcp.server.utils.ToolPreferences;
 
 /**
- * Ratchet for the bilingual (RU/EN) settings/tags UI: every English {@code .properties}
+ * Ratchet for the bilingual (RU/EN) settings UI: every English {@code .properties}
  * bundle and its {@code _ru} sibling must carry the SAME key set — no missing translation
- * and no orphan key — across all four externalization channels the feature uses:
+ * and no orphan key — across all three externalization channels the feature uses:
  *
  * <ul>
  *   <li>the preferences NLS bundle ({@code preferences/messages.properties} — the settings form);</li>
- *   <li>the tags-UI NLS bundle ({@code tags/ui/messages.properties} — the tag dialogs);</li>
  *   <li>the History-view NLS bundle ({@code ui/messages.properties} — the MCP History view);</li>
  *   <li>the {@code plugin.xml} {@code %key} localization ({@code plugin.properties} — registry names).</li>
  * </ul>
@@ -76,8 +75,6 @@ public class MessagesParityTest
     /** Bundle-root-relative paths of the paired English / Russian {@code .properties}. */
     private static final String PREFS_EN = "com/ditrix/edt/mcp/server/preferences/messages.properties"; //$NON-NLS-1$
     private static final String PREFS_RU = "com/ditrix/edt/mcp/server/preferences/messages_ru.properties"; //$NON-NLS-1$
-    private static final String TAGS_EN = "com/ditrix/edt/mcp/server/tags/ui/messages.properties"; //$NON-NLS-1$
-    private static final String TAGS_RU = "com/ditrix/edt/mcp/server/tags/ui/messages_ru.properties"; //$NON-NLS-1$
     private static final String HISTORY_EN = "com/ditrix/edt/mcp/server/ui/messages.properties"; //$NON-NLS-1$
     private static final String HISTORY_RU = "com/ditrix/edt/mcp/server/ui/messages_ru.properties"; //$NON-NLS-1$
     private static final String PLUGIN_EN = "plugin.properties"; //$NON-NLS-1$
@@ -107,13 +104,6 @@ public class MessagesParityTest
         }
     }
 
-    /** The tag dialogs' NLS bundle: English keys == Russian keys. */
-    @Test
-    public void testTagsUiMessagesKeyParity() throws IOException
-    {
-        assertKeyParity(TAGS_EN, TAGS_RU);
-    }
-
     /** The MCP History view's NLS bundle: English keys == Russian keys. */
     @Test
     public void testHistoryViewMessagesKeyParity() throws IOException
@@ -131,7 +121,6 @@ public class MessagesParityTest
     /** The NLS Messages classes whose fields must all resolve (both bundles this feature ships). */
     private static final String[] MESSAGES_CLASSES = {
         "com.ditrix.edt.mcp.server.preferences.Messages", //$NON-NLS-1$
-        "com.ditrix.edt.mcp.server.tags.ui.Messages", //$NON-NLS-1$
         "com.ditrix.edt.mcp.server.ui.Messages" //$NON-NLS-1$
     };
 
@@ -154,8 +143,7 @@ public class MessagesParityTest
      * non-null and not the Eclipse NLS "missing message" placeholder. A placeholder means the field is
      * declared but has no key in the bundle's {@code messages.properties} — a runtime
      * {@code MissingResourceException} the key-parity tests cannot catch, since a key absent from BOTH the
-     * EN and RU files still passes parity. The larger, heavily-edited {@code tags.ui.Messages} bundle gets
-     * the same guard as {@code preferences.Messages}.
+     * EN and RU files still passes parity.
      */
     private static void assertMessagesClassResolves(String className) throws ReflectiveOperationException
     {
@@ -199,7 +187,7 @@ public class MessagesParityTest
     @Test
     public void testRussianFilesAreAsciiEscapedAndBomFree() throws IOException
     {
-        for (String ruPath : new String[] {PLUGIN_RU, PREFS_RU, TAGS_RU, HISTORY_RU})
+        for (String ruPath : new String[] {PLUGIN_RU, PREFS_RU, HISTORY_RU})
         {
             URL url = resolve(ruPath);
             assertNotNull("packaged Russian resource not found (missing file, or not in " //$NON-NLS-1$

@@ -57,20 +57,20 @@ public class ToolParameterSettingsTest
         List<ParameterDef> params = settings.getParametersForTool("search_in_code");
         assertEquals("search_in_code should have 2 parameters", 2, params.size());
 
-        boolean hasMaxResults = false;
+        boolean hasLimit = false;
         boolean hasContextLines = false;
         for (ParameterDef p : params)
         {
-            if ("maxResults".equals(p.getName()))
+            if ("limit".equals(p.getName()))
             {
-                hasMaxResults = true;
+                hasLimit = true;
             }
             if ("contextLines".equals(p.getName()))
             {
                 hasContextLines = true;
             }
         }
-        assertTrue("Should have maxResults param", hasMaxResults);
+        assertTrue("Should have limit param", hasLimit);
         assertTrue("Should have contextLines param", hasContextLines);
     }
 

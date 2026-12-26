@@ -64,7 +64,7 @@ ACTION-TOOL SAFETY (why there is a real happy path here, unlike import/update)
 clean_project only clears/recomputes markers; it cannot corrupt the committed
 fixture. So a happy call IS run, and the test proves the fixture tree is unchanged
 afterwards (assert_no_diff). This is distinct from the destructive action tools
-(import_configuration_from_xml, update_database) whose happy path WOULD overwrite the
+(import_project, update_database) whose happy path WOULD overwrite the
 fixture / mutate the infobase and is therefore intentionally never exercised; those
 tools test only their negative/sentinel matrix. clean_project has no such hazard.
 

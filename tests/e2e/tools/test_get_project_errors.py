@@ -804,7 +804,7 @@ def test_xdto_member_address_is_unsupported_not_missing():
     err = assert_error(only, "a request made only of unsupported addresses")
     assert_contains(err, "XDTOPackage.P.Property.N",
                     "the refusal must name the address it could not scan")
-    assert_contains(err, "validate_xdto_package",
+    assert_contains(err, "Scope to the package instead",
                     "the address's own remedy must survive the refusal")
     assert_not_contains(err, "get_metadata_objects",
                         "an unsupported family is not a misspelling to look up")
@@ -954,7 +954,7 @@ def test_paging_states_the_total_and_walks_the_whole_list():
     assert_ok(first, "page 1 of size 1")
     assert_contains(first.text, "**Found:** %d (showing 1-1 of %d; next page: offset=1)" % (total, total),
                     "the first page states the total and the next offset")
-    assert_contains(first.text, "get_problem_summary", "a partial page points to the overview tool")
+    assert_contains(first.text, "get_project_errors", "a partial page points to the counting form")
     if _rows(first.text)[2:] != all_rows[:1]:
         _fail("page 1 must hold the first problem: %r vs %r" % (_rows(first.text)[2:], all_rows[:1]))
 

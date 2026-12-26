@@ -279,12 +279,12 @@ public class BinaryToXmlConverterTest
     {
         String any = BinaryToXmlConverter.noPlatformMessage(null, new IllegalStateException("none")); //$NON-NLS-1$
         assertTrue(any, any.contains("Installed Installations")); //$NON-NLS-1$
-        assertTrue(any, any.contains("import_configuration_from_xml")); //$NON-NLS-1$
+        assertTrue(any, any.contains("import_project")); //$NON-NLS-1$
         assertTrue(any, any.contains("No project was created")); //$NON-NLS-1$
-        assertFalse(any, any.contains("omit platformVersion")); //$NON-NLS-1$
+        assertFalse(any, any.contains("omit converterVersion")); //$NON-NLS-1$
         String pinned = BinaryToXmlConverter.noPlatformMessage("8.3.99", new IllegalStateException("none")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue(pinned, pinned.contains("platformVersion '8.3.99'")); //$NON-NLS-1$
-        assertTrue(pinned, pinned.contains("omit platformVersion")); //$NON-NLS-1$
+        assertTrue(pinned, pinned.contains("converterVersion '8.3.99'")); //$NON-NLS-1$
+        assertTrue(pinned, pinned.contains("omit converterVersion")); //$NON-NLS-1$
     }
 
     @Test

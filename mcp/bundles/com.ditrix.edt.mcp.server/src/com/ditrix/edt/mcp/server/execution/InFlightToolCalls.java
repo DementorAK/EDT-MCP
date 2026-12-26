@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * The {@code tools/call} invocations whose tool is executing right now, whatever transport they
- * arrived on (HTTP, IPC, the in-process Workmate bridge): every call passes
+ * arrived on (HTTP, IPC): every call passes
  * {@code ToolInvocation.executeToolTimed}, which registers it before {@code execute} and removes
  * it in the {@code finally} after. {@code get_server_status} reads it, so an agent can see what the
  * server is busy with while a call is still running - the call history records a call only when it

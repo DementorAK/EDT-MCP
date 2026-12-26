@@ -92,7 +92,7 @@ public final class InterceptionUtils
     /**
      * A short blockquote footer for a SINGLE method, or {@code null} when the method
      * neither intercepts nor is intercepted (or the service is unavailable). Append it
-     * at the bottom of {@code read_method_source} output.
+     * at the bottom of {@code read_module_source} output.
      *
      * @param module the method's containing BSL module (may be {@code null})
      * @param method the method (may be {@code null})
@@ -110,7 +110,7 @@ public final class InterceptionUtils
         }
         catch (RuntimeException e)
         {
-            Log.warning("read_method_source: interception footer unavailable: " + e.getMessage()); //$NON-NLS-1$
+            Log.warning("read_module_source: interception footer unavailable: " + e.getMessage()); //$NON-NLS-1$
             return null;
         }
     }

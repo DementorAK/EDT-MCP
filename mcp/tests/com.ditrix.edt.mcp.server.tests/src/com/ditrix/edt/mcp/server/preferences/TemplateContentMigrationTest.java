@@ -26,7 +26,7 @@ public class TemplateContentMigrationTest
     @Test
     public void version24ReadOnlyProfilesDisableNewWriterWithoutReapplyingOlderMigrations()
     {
-        for (ToolPreset preset : List.of(ToolPreset.ANALYSIS_ONLY, ToolPreset.CODE_REVIEW))
+        for (LegacyPreset preset : List.of(LegacyPreset.ANALYSIS_ONLY, LegacyPreset.CODE_REVIEW))
         {
             assertTrue(preset.getDisabledTools().contains(TOOL));
             PreferenceStore store = stored(preset.getId(), Set.of("owner_disabled"));
@@ -65,8 +65,8 @@ public class TemplateContentMigrationTest
             assertEquals(preset, explicitlyDisabled.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
             assertEquals(33, explicitlyDisabled.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
         }
-        assertFalse(ToolPreset.DEVELOPMENT.getDisabledTools().contains(TOOL));
-        assertFalse(ToolPreset.ALL_TOOLS.getDisabledTools().contains(TOOL));
+        assertFalse(LegacyPreset.DEVELOPMENT.getDisabledTools().contains(TOOL));
+        assertFalse(LegacyPreset.ALL_TOOLS.getDisabledTools().contains(TOOL));
     }
 
     private static PreferenceStore stored(String preset, Set<String> names)

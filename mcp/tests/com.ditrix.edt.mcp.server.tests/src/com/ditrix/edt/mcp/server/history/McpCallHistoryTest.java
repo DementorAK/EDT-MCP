@@ -41,7 +41,7 @@ public class McpCallHistoryTest
     @Test
     public void sensitiveCallsKeepStatusWithoutBodies()
     {
-        for (String name : List.of("set_infobase_credentials", "create_infobase", "git", "ask_workmate"))
+        for (String name : List.of("set_infobase_credentials", "create_infobase", "git"))
         {
             McpCallHistory history = new McpCallHistory();
             history.record("tools/call", name, "{\"password\":\"sample\"}", "{\"error\":{\"code\":1}}", 2);
@@ -56,7 +56,7 @@ public class McpCallHistoryTest
     @Test
     public void aCallAboutAJobOfASensitiveToolIsRecordedWithoutBodies()
     {
-        for (String owner : List.of("create_infobase", "git", "ask_workmate", "set_infobase_credentials", "create_project"))
+        for (String owner : List.of("create_infobase", "git", "set_infobase_credentials", "create_project"))
         {
             McpCallHistory history = new McpCallHistory();
             var capture = history.beginCall("tools/call", "get_job_status", "{\"jobId\":\"1\"}", System.nanoTime());

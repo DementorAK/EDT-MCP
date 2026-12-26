@@ -217,10 +217,10 @@ public final class ProjectImportValidation
         }
         if (runtimes.isEmpty())
         {
-            return "EDT has no runtime mapping for the XML format in importPath. " //$NON-NLS-1$
+            return "EDT has no runtime mapping for the XML format in path. " //$NON-NLS-1$
                 + "Use a supported export format or pass a supported platformVersion."; //$NON-NLS-1$
         }
-        return validateRuntimeVersion(Collections.max(runtimes).toString(), "Runtime derived from importPath", //$NON-NLS-1$
+        return validateRuntimeVersion(Collections.max(runtimes).toString(), "Runtime derived from path", //$NON-NLS-1$
             "Install support for this runtime in EDT or pass a supported platformVersion."); //$NON-NLS-1$
     }
 
@@ -312,11 +312,11 @@ public final class ProjectImportValidation
             }
         }
         List<String> nested = nestedConfigurations(importPath);
-        StringBuilder message = new StringBuilder("importPath holds neither Configuration.xml nor an " //$NON-NLS-1$
+        StringBuilder message = new StringBuilder("path holds neither Configuration.xml nor an " //$NON-NLS-1$
             + "external-object XML file directly in it: ").append(importPath).append('.'); //$NON-NLS-1$
         if (!external.isEmpty())
         {
-            message.append(" External-object roots are one level down: pass importPath with ") //$NON-NLS-1$
+            message.append(" External-object roots are one level down: pass path with ") //$NON-NLS-1$
                 .append(String.join(" or ", external)) //$NON-NLS-1$
                 .append(external.size() > 1 ? ", one folder per import." : "."); //$NON-NLS-1$ //$NON-NLS-2$
         }

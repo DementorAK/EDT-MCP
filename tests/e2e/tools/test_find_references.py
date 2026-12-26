@@ -720,7 +720,7 @@ def test_adopted_object_from_the_extension_lists_base_callers_and_names_the_copy
     base_row = "CommonModule." + user + " Module (project " + PROJECT + ") [Line 2]"
     ext = _references_until(TESTS_PROJECT, "CommonModule.Calc", base_row)
     assert_contains(ext.text, "- " + base_row + "\n", "the base caller is listed, marked with its project")
-    assert_contains(ext.text, "- CommonModule.tests_SampleTests Module [Line 68]\n",
+    assert_contains(ext.text, "- CommonModule.tests_SampleTests Module [Line 13]\n",
                     "the extension's own caller carries no project")
     assert_contains(ext.text, "rows marked (project " + PROJECT + ") are callers in the base",
                     "the adoption note explains the project marker")
@@ -732,7 +732,7 @@ def test_adopted_object_from_the_extension_lists_base_callers_and_names_the_copy
 
     base = _references_until(PROJECT, "CommonModule.Calc", "- " + own_row)
     assert_contains(base.text, "- " + own_row + "\n", "from the base the caller carries no project")
-    assert_contains(base.text, "- CommonModule.tests_SampleTests Module (project " + TESTS_PROJECT + ") [Line 68]\n",
+    assert_contains(base.text, "- CommonModule.tests_SampleTests Module (project " + TESTS_PROJECT + ") [Line 13]\n",
                     "from the base the extension caller carries its project")
     assert_not_contains(base.text, ".bsl", "BSL rows name module addresses, never file paths")
     assert_contains(base.text, "**Adopted copies:** CommonModule.Calc is adopted by " + TESTS_PROJECT + ";",

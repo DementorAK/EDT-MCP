@@ -135,7 +135,7 @@ If an open editor has unsaved changes in the target module, the tool refuses the
 
 
 Concurrent edits between your read and write are caught by:
-- `expectedHash` (ANY mode; REQUIRED for edits, the line modes, method-targeted modes, deleteMethods and deleteModule): pass the opaque `contentHash` from your last `read_module_source` / `read_method_source` / `write_module_source`. If the module changed, the write is rejected. Cheapest (a fixed-size token, not the whole file). Omit it when creating a new module, because there is no existing content to match.
+- `expectedHash` (ANY mode; REQUIRED for edits, the line modes, method-targeted modes, deleteMethods and deleteModule): pass the opaque `contentHash` from your last `read_module_source` / `write_module_source`. If the module changed, the write is rejected. Cheapest (a fixed-size token, not the whole file). Omit it when creating a new module, because there is no existing content to match.
 - `expectedSource` / `overwrite=true` (deprecated `replace` only): the content you last read, or a forced overwrite. A bare `replace` over code with none of these, or `expectedHash`, is rejected.
 All comparisons are `\n`-normalized, so a CRLF/LF-only difference is not a spurious mismatch.
 
@@ -244,7 +244,7 @@ Replace one method using the revision token returned by a read:
 ```
 { "projectName": "MyProj", "fqn": "CommonModule.MyModule",
   "mode": "replaceMethod", "methodName": "Calculate",
-  "expectedHash": "<contentHash from read_method_source>",
+  "expectedHash": "<contentHash from read_module_source>",
   "source": "Function Calculate() Export\n    Return 2;\nEndFunction\n" }
 ```
 

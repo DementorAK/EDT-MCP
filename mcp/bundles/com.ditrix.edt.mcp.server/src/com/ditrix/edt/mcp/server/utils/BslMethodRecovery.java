@@ -464,7 +464,7 @@ public final class BslMethodRecovery
         StringBuilder message = new StringBuilder("Method '").append(name).append("' in ").append(modulePath) //$NON-NLS-1$ //$NON-NLS-2$
             .append(" was found in saved source at lines ").append(span.startLine + 1).append('-') //$NON-NLS-1$
             .append(span.endLine + 1).append(". ").append(recoveredSpanNotice(span)) //$NON-NLS-1$
-            .append(" Use read_method_source to inspect it, then fix or refresh the EDT parse and retry the analysis.\n\n"); //$NON-NLS-1$
+            .append(" Use read_module_source to inspect it, then fix or refresh the EDT parse and retry the analysis.\n\n"); //$NON-NLS-1$
         BslMethodDescription.appendAvailableMethods(message, available);
         return message.toString();
     }

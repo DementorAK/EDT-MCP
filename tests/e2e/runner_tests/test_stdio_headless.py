@@ -315,7 +315,7 @@ class HeadlessDriverTest(unittest.TestCase):
                     elif name == "list_projects":
                         result = {"structuredContent": {"projects": [{"name": project, "state": "ready"}
                                   for project in ("SupportedConfiguration", "TestConfiguration", "TestConfiguration.tests")]}}
-                    elif name == "list_common_pictures":
+                    elif name == "get_common_pictures":
                         result = {"content": [{"text": "No common pictures found."}]}
                     elif name == "open_editor":
                         result = {"isError": True, "content": [{"text": "Remove -headless"}]}

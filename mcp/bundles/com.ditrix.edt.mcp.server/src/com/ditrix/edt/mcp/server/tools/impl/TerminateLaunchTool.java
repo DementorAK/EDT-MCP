@@ -9,6 +9,7 @@ package com.ditrix.edt.mcp.server.tools.impl;
 import com.ditrix.edt.mcp.server.utils.BoundedJob;
 import com.ditrix.edt.mcp.server.utils.LaunchSessionLookup;
 import com.ditrix.edt.mcp.server.utils.LaunchTermination;
+import com.ditrix.edt.mcp.server.utils.clientwindow.ClientClose;
 import java.util.Locale;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -61,7 +62,8 @@ import com.ditrix.edt.mcp.server.utils.ToolWaitBudget;
  * disconnected, not killed — the 1C cluster keeps running. Set
  * {@code includeAttach=false} to skip them entirely.
  *
- * <p>By default the tool waits up to {@code timeoutSeconds} for a polite
+ * <p>The tool first closes the client's window, so that the 1C session ends properly
+ * (see {@link ClientClose}), then waits up to {@code timeoutSeconds} in all for
  * {@link ILaunch#terminate()} to take effect. With {@code force=true}, an
  * unfinished termination escalates to {@link IProcess#terminate()} on the
  * launch's processes — this can lose unsaved 1C state.
@@ -133,7 +135,7 @@ public class TerminateLaunchTool implements IMcpTool
         return "Stop 1C sessions started by EDT. NOT two-phase for a single launch: selecting one " //$NON-NLS-1$
             + "(launchConfigurationName, or projectName + applicationId) stops it IMMEDIATELY, with " //$NON-NLS-1$
             + "no preview call. Only mass termination is gated - all=true is rejected without " //$NON-NLS-1$
-            + "confirm=true. Either way, list_configurations first to see what is running. " //$NON-NLS-1$
+            + "confirm=true. Either way, list_launch_configs first to see what is running. " //$NON-NLS-1$
             + "Parameters and examples: get_tool_guide('terminate_launch')."; //$NON-NLS-1$
     }
 
@@ -142,7 +144,7 @@ public class TerminateLaunchTool implements IMcpTool
     {
         return JsonSchemaBuilder.object()
             .stringProperty(KEY_LAUNCH_CONFIGURATION_NAME,
-                "Exact launch configuration name from list_configurations (single-launch mode).") //$NON-NLS-1$
+                "Exact launch configuration name from list_launch_configs (single-launch mode).") //$NON-NLS-1$
             .stringProperty(KEY_PROJECT_NAME,
                 "EDT project name; pair with applicationId for one launch, or with all=true.") //$NON-NLS-1$
             .stringProperty(KEY_APPLICATION_ID,
@@ -368,7 +370,7 @@ public class TerminateLaunchTool implements IMcpTool
         if (all && !confirm)
         {
             return ToolResult.error("Confirmation required: pass `confirm=true` to terminate " //$NON-NLS-1$
-                + "ALL EDT-launched 1C instances. Use `list_configurations` first to see " //$NON-NLS-1$
+                + "ALL EDT-launched 1C instances. Use `list_launch_configs` first to see " //$NON-NLS-1$
                 + "what is currently running.").toJson(); //$NON-NLS-1$
         }
         return null;
@@ -739,6 +741,22 @@ public class TerminateLaunchTool implements IMcpTool
         + "ending its debug session (seen after terminating while profiling). launch with " //$NON-NLS-1$
         + "restartIfRunning=true replaces it."; //$NON-NLS-1$
 
+    /** What a killed client leaves behind; {@code null} when it exited on its own or had no window to close. */
+    static String killedNote(ClientClose.Outcome closed)
+    {
+        return switch (closed)
+        {
+            case PAUSED -> "The client was paused in the debugger, so it was killed instead of closed. " //$NON-NLS-1$
+                + "Call resume before terminate_launch next time. " + LEFTOVER_SESSION; //$NON-NLS-1$
+            case STILL_RUNNING -> "The client did not close its window in time (an open dialog or running code), " //$NON-NLS-1$
+                + "so it was killed. " + LEFTOVER_SESSION; //$NON-NLS-1$
+            case CLOSED, NOT_ASKED -> null;
+        };
+    }
+
+    private static final String LEFTOVER_SESSION = "A file infobase may keep the session of a killed client; if " //$NON-NLS-1$
+        + "a later login is refused over the licence limit, restart EDT."; //$NON-NLS-1$
+
     /** Nothing to kill: the launch has no process and no debug target yet. */
     static final String EMPTY_LAUNCH_NOTE = "The launch has no 1C client process or debug target: it is still " //$NON-NLS-1$
         + "starting (check edt_dialog action=list) or was cancelled at an EDT dialog. launch with " //$NON-NLS-1$
@@ -816,10 +834,17 @@ public class TerminateLaunchTool implements IMcpTool
         {
             return;
         }
-        launch.terminate();
-        if (LaunchTermination.waitForTerminated(launch, waitMs))
+        long started = System.nanoTime();
+        ClientClose.Outcome closed = ClientClose.close(launch, Math.min(ClientClose.WAIT_MS, waitMs / 2));
+        if (!launch.isTerminated())
+        {
+            launch.terminate();
+        }
+        long leftMs = Math.max(1L, waitMs - (System.nanoTime() - started) / 1_000_000L);
+        if (LaunchTermination.waitForTerminated(launch, leftMs))
         {
             result.code = R_TERMINATED;
+            result.note = killedNote(closed);
         }
         else if (force)
         {
@@ -827,6 +852,7 @@ public class TerminateLaunchTool implements IMcpTool
             if (LaunchTermination.waitForTerminated(launch, FORCE_GRACE_MS))
             {
                 result.code = R_FORCE_TERMINATED;
+                result.note = killedNote(closed);
             }
             else
             {
@@ -1019,7 +1045,7 @@ public class TerminateLaunchTool implements IMcpTool
         // clarification lives in the trailing parenthetical instead of splitting the phrase.
         sb.append("No live EDT launch matched the request " //$NON-NLS-1$
             + "(no lingering already-terminated entries matched either). " //$NON-NLS-1$
-            + "Use `list_configurations` to see what is currently running " //$NON-NLS-1$
+            + "Use `list_launch_configs` to see what is currently running " //$NON-NLS-1$
             + "(look for entries with `running: true`)."); //$NON-NLS-1$
         return sb.toString();
     }

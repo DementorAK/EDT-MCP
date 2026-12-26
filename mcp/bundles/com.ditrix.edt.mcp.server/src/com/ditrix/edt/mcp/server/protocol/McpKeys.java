@@ -14,8 +14,7 @@ package com.ditrix.edt.mcp.server.protocol;
  * Keeping them here gives a single source of truth and prevents the per-tool drift
  * that {@code JsonUtils.discoveryHint(...)} already has to canonicalize after the fact.
  *
- * <p>File-specific keys and family-local vocabulary (e.g. the YAXUnit
- * {@code tests}/{@code modules}/{@code extensions} pair, or the step/wait
+ * <p>File-specific keys and family-local vocabulary (e.g. the step/wait
  * {@code timeout}/{@code reason} pair) stay as {@code private} constants in their own
  * tool — they are not promoted here until they prove genuinely cross-cutting.
  *

@@ -56,7 +56,7 @@ skipped even so is listed as **Not checked**. Full mode (and any mode in an EDT 
   `alreadyCommitted`: shared EDT validation cannot be safely recalled, so the owner holds the project until
   the platform job actually ends, including after its owner budget expires. Revalidation does not edit the model; cancellation never cancels workspace job
   families.
-- After terminal success, read the results with `get_problem_summary` (counts) or `get_project_errors` (per-marker
+- After terminal success, read the results with `get_project_errors` (counts) or `get_project_errors` (per-marker
   detail). To recover from a genuinely stuck/stale state, use `clean_project` instead (it discards unsaved
   in-memory edits).
 

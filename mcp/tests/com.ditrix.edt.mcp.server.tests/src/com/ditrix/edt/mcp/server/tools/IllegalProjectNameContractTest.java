@@ -46,7 +46,6 @@ public class IllegalProjectNameContractTest
     /** Arguments, by tool or tool.parameter, that carry the call past the checks made before the project's. */
     private static final Map<String, Map<String, String>> ARGUMENTS = Map.ofEntries(
         row("apply_metadata_changes", "operations", "[{\"action\":\"delete\",\"fqn\":\"Catalog.Products\"}]"),
-        row("ask_workmate", "question", "Sample"),
         row("compare_configurations", "otherRevision", "HEAD", "ancestorRevision", "HEAD"),
         row("create_project." + BASE_PROJECT_NAME, "projectKind", "extension", PROJECT_NAME, UNKNOWN),
         row("delete_infobase", "infobaseName", "Sample"),
@@ -56,19 +55,18 @@ public class IllegalProjectNameContractTest
         row("get_form_screenshot", FQN, "CommonForm.Main"),
         row("get_method_call_hierarchy", FQN, MODULE, METHOD_NAME, "Run"),
         row("get_module_structure", FQN, MODULE),
-        row("get_outgoing_structures", FQN, MODULE, METHOD_NAME, "Run"),
         row("get_symbol_info", FQN, MODULE),
         row("get_template_screenshot", FQN, "CommonTemplate.Main"),
         row("git", "command", "status"),
         row("go_to_definition", "symbol", "Common.Run"),
+        row("import_project", PROJECT_NAME, UNKNOWN),
         row("launch", APPLICATION_ID, "Sample"),
         row("launch.externalObjectProjectName", PROJECT_NAME, UNKNOWN, "externalObjectName", "Report"),
         row("modify_metadata", "properties", "[{\"name\":\"comment\",\"value\":\"x\"}]"),
-        row("read_method_source", FQN, MODULE, METHOD_NAME, "Run"),
         row("read_module_source", FQN, MODULE),
         row("remove_breakpoint", FQN, MODULE, "lineNumber", "1"),
-        row("run_yaxunit_tests", APPLICATION_ID, "Sample"),
         row("set_breakpoint", FQN, MODULE),
+        row("set_markers", FQN, MODULE, "lineNumber", "1", "text", "x"),
         row("set_infobase_credentials", APPLICATION_ID, "Sample", "user", "Sample"),
         row("template_content", "method", "read", FQN, "CommonTemplate.Main"),
         row("terminate_launch", "all", "true"),
@@ -80,26 +78,23 @@ public class IllegalProjectNameContractTest
 
     /** They name a project to create or its base, so they refuse the name by their own rule. */
     private static final Set<String> OWN_ANSWER = Set.of("create_project.projectName",
-        "import_configuration_from_xml.projectName", "import_configuration_from_xml.baseProjectName",
-        "import_project_from_file.projectName", "import_project_from_file.baseProjectName");
+        "import_project.projectName", "import_project.baseProjectName");
 
     /** Calls whose answer is not about the project, with the reason; they still must not throw. */
     private static final Map<String, String> ANSWERS_SOMETHING_ELSE = Map.ofEntries(
         Map.entry("adopt_metadata_object.extensionProjectName", "projectName is resolved first"),
-        Map.entry("clone_metadata_object.targetProjectName", "projectName is resolved first"),
-        Map.entry("clone_metadata_set.targetProjectName", "projectName is resolved first"),
+        Map.entry("clone_metadata.targetProjectName", "projectName is resolved first"),
         Map.entry("write_module_source.fromProjectName", "projectName is resolved first"),
         Map.entry("cancel_job.projectName", "the job is looked up by jobId"),
         Map.entry("get_job_status.projectName", "the job is looked up by jobId"),
         Map.entry("get_check_description.projectName", "the check is looked up by checkId"),
         Map.entry("get_platform_documentation.projectName", "the type is looked up by typeName"),
         Map.entry("list_breakpoints.projectName", "a filter that matches nothing"),
-        Map.entry("list_configurations.projectName", "a filter that matches nothing"),
+        Map.entry("list_launch_configs.projectName", "a filter that matches nothing"),
         Map.entry("terminate_launch.projectName", "the confirmation comes first"),
         Map.entry("open_editor.projectName", "UI navigation is off by default"),
         Map.entry("get_template_screenshot.projectName", "no display here"),
         Map.entry("get_configuration_properties.projectName", "no EDT services here"),
-        Map.entry("get_problem_summary.projectName", "no EDT services here"),
         Map.entry("get_project_errors.projectName", "no EDT services here"),
         Map.entry("set_extension_base_project.projectName", "no EDT services here"),
         Map.entry("set_extension_base_project.baseProjectName", "no EDT services here"));
@@ -235,13 +230,10 @@ public class IllegalProjectNameContractTest
             return Map.of("outputFile", root.resolve("out.cf").toString());
         case "export_configuration_to_xml":
             return Map.of("outputPath", root.resolve("xml").toString());
-        case "import_configuration_from_xml":
-            Files.writeString(root.resolve("Proc.xml"), "<MetaDataObject/>");
-            return Map.of("importPath", root.toString());
-        case "import_project_from_file":
+        case "import_project":
             Path file = root.resolve(key.endsWith(BASE_PROJECT_NAME) ? "in.cfe" : "in.cf");
             Files.write(file, new byte[] {1});
-            return Map.of("filePath", file.toString());
+            return Map.of("path", file.toString());
         default:
             return Map.of();
         }

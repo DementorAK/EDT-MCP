@@ -142,9 +142,9 @@ public class WriteModuleSourceToolTest
     }
 
     @Test
-    public void testDescriptionContainsConditionalSearchFirstNudge()
+    public void testDescriptionContainsSearchFirstNudge()
     {
-        String sentence = "Look for an existing method first: semantic_search when its index is ready, else search_in_code."; //$NON-NLS-1$
+        String sentence = "Look for an existing method first with search_in_code."; //$NON-NLS-1$
         String description = new WriteModuleSourceTool().getDescription();
         assertTrue(description.contains(sentence));
         assertEquals(description.indexOf(sentence), description.lastIndexOf(sentence));
@@ -441,7 +441,6 @@ public class WriteModuleSourceToolTest
             assertTrue("mode=" + mode + " must require expectedHash: " + result, //$NON-NLS-1$ //$NON-NLS-2$
                 result.contains("expectedHash is required")); //$NON-NLS-1$
             assertTrue(result.contains("read_module_source")); //$NON-NLS-1$
-            assertTrue(result.contains("read_method_source")); //$NON-NLS-1$
         }
     }
 

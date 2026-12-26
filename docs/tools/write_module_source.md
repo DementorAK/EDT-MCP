@@ -1,6 +1,6 @@
 # write_module_source
 
-Create or edit BSL source, or remove a blank object/manager module. Edit in blocks, not the whole module: searchReplace, line or method modes, several in one call with edits; create writes only a missing or blank module. Returns the module's EDT markers and newMarkers. Look for an existing method first: semantic_search when its index is ready, else search_in_code. Returns a jobId when not finished within waitSeconds; poll get_job_status, do not repeat the call. Parameters and examples: get_tool_guide('write_module_source').
+Create or edit BSL source, or remove a blank object/manager module. Edit in blocks, not the whole module: searchReplace, line or method modes, several in one call with edits; create writes only a missing or blank module. Returns the module's EDT markers and newMarkers. Look for an existing method first with search_in_code. Returns a jobId when not finished within waitSeconds; poll get_job_status, do not repeat the call. Parameters and examples: get_tool_guide('write_module_source').
 
 Skills: `edt-bsl-code`, `edt-module-address`: load one by name, or resources/read `skill://<name>/SKILL.md`.
 
@@ -168,7 +168,7 @@ If an open editor has unsaved changes in the target module, the tool refuses the
 
 
 Concurrent edits between your read and write are caught by:
-- `expectedHash` (ANY mode; REQUIRED for edits, the line modes, method-targeted modes, deleteMethods and deleteModule): pass the opaque `contentHash` from your last `read_module_source` / `read_method_source` / `write_module_source`. If the module changed, the write is rejected. Cheapest (a fixed-size token, not the whole file). Omit it when creating a new module, because there is no existing content to match.
+- `expectedHash` (ANY mode; REQUIRED for edits, the line modes, method-targeted modes, deleteMethods and deleteModule): pass the opaque `contentHash` from your last `read_module_source` / `write_module_source`. If the module changed, the write is rejected. Cheapest (a fixed-size token, not the whole file). Omit it when creating a new module, because there is no existing content to match.
 - `expectedSource` / `overwrite=true` (deprecated `replace` only): the content you last read, or a forced overwrite. A bare `replace` over code with none of these, or `expectedHash`, is rejected.
 All comparisons are `\n`-normalized, so a CRLF/LF-only difference is not a spurious mismatch.
 
@@ -277,7 +277,7 @@ Replace one method using the revision token returned by a read:
 ```
 { "projectName": "MyProj", "fqn": "CommonModule.MyModule",
   "mode": "replaceMethod", "methodName": "Calculate",
-  "expectedHash": "<contentHash from read_method_source>",
+  "expectedHash": "<contentHash from read_module_source>",
   "source": "Function Calculate() Export\n    Return 2;\nEndFunction\n" }
 ```
 

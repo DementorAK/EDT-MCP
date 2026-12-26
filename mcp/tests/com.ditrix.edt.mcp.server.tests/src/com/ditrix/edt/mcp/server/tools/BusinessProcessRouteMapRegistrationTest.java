@@ -15,9 +15,9 @@ public class BusinessProcessRouteMapRegistrationTest
     private static final String TOOL = "business_process_route_map";
 
     @Test
-    public void testToolIsInTheRefactoringGroupMetadataToolsetAndConsentCheckboxList()
+    public void testToolIsInTheMetadataGroupMetadataToolsetAndConsentCheckboxList()
     {
-        assertEquals(ToolGroup.REFACTORING, ToolGroup.getGroupForTool(TOOL));
+        assertEquals(ToolGroup.METADATA, ToolGroup.getGroupForTool(TOOL));
         assertTrue(Toolsets.isExplicitlyMapped(TOOL));
         assertEquals(Toolsets.METADATA, Toolsets.toolsetOf(TOOL));
         assertTrue(DestructiveConsentGate.GATED_TOOLS.contains(TOOL));
@@ -31,11 +31,10 @@ public class BusinessProcessRouteMapRegistrationTest
     }
 
     @Test
-    public void testReadOnlyPresetsExcludeTheWholeToolIncludingGet()
+    public void testTheReadOnlyPresetExcludesTheWholeToolIncludingGet()
     {
-        assertTrue(ToolPreset.CODE_REVIEW.getDisabledTools().contains(TOOL));
-        assertTrue(ToolPreset.ANALYSIS_ONLY.getDisabledTools().contains(TOOL));
-        assertFalse(ToolPreset.DEVELOPMENT.getDisabledTools().contains(TOOL));
+        assertTrue(ToolPreset.READ_ONLY.getDisabledTools().contains(TOOL));
+        assertFalse(ToolPreset.STANDARD.getDisabledTools().contains(TOOL));
         assertFalse(ToolPreset.ALL_TOOLS.getDisabledTools().contains(TOOL));
     }
 }

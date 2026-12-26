@@ -13,6 +13,7 @@ import org.eclipse.debug.core.ILaunch;
 import org.eclipse.debug.core.model.IDebugTarget;
 
 import com.ditrix.edt.mcp.server.host.Log;
+import com.ditrix.edt.mcp.server.utils.clientwindow.ClientClose;
 
 /** Termination and bounded waits for launches and sessions. */
 public final class LaunchTermination
@@ -47,8 +48,8 @@ public final class LaunchTermination
     }
 
     /**
-     * Politely terminates the given launch and waits up to {@code timeoutSeconds}
-     * for it to complete. Does NOT escalate to {@code IProcess.terminate()};
+     * Closes the client's window, then terminates the launch if it has not ended, and waits up to
+     * {@code timeoutSeconds} for it to complete. Does NOT escalate to {@code IProcess.terminate()};
      * callers that need force-kill semantics should use {@code terminate_launch}
      * directly.
      *
@@ -64,16 +65,21 @@ public final class LaunchTermination
         {
             return true;
         }
+        long waitMs = Math.max(1, timeoutSeconds) * 1000L;
+        ClientClose.close(launch, Math.min(ClientClose.WAIT_MS, waitMs));
         try
         {
-            launch.terminate();
+            if (!launch.isTerminated())
+            {
+                launch.terminate();
+            }
         }
         catch (DebugException e)
         {
             Log.error("Error initiating launch termination", e); //$NON-NLS-1$
             return false;
         }
-        return waitForTerminated(launch, Math.max(1, timeoutSeconds) * 1000L);
+        return waitForTerminated(launch, waitMs);
     }
 
     /**
@@ -180,6 +186,7 @@ public final class LaunchTermination
             }
             return false;
         }
+        ClientClose.close(target.getLaunch(), RESTART_TERMINATE_TIMEOUT_MS);
         try
         {
             if (target.canTerminate())
@@ -227,6 +234,7 @@ public final class LaunchTermination
             }
             return false;
         }
+        ClientClose.close(launch, RESTART_TERMINATE_TIMEOUT_MS);
         try
         {
             if (launch.canTerminate())

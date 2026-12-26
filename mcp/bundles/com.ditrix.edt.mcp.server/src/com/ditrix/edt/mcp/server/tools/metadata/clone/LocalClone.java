@@ -5,7 +5,7 @@
  */
 package com.ditrix.edt.mcp.server.tools.metadata.clone;
 
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool.NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.NAME;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -100,7 +100,7 @@ record LocalClone(IProject project, String projectName, String fqn, String newNa
             extensionProject, base, baseName);
         if (!ContentHash.matches(current.fingerprint, expectedHash))
         {
-            throw new IllegalArgumentException("Preview scope changed. Run clone_metadata_object without "
+            throw new IllegalArgumentException("Preview scope changed. Run clone_metadata without "
                 + "confirm again, then use its new contentHash and the same transfer selection.");
         }
         WriteScope.recordUndeterminable("native copy may write external files before failure", List.of(projectName));

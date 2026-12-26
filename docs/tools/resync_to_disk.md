@@ -21,7 +21,7 @@ Bulk re-synchronize the in-memory EDT model to the on-disk `src/` files, and rep
 - **Paired tool:** `clean_project` is the reverse, **DISK -> MODEL** - it rebuilds the model from disk and DISCARDS any unsaved in-memory model edits. Save (or resync) pending model changes before running `clean_project`.
 
 ## When to use
-- `update_database` or `import_configuration_from_xml` fails with "object file does not exist - /Subsystems/X.mdo; /Roles/Y.mdo; ..." - the object lives in the model and in `Configuration.mdo` but has no `.mdo` on disk.
+- `update_database` or `import_project` fails with "object file does not exist - /Subsystems/X.mdo; /Roles/Y.mdo; ..." - the object lives in the model and in `Configuration.mdo` but has no `.mdo` on disk.
 - `get_project_errors` shows `md-reference-intergrity` warnings like "a lost reference is set in field X at position N" - `Configuration.mdo` still registers an object whose body was lost (a dangling/orphaned entry that `delete_metadata` cannot remove, because there is no object to delete).
 - A role's rights mention an object that is gone - `get_metadata_details` on the role marks the row `(unresolved)`, or `modify_metadata` refuses a rights edit on that role. This happens when an object is deleted OUTSIDE EDT (a git merge, a file removed on disk); `delete_metadata` itself cleans the role's entries.
 - After a batch of older edits, you want every `.mdo` and `Form.form` queued for rewrite and that queue drained before exporting or updating the database (use `fullExport=true` for that full refresh).
@@ -74,7 +74,7 @@ With `objects`: `success`, `projectName`, `objectsExported`, `revalidate`, `mess
 - Proxy detection reads references WITHOUT resolving them (`eGet(ref, false)`) and only treats an entry as dangling when it is a genuinely unresolvable proxy (a not-yet-loaded but PRESENT object stays); a valid reference is never removed.
 - An `undetermined` entry whose `reason` says the object exists is a stale link, not an orphan: `clean_project` re-reads the role and re-links it. Until then, as with an `absent` one, EDT cannot edit that role's rights.
 - Types with no `src/` directory layout (Language, Style, the Configuration root) are skipped, not reported as missing.
-- After it returns, re-check with `get_project_errors` / `get_problem_summary`; once the dangling entries are removed the `md-reference-intergrity` warnings should be gone and `update_database` / `export_configuration_to_xml` should unblock.
+- After it returns, re-check with `get_project_errors` / `get_project_errors`; once the dangling entries are removed the `md-reference-intergrity` warnings should be gone and `update_database` / `export_configuration_to_xml` should unblock.
 
 ## Vendor support
 The orphaned role-rights sweep leaves a role that vendor support locks untouched: its entries stay, are reported with the reason, and the result carries a warning naming the role. The other roles are cleaned as usual. Allow changes to the role in EDT's support settings to clean it too.

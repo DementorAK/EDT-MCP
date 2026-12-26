@@ -13,7 +13,7 @@ HEADLESS_BASELINE = BASELINE.with_name("stdio-read-headless.json")
 # (the stand's -nl / OS locale). The main baseline holds the English UI; this one the Russian UI.
 RU_HOVER_BASELINE = BASELINE.with_name("stdio-read-windowed-ru.json")
 MOVED_TOOLS = ("get_metadata_objects", "get_metadata_details", "list_modules",
-               "read_method_source", "get_module_structure", "get_symbol_info")
+               "get_module_structure", "get_symbol_info")
 
 # A type link in the hover: the label is the type name in EDT's UI language, the target names the
 # syntax-helper page by the type's ENGLISH name (def_Number) in every UI language.
@@ -91,10 +91,6 @@ def contract_list_modules(invoke, host_kind):
     return count + 1
 
 
-def contract_read_method_source(invoke, host_kind):
-    return _contract("read_method_source", invoke, host_kind)
-
-
 def contract_get_module_structure(invoke, host_kind):
     return _contract("get_module_structure", invoke, host_kind)
 
@@ -129,10 +125,3 @@ def run_runtime_preconditions(invoke):
         error = assert_error(invoke(tool, {"projectName": "TestConfiguration", "applicationId": missing, **extra}))
         assert_contains(error, missing, tool + " must reach native application lookup")
         assert_contains(error, "get_applications", tool + " must give a recovery step")
-    result = invoke("ask_workmate", {"workmateTool": "JShellManual", "workmateArgs": "{}",
-                                     "timeoutSeconds": 15, "waitSeconds": 20})
-    # Without Workmate the admitted job fails, which is an error with the job facts.
-    if failed_job(result) is None:
-        assert_ok(result, "Workmate direct manual job must be admitted even when native authentication is absent")
-        assert_contains(result.text, "# Background job:")
-    assert "disabled by the user" not in result.text and "needs a windowed EDT" not in result.text

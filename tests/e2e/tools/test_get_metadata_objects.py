@@ -362,7 +362,7 @@ def test_invalid_metadatatype_errors_actionably():
 @e2e_test(tool="get_metadata_objects", kind="read")
 def test_subsystem_type_name_lists_fixture_root():
     # Configuration.getSubsystems() exposes addressable top-level roots. Nested subsystems
-    # intentionally belong to list_subsystems, which can represent their tree path.
+    # intentionally belong to get_subsystems, which can represent their tree path.
     r = call("get_metadata_objects", {"projectName": PROJECT, "metadataType": "Subsystem"})
     assert_ok(r, "get_metadata_objects metadataType=Subsystem")
     assert_contains(r.text, "| Subsystem |",

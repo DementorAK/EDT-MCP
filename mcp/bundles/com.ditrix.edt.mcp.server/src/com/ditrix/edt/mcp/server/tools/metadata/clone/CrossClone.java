@@ -5,8 +5,8 @@
  */
 package com.ditrix.edt.mcp.server.tools.metadata.clone;
 
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool.NAME;
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool.TARGET_PROJECT_NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.TARGET_PROJECT_NAME;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -116,7 +116,7 @@ record CrossClone(IProject source, IProject target, String projectName, String t
             new MetadataClonePlan.Origin(source, sourceModel, state.sourceConfig(), object, sourceFs), newName, false);
         if (!ContentHash.matches(current.fingerprint, expectedHash))
         {
-            throw new IllegalArgumentException("Preview scope changed. Run clone_metadata_object without "
+            throw new IllegalArgumentException("Preview scope changed. Run clone_metadata without "
                 + "confirm again with the same targetProjectName, then use its new contentHash.");
         }
         WriteScope.recordUndeterminable("native copy may write external files before failure",

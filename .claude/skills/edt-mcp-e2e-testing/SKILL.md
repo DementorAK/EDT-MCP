@@ -27,21 +27,21 @@ In-suite ratchets (run live with the suite):
 
 ## Launch-preset wire checks
 
-For `EDT_MCP_TOOL_PRESET=analysis-only` or `code-review`, restart EDT for each value and
+For `EDT_MCP_TOOL_PRESET=read-only`, restart EDT with it and
 pass the same variable to `python -m tools.test_preset_launch` from `tests/e2e`. Set
 `EDT_MCP_PROGRESSIVE_DISCLOSURE=false` on EDT. IDs are case-insensitive and trimmed.
 The override is resolved once on first use, including bridge calls and manual starts without
 early startup; stored Tools preferences are untouched by resolution and registry reads,
-including migration state. Predefined override IDs are `all-tools`, `analysis-only`,
-`code-review`, and `development`. Unknown IDs produce one WARNING listing only those IDs and
+including migration state. Predefined override IDs are `all-tools`, `standard`
+and `read-only`. Unknown IDs produce one WARNING listing only those IDs and
 the stored-selection hint, then use stored settings. Unset/blank values and `custom` use the
 stored selection; explicit `custom` logs one INFO line explaining that there is no launch override.
 The Tools tab loads saved settings with their normal migrations and shows a read-only launch
 note. Unchanged OK/Apply preserves the saved selection and preset ID; deliberate edits apply
 on a launch without the override. Use a fresh workspace for each CI preset launch; wire checks
 prove the catalogue, and unit tests prove that the override is not persisted.
-The module skips without a selected read-only preset. Use its direct entry point: the full runner's mandatory
-`clean_project` setup/cleanup is disabled by these presets. See the launch-preset section
+The module skips without the `read-only` preset. Use its direct entry point: the full runner's mandatory
+`clean_project` setup/cleanup is disabled by this preset. See the launch-preset section
 of `tests/e2e/SKILL.md` and `tests/TESTING.md` for the wire assertions and clean-fixture recipe.
 
 Use `harness.call()` for tool calls: it validates successful `structuredContent` against output schemas cached from `tools/list`. Treat a schema failure as a test failure; keep disk and model assertions.
@@ -54,7 +54,7 @@ Use `harness.call()` for tool calls: it validates successful `structuredContent`
    - `write` (file-write, write_module_source) → `assert_diff_contains()` (on disk).
    - `write-metadata` → **on-disk structure + MODEL READ-BACK.** For exports submitted by the call, assert bytes immediately BEFORE another MCP call; metadata writes and `dcs` share `WriteExportBarrier`. A drained queue is not proof of correct bytes. Poll only effects not covered by that submission (generic delete's own removed file, rename/build-external paths). Then read back the model. Use structural elements (`<name>X</name>`, `<catalogs>Type.X</catalogs>`), never bare names. The orchestrator owns fixture/model resets.
    - `action` → usually `assert_no_diff()` + status; never run a destructive happy mutation that corrupts the fixture.
-   - **env-dependent** (form-render JVM flag, LanguageTool, debug no-session) → env-robust branch: real result OR a clear actionable **sentinel**.
+   - **env-dependent** (form-render JVM flag, debug no-session) → env-robust branch: real result OR a clear actionable **sentinel**.
 4. **Negative coverage is MANDATORY** (not just happy): invalid path/object, every XOR/conditional/enum, missing-required, boundaries. Assert **error QUALITY** (`assert_error_quality`): names the bad value + actionable next step. A vague/non-actionable tool error → `# AUDIT:` note + a fix-card; **do NOT weaken the test** to a bad error.
 5. **Anti-cheat (mutation thinking):** "would this test FAIL if the tool were broken?" If not, it's a CHEAT. No trivial asserts, no `assert_no_diff()`-only, no swallowed exceptions, no tolerant matching. A separate anti-cheat reviewer rules REAL/CHEAT.
 6. **Job-capable tools:** route every call through its follower — `clean_call`, `export_call`, `import_xml_call`, `rename_call`, otherwise `follow_pending` (all in `harness`). Only the tests allowlisted in `runner_tests/test_clean_project_calls.py` call `clean_project` directly.

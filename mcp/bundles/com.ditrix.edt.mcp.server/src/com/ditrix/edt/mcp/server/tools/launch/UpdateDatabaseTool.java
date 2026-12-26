@@ -161,7 +161,7 @@ public class UpdateDatabaseTool implements IMcpTool
     {
         return JsonSchemaBuilder.object()
             .stringProperty("launchConfigurationName", //$NON-NLS-1$
-                "Exact runtime-client config name from list_configurations (preferred target).") //$NON-NLS-1$
+                "Exact runtime-client config name from list_launch_configs (preferred target).") //$NON-NLS-1$
             .stringProperty("projectName", //$NON-NLS-1$
                 "EDT project name; required if launchConfigurationName is omitted. An extension " //$NON-NLS-1$
                 + "project without applications of its own targets its base project's application " //$NON-NLS-1$
@@ -866,7 +866,7 @@ public class UpdateDatabaseTool implements IMcpTool
         if (cfg == null)
         {
             return LaunchTarget.error("Launch configuration not found: '" + configName //$NON-NLS-1$
-                + "'. Use list_configurations to see what's available."); //$NON-NLS-1$
+                + "'. Use list_launch_configs to see what's available."); //$NON-NLS-1$
         }
         return resolveLaunchConfigTarget(cfg, applicationId);
     }
@@ -1382,7 +1382,7 @@ public class UpdateDatabaseTool implements IMcpTool
             if (applicationId == null || applicationId.isEmpty())
             {
                 return ToolResult.error("applicationId is required (or pass launchConfigurationName). " //$NON-NLS-1$
-                    + "Use get_applications or list_configurations.").toJson(); //$NON-NLS-1$
+                    + "Use get_applications or list_launch_configs.").toJson(); //$NON-NLS-1$
             }
         }
         return null;
@@ -1760,7 +1760,7 @@ public class UpdateDatabaseTool implements IMcpTool
 
     /**
      * The sentence appended to "Application not found" when the rejected value is one of the two
-     * {@code :}-prefixed identifiers {@code list_configurations} publishes under its
+     * {@code :}-prefixed identifiers {@code list_launch_configs} publishes under its
      * {@code applicationId} key for a configuration whose application binding is absent or
      * unreadable
      * ({@code launch:<configName>} / {@code attach:<configName>}, minted by
@@ -1777,7 +1777,7 @@ public class UpdateDatabaseTool implements IMcpTool
      * <p>The classification is made from the STRING alone — no configuration is looked up — so
      * the wording claims only that the value has the FORM of such an identifier. A value that
      * merely looks like one (a stale id, a hand-typed string) must not be described as something
-     * {@code list_configurations} actually reported.
+     * {@code list_launch_configs} actually reported.
      *
      * <p>Deliberately tests the two prefixes rather than calling
      * {@link LaunchConfigUtils#isSyntheticApplicationId}: that predicate also matches
@@ -1804,7 +1804,7 @@ public class UpdateDatabaseTool implements IMcpTool
             {
                 return ""; //$NON-NLS-1$
             }
-            return " That value has the form of the identifier list_configurations reports for a " //$NON-NLS-1$
+            return " That value has the form of the identifier list_launch_configs reports for a " //$NON-NLS-1$
                 + "launch configuration whose application binding is absent or unreadable, so it " //$NON-NLS-1$
                 + "is not an application id. If '" + configName + "' is a runtime-client " //$NON-NLS-1$ //$NON-NLS-2$
                 + "configuration, pass it as launchConfigurationName instead."; //$NON-NLS-1$
@@ -1817,7 +1817,7 @@ public class UpdateDatabaseTool implements IMcpTool
             {
                 return ""; //$NON-NLS-1$
             }
-            return " That value has the form of the identifier list_configurations reports for an " //$NON-NLS-1$
+            return " That value has the form of the identifier list_launch_configs reports for an " //$NON-NLS-1$
                 + "Attach (debug-server) configuration ('" + configName + "'), so it is not an " //$NON-NLS-1$ //$NON-NLS-2$
                 + "application id — and update_database requires a runtime-client configuration, " //$NON-NLS-1$
                 + "which an Attach configuration is not."; //$NON-NLS-1$

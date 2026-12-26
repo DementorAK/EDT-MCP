@@ -5,9 +5,9 @@
  */
 package com.ditrix.edt.mcp.server.tools.metadata.clone;
 
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataSetTool.FROM_PREFIX;
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataSetTool.TARGET_PROJECT_NAME;
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataSetTool.TO_PREFIX;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.FROM_PREFIX;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.TARGET_PROJECT_NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.TO_PREFIX;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

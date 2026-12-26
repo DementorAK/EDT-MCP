@@ -112,8 +112,8 @@ public class GeneralTabTest
         assertHidden(group);
         assertTrue(tab.getControl().computeSize(SWT.DEFAULT, SWT.DEFAULT).y < expandedHeight);
         assertEquals(Messages.GeneralTab_CopyStdioConfig, copy.getText());
-        assertSame(tab.getControl(), copy.getParent());
-        assertSame(tab.getControl(), plainText.getParent());
+        assertNotSame("the copy button stays outside the hidden HTTP group", group, copy.getParent());
+        assertNotSame(group, plainText.getParent());
         assertTrue(plainText.getVisible());
         assertTrue(field("httpEnabledCheck", Button.class).getVisible());
         assertTrue(store.getBoolean(PreferenceConstants.PREF_HTTP_ENABLED));
@@ -381,7 +381,7 @@ public class GeneralTabTest
             tab.performOk();
             assertTrue(listener.isRunning());
             assertEquals(Messages.GeneralTab_StdioReady, field("stdioStatusLabel", Label.class).getText());
-            assertSame(tab.getControl(), field("stdioStatusLabel", Label.class).getParent());
+            assertNotSame(field("httpGroup", Group.class), field("stdioStatusLabel", Label.class).getParent());
             listener.close();
             tab.refreshServerState();
             assertEquals(Messages.GeneralTab_StdioUnavailable, field("stdioStatusLabel", Label.class).getText());
@@ -426,7 +426,7 @@ public class GeneralTabTest
     {
         McpServerPreferencePage page = new McpServerPreferencePage();
         Object[][] tabs = {{"generalTab", tab}, {"toolsTab", mock(ToolsTab.class)},
-            {"historyTab", mock(HistoryTab.class)}, {"privacyTab", mock(PrivacyTab.class)}};
+            {"historyTab", mock(HistoryTab.class)}};
         for (Object[] entry : tabs)
         {
             Field field = McpServerPreferencePage.class.getDeclaredField((String)entry[0]);

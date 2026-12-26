@@ -36,7 +36,7 @@ def test_unknown_argument_of_a_read_tool_runs_and_names_the_ignored_key():
     ignored = (r.structured or {}).get("ignoredArguments")
     if ignored != ["ful"]:
         raise AssertionError("the answer must list the ignored key: %r" % (r.structured,))
-    text = call("get_edt_version", {"ful": True})
+    text = call("list_projects", {"ful": True})
     assert_ok(text, "a text read tool runs despite an unknown argument")
     assert_contains(text.text, "Ignored argument 'ful'", "the text answer carries the warning")
     clean = call("get_server_status", {})

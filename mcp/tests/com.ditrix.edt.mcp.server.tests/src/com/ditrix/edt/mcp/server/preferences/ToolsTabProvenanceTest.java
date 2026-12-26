@@ -26,7 +26,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import com.ditrix.edt.mcp.server.settings.PreferenceConstants;
-import com.ditrix.edt.mcp.server.tools.WorkmateTools;
 import com.ditrix.edt.mcp.server.utils.ToolParameterSettings;
 import com.ditrix.edt.mcp.server.Activator;
 
@@ -49,9 +48,9 @@ public class ToolsTabProvenanceTest
         store.setDefault(PreferenceConstants.PREF_DISABLED_TOOLS,
             PreferenceConstants.DEFAULT_DISABLED_TOOLS);
         store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS,
-            ToolSettingsService.serializeDisabledTools(ToolPreset.CODE_REVIEW.getDisabledTools()));
+            ToolSettingsService.serializeDisabledTools(ToolPreset.READ_ONLY.getDisabledTools()));
         store.setValue(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION, 12);
-        store.setValue(PRESET_ID, "code-review");
+        store.setValue(PRESET_ID, "read-only");
         Activator activator = mock(Activator.class);
         when(activator.getPreferenceStore()).thenReturn(store);
         plugin = Activator.class.getDeclaredField("plugin");
@@ -61,10 +60,8 @@ public class ToolsTabProvenanceTest
 
         // Skip widget construction; the edit, defaults and save paths below are real methods.
         tab = mock(ToolsTab.class, CALLS_REAL_METHODS);
-        selection = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        selection = new HashSet<>(ToolPreset.READ_ONLY.getDisabledTools());
         setField("disabledTools", selection);
-        setField("workmate", new WorkmateSelection(WorkmateTools.empty("Unavailable"), selection, false));
-        setField("useWorkmate", mock(Button.class));
         // CALLS_REAL_METHODS skips construction: mirror both constructor reads explicitly.
         setField("selectedPreset", ToolPreset.fromId(ToolSettingsService.getInstance().getPresetId()));
         setField("destructiveAllowedTools", new HashSet<String>());
@@ -86,24 +83,24 @@ public class ToolsTabProvenanceTest
     @Test
     public void testCheckboxEditIsLocalUntilSaveAndKeepsIdentity() throws Exception
     {
-        edit("get_edt_version", false);
-        assertEquals("pending edits must not write preferences", "code-review", store.getString(PRESET_ID));
+        edit("get_markers", false);
+        assertEquals("pending edits must not write preferences", "read-only", store.getString(PRESET_ID));
         assertFalse(ToolSettingsService.parseDisabledTools(
-            store.getString(PreferenceConstants.PREF_DISABLED_TOOLS)).contains("get_edt_version"));
+            store.getString(PreferenceConstants.PREF_DISABLED_TOOLS)).contains("get_markers"));
         tab.performOk();
-        assertEquals("code-review", store.getString(PRESET_ID));
+        assertEquals("read-only", store.getString(PRESET_ID));
         assertTrue(ToolSettingsService.parseDisabledTools(
-            store.getString(PreferenceConstants.PREF_DISABLED_TOOLS)).contains("get_edt_version"));
+            store.getString(PreferenceConstants.PREF_DISABLED_TOOLS)).contains("get_markers"));
     }
 
     @Test
     public void testReturningCheckboxesToAPresetShapeKeepsProvenance() throws Exception
     {
-        edit("get_edt_version", false);
-        edit("get_edt_version", true);
+        edit("get_markers", false);
+        edit("get_markers", true);
         tab.performOk();
-        assertEquals(ToolPreset.CODE_REVIEW.getDisabledTools(), selection);
-        assertEquals("code-review", store.getString(PRESET_ID));
+        assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), selection);
+        assertEquals("read-only", store.getString(PRESET_ID));
     }
 
     @Test
@@ -111,7 +108,7 @@ public class ToolsTabProvenanceTest
     {
         edit(ToolGroup.DEBUG, true);
         tab.performOk();
-        assertEquals("code-review", store.getString(PRESET_ID));
+        assertEquals("read-only", store.getString(PRESET_ID));
         assertFalse(selection.contains("set_breakpoint"));
     }
 
@@ -119,11 +116,11 @@ public class ToolsTabProvenanceTest
     public void testRestoreDefaultsClearsPresetOnSave()
     {
         tab.performDefaults();
-        assertEquals("defaults are pending until save", "code-review", store.getString(PRESET_ID));
-        assertEquals(Set.of("git", "ask_workmate", "get_form_screenshot"), selection);
+        assertEquals("defaults are pending until save", "read-only", store.getString(PRESET_ID));
+        assertEquals(Set.of("git", "get_form_screenshot"), selection);
         tab.performOk();
         assertEquals("custom", store.getString(PRESET_ID));
-        assertEquals(Set.of("git", "ask_workmate", "get_form_screenshot"), ToolSettingsService.parseDisabledTools(
+        assertEquals(Set.of("git", "get_form_screenshot"), ToolSettingsService.parseDisabledTools(
             store.getString(PreferenceConstants.PREF_DISABLED_TOOLS)));
     }
 
@@ -168,18 +165,18 @@ public class ToolsTabProvenanceTest
     @Test
     public void testPresetDropdownRecordsTheChosenPresetOnlyOnSave() throws Exception
     {
-        tab.selectPreset(ToolPreset.DEVELOPMENT);
-        assertEquals(ToolPreset.DEVELOPMENT.getDisabledTools(), selection);
-        assertEquals("code-review", store.getString(PRESET_ID));
+        tab.selectPreset(ToolPreset.STANDARD);
+        assertEquals(ToolPreset.STANDARD.getDisabledTools(), selection);
+        assertEquals("read-only", store.getString(PRESET_ID));
         tab.performOk();
-        assertEquals("development", store.getString(PRESET_ID));
+        assertEquals("standard", store.getString(PRESET_ID));
     }
 
     @Test
     public void testCustomDropdownClearsProvenanceWithoutChangingCheckboxes() throws Exception
     {
         tab.selectPreset(ToolPreset.CUSTOM);
-        assertEquals(ToolPreset.CODE_REVIEW.getDisabledTools(), selection);
+        assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), selection);
         tab.performOk();
         assertEquals("custom", store.getString(PRESET_ID));
     }
@@ -188,8 +185,8 @@ public class ToolsTabProvenanceTest
     public void testUnchangedSaveKeepsConstructorLoadedCodeReview()
     {
         tab.performOk();
-        assertEquals("code-review", store.getString(PRESET_ID));
-        assertEquals(ToolPreset.CODE_REVIEW.getDisabledTools(), selection);
+        assertEquals("read-only", store.getString(PRESET_ID));
+        assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), selection);
     }
 
     @Test
@@ -200,7 +197,7 @@ public class ToolsTabProvenanceTest
             ToolSettingsService.serializeDisabledTools(selection));
         setField("selectedPreset", ToolPreset.fromId(ToolSettingsService.getInstance().getPresetId()));
         tab.performOk();
-        assertEquals("code-review", store.getString(PRESET_ID));
+        assertEquals("read-only", store.getString(PRESET_ID));
         assertFalse(selection.contains("get_job_status"));
     }
 
@@ -209,7 +206,7 @@ public class ToolsTabProvenanceTest
     {
         edit("apply_quick_fix", true);
         tab.performOk();
-        assertEquals("code-review", store.getString(PRESET_ID));
+        assertEquals("read-only", store.getString(PRESET_ID));
         assertFalse(selection.contains("apply_quick_fix"));
     }
 
@@ -223,7 +220,7 @@ public class ToolsTabProvenanceTest
         verify(presetCombo).select(ToolPreset.CUSTOM.ordinal());
         tab.performOk();
         assertEquals("custom", store.getString(PRESET_ID));
-        assertEquals(ToolPreset.CODE_REVIEW.getDisabledTools(), selection);
+        assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), selection);
     }
 
     private void edit(Object element, boolean checked) throws Exception

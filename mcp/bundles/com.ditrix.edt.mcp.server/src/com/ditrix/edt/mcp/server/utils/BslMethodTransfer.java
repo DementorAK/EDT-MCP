@@ -207,7 +207,7 @@ public final class BslMethodTransfer
                 return Result.refused(METHOD + span.name + "' in '" + sourceLabel //$NON-NLS-1$
                     + "' is inside or crosses a #If block (opened at line " + opened //$NON-NLS-1$
                     + "): copying it would drop the condition. Nothing was written. Copy it with " //$NON-NLS-1$
-                    + "read_method_source and source, keeping the #If lines."); //$NON-NLS-1$
+                    + "read_module_source and source, keeping the #If lines."); //$NON-NLS-1$
             }
             for (int line = span.startLine; line < span.declarationLine && interceptionVeto != null; line++)
             {

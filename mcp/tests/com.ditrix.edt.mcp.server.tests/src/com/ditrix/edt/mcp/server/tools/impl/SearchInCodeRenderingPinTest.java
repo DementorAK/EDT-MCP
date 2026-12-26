@@ -355,13 +355,13 @@ public class SearchInCodeRenderingPinTest
     }
 
     @Test
-    public void testFilesModeUsesAliasAndLimitTakesPrecedence()
+    public void testFilesModePagesWithLimitAndOffset()
     {
-        String alias = search("needle", "outputMode", "files", "maxResults", "1"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
-        assertTrue(alias, alias.contains("**Total matching lines:** 4 in **3** files (showing 1-1 of 3; next page: offset=1)")); //$NON-NLS-1$
-        assertTrue(alias, alias.contains(MarkdownUtils.tableRow("CommonModule.Alpha", "Module", "1", "Foo"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        assertFalse(alias, alias.contains("CommonModule.Beta")); //$NON-NLS-1$
-        String limit = search("needle", "outputMode", "files", "maxResults", "1", "limit", "2", "offset", "1"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$ //$NON-NLS-9$
+        String first = search("needle", "outputMode", "files", "limit", "1"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        assertTrue(first, first.contains("**Total matching lines:** 4 in **3** files (showing 1-1 of 3; next page: offset=1)")); //$NON-NLS-1$
+        assertTrue(first, first.contains(MarkdownUtils.tableRow("CommonModule.Alpha", "Module", "1", "Foo"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertFalse(first, first.contains("CommonModule.Beta")); //$NON-NLS-1$
+        String limit = search("needle", "outputMode", "files", "limit", "2", "offset", "1"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$ //$NON-NLS-9$
         assertTrue(limit, limit.contains("**Total matching lines:** 4 in **3** files (showing 2-3 of 3)")); //$NON-NLS-1$
         assertTrue(limit, limit.contains(MarkdownUtils.tableRow("CommonModule.Beta", "Module", "2", "module body"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         assertTrue(limit, limit.contains(MarkdownUtils.tableRow("Document.Doc", "ObjectModule", "1", "module body"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$

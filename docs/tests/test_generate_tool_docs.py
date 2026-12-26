@@ -34,7 +34,7 @@ class GenerateToolDocsTest(unittest.TestCase):
                 uri = params["uri"]
                 return {"contents": [{"uri": uri, "text": guides[uri.removeprefix("guide://")]}]}
             if method == "tools/call":
-                if params["name"] == "list_toolsets":
+                if params["name"] == "toolsets":
                     return {"structuredContent": {
                         "progressiveDisclosure": False,
                         "toolsets": [{"id": "test", "title": "Test tools", "tools": sorted(guides)}],

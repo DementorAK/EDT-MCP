@@ -98,15 +98,6 @@ public class ClientUiTest
         assertTrue(managers.get(0).operations().contains("stop"));
     }
 
-    @Test public void aRefusalCarriesTheStateOfTheClient()
-    {
-        answers = command -> "connect".equals(command.get("op").getAsString()) ? DONE
-            : "{\"ok\":false,\"error\":\"No element\",\"state\":{\"activeWindow\":\"Question\"}}";
-        ClientRefusal refusal = assertThrows(ClientRefusal.class, () -> ui.call(launch(), "act", Map.of(), 20_000));
-        assertEquals("No element", refusal.getMessage());
-        assertEquals("Question", refusal.state().get("activeWindow").getAsString());
-    }
-
     @Test public void aLostConnectionIsMadeAnew() throws Exception
     {
         ILaunch launch = launch();
@@ -152,26 +143,23 @@ public class ClientUiTest
         assertEquals("8.3.27.1", new Endpoint(Path.of("x86_64", "8.3.27.1"), 1).version());
     }
 
-    @Test public void aRefusalIsWithheldWhileRedactionIsOn()
+    @Test public void aRefusalCarriesTheStateOfTheClient()
     {
         JsonObject state = new JsonObject();
-        state.addProperty("activeWindow", "Ivan Petrov");
-        ClientUiAnswers.Call call = () -> { throw new ClientRefusal("No row for Ivan Petrov", state); };
-        String open = ClientUiAnswers.answer("client_ui_action", true, false, call);
-        assertTrue(open, open.contains("No row for Ivan Petrov") && open.contains("\"state\""));
-        String redacted = ClientUiAnswers.answer("client_ui_action", true, true, call);
-        assertFalse(redacted, redacted.contains("Petrov"));
-        assertTrue(redacted, redacted.contains("get_client_ui"));
+        state.addProperty("activeWindow", "Goods");
+        String answer = ClientUiAnswers.answer("client_ui_action", true,
+            () -> { throw new ClientRefusal("No row for Milk", state); });
+        assertTrue(answer, answer.contains("No row for Milk") && answer.contains("\"state\""));
     }
 
     @Test public void onlyAnActionIsMarkedAsPossiblyDone()
     {
-        String unknown = ClientUiAnswers.answer("client_ui_action", true, false,
+        String unknown = ClientUiAnswers.answer("client_ui_action", true,
             () -> { throw new ClientUi.UnknownOutcome("No answer.", null); });
         assertTrue(unknown, unknown.contains("\"mutationOutcomeUnknown\"") && unknown.contains("get_client_ui"));
         for (boolean action : new boolean[] { true, false })
         {
-            String interrupted = ClientUiAnswers.answer("tool", action, false, () -> { throw new InterruptedException(); });
+            String interrupted = ClientUiAnswers.answer("tool", action, () -> { throw new InterruptedException(); });
             assertTrue(Thread.interrupted());
             assertEquals(interrupted, action, interrupted.contains("\"mutationOutcomeUnknown\""));
         }
@@ -181,7 +169,7 @@ public class ClientUiTest
     {
         JsonObject answer = new JsonObject();
         answer.addProperty("activeWindow", "Goods");
-        String result = ClientUiAnswers.answer("get_client_ui", false, true, () -> answer);
+        String result = ClientUiAnswers.answer("get_client_ui", false, () -> answer);
         assertTrue(result, result.contains("\"activeWindow\"") && result.contains("Goods") && result.contains("true"));
     }
 }

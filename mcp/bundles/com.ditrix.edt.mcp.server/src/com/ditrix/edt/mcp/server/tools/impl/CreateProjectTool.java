@@ -6,6 +6,7 @@
 
 package com.ditrix.edt.mcp.server.tools.impl;
 
+import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
@@ -65,8 +66,8 @@ import com.ditrix.edt.mcp.server.protocol.McpKeys;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
 import com.ditrix.edt.mcp.server.tools.base.OperationJob;
-import com.ditrix.edt.mcp.server.tools.impl.ImportConfigurationFromXmlTool.ImportClaim;
-import com.ditrix.edt.mcp.server.tools.impl.ImportConfigurationFromXmlTool.StartedImport;
+import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport.ImportClaim;
+import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport.StartedImport;
 import com.ditrix.edt.mcp.server.tools.project.ProjectCreationInputs;
 import com.ditrix.edt.mcp.server.tools.project.ProjectCreationInputs.CompatModeResolution;
 import com.ditrix.edt.mcp.server.tools.project.ProjectCreationInputs.ConfigurationServices;
@@ -2044,7 +2045,7 @@ public class CreateProjectTool implements IMcpTool
         StartedImport started;
         try
         {
-            started = ImportConfigurationFromXmlTool.startClaimedImport(projectName, location, jobs,
+            started = XmlConfigurationImport.startClaimedImport(projectName, location, jobs,
                 () -> OperationJob.start(jobs, call, steps -> steps.markUnproven(
                     LocationScrubber.scrubAnswer(createClaimed(steps, creation, concluded)))));
         }
@@ -2054,7 +2055,7 @@ public class CreateProjectTool implements IMcpTool
         }
         if (started.running != null)
         {
-            return ToolResult.error(ImportConfigurationFromXmlTool.importInProgressMessage(projectName, location,
+            return ToolResult.error(XmlConfigurationImport.importInProgressMessage(projectName, location,
                 started.running)).toJson();
         }
         return OperationJob.await(jobs, call, started.job.getId(), waitSeconds);
@@ -2068,9 +2069,9 @@ public class CreateProjectTool implements IMcpTool
      */
     static String creationRefusal(String projectName)
     {
-        ImportClaim claim = ImportConfigurationFromXmlTool.importClaimedAt(projectName);
+        ImportClaim claim = XmlConfigurationImport.importClaimedAt(projectName);
         return claim == null || !claim.isCreation() ? null
-            : ToolResult.error(ImportConfigurationFromXmlTool.importInProgressMessage(projectName, claim)).toJson();
+            : ToolResult.error(XmlConfigurationImport.importInProgressMessage(projectName, claim)).toJson();
     }
 
     /** The job: re-checks the name under the claim, commits, runs EDT's create and concludes it. */

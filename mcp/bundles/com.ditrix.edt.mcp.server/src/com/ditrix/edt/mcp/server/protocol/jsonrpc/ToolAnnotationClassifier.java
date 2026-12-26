@@ -41,14 +41,13 @@ public final class ToolAnnotationClassifier
      *
      * <p>Deliberately NOT here, despite mutating state: {@code clean_project} (a rebuild /
      * revalidation - it discards only UNSAVED model changes, which is recoverable, and does not
-     * delete persisted data) and {@code import_configuration_from_xml} (creates a NEW project and
+     * delete persisted data) and {@code import_project} (creates a NEW project and
      * REFUSES to overwrite an existing one, so it is recoverable by deleting the new project).
      * Marking those {@code destructiveHint=true} would mislead a client into treating safe,
      * recoverable operations as irreversible. They classify as ordinary non-destructive writes.</p>
      */
     private static final Set<String> DESTRUCTIVE_TOOLS = Set.of(
-        "clone_metadata_object",
-        "clone_metadata_set",
+        "clone_metadata",
         "delete_metadata", //$NON-NLS-1$
         "apply_metadata_changes", //$NON-NLS-1$
         "update_database", //$NON-NLS-1$
@@ -78,7 +77,6 @@ public final class ToolAnnotationClassifier
      * "other writes" bucket and are published to clients as mutations.
      */
     private static final Set<String> READ_ONLY_TOOLS = Set.of(
-        "semantic_search",
         "go_to_definition", //$NON-NLS-1$
         "debug_status", //$NON-NLS-1$
         // observes a debug session; the snapshot it records is our own registry, not the debuggee
@@ -93,7 +91,7 @@ public final class ToolAnnotationClassifier
     /**
      * Classifies a tool by name into a set of MCP behavioral hints.
      *
-     * @param toolName the tool name (e.g. {@code "get_edt_version"}); may be {@code null}
+     * @param toolName the tool name (e.g. {@code "get_applications"}); may be {@code null}
      * @return the derived annotations (never {@code null})
      */
     public static ToolAnnotations classify(String toolName)

@@ -42,7 +42,7 @@ public class RouteMapMigrationTest
         store.addPropertyChangeListener(event -> writes.add(event.getProperty()));
         ToolSettingsService.ensureMigratedForTest(store);
         Set<String> expected = new HashSet<>(Set.of("owner_disabled_tool", "get_form_screenshot", TOOL));
-        ToolMigrationTestSupport.addReadOnlyAdditionsAfter(16, ToolPreset.CODE_REVIEW, expected);
+        ToolMigrationTestSupport.addReadOnlyAdditionsAfter(16, LegacyPreset.CODE_REVIEW, expected);
         assertEquals(expected, disabled(store));
         assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
         assertEquals(List.of(PreferenceConstants.PREF_DISABLED_TOOLS,

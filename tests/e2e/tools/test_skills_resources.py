@@ -132,7 +132,7 @@ def test_guides_name_the_skills_of_their_tool():
 
     Mutation thinking: a pointer appended to the guide tail is cut from the default view of a guide with
     topics; a pointer hand-written per tool or dropped from the renderer misses the exact line here; a
-    pointer added to every guide shows up on get_edt_version, which no skill lists.
+    pointer added to every guide shows up on get_server_status, which no skill lists.
     """
     one = "Skill: `edt-module-address`: load it by name, or resources/read `skill://edt-module-address/SKILL.md`."
     guide = _guide("list_modules")
@@ -143,6 +143,6 @@ def test_guides_name_the_skills_of_their_tool():
     guide = _guide("read_module_source")
     if ("\n\n%s\n\n## Parameters\n" % two) not in guide:
         _fail("the read_module_source guide must name both skills in listing order: %r" % guide[:600])
-    if "skill://" in _guide("get_edt_version"):
+    if "skill://" in _guide("get_server_status"):
         _fail("a tool no skill lists must not carry a skill pointer")
     assert_no_diff("reading guides must not modify the project")

@@ -541,7 +541,7 @@ public final class LaunchLifecycleUtils
         if (missingTarget(projectName) || missingTarget(applicationId))
         {
             return new LaunchOperation(null, "The launch target's project/application could not be resolved. "
-                + "Check list_configurations and get_applications before retrying launch.");
+                + "Check list_launch_configs and get_applications before retrying launch.");
         }
         LaunchLock lock = lockFor(projectName, applicationId);
         boolean reentrant = lock.isHeldByCurrentThread();

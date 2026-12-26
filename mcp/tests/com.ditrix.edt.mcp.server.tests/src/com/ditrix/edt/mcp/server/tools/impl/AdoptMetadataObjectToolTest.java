@@ -344,7 +344,7 @@ public class AdoptMetadataObjectToolTest
     @Test
     public void testEverySpellingTheIssueTriedReachesTheRussianNestedSubsystem()
     {
-        // #708 step 2: the chain exactly as list_subsystems printed it, then the Russian and the
+        // #708 step 2: the chain exactly as get_subsystems printed it, then the Russian and the
         // plural spellings - every one of them answered "Object not found".
         assertSame(stockPlanning, resolve("Subsystem." + RU_PLANNING + ".Subsystem." + RU_STOCK_PLANNING)); //$NON-NLS-1$ //$NON-NLS-2$
         assertSame(stockPlanning, resolve(RU_SUBSYSTEM + "." + RU_PLANNING + "." + RU_SUBSYSTEM + "." //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
@@ -421,7 +421,7 @@ public class AdoptMetadataObjectToolTest
     @Test
     public void testASubsystemIsNamedByItsCanonicalChainOfStoredNames()
     {
-        // The caller's mixed spelling and letter case come back as list_subsystems prints the chain.
+        // The caller's mixed spelling and letter case come back as get_subsystems prints the chain.
         assertEquals("Subsystem.Sales.Subsystem.Orders", //$NON-NLS-1$
             name(RU_SUBSYSTEM + ".sales." + RU_SUBSYSTEMS + ".orders")); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("Subsystem." + RU_PLANNING + ".Subsystem." + RU_STOCK_PLANNING, //$NON-NLS-1$ //$NON-NLS-2$

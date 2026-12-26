@@ -8,7 +8,7 @@ from the Java tools: re-run this whenever tools change.
 
 Outputs:
   docs/tools/<tool>.md     one rendered guide per tool
-  docs/tools/README.md     an index grouped by toolset (from list_toolsets), linking
+  docs/tools/README.md     an index grouped by toolset (from toolsets), linking
                            to each tool doc
   docs/tool-overviews.md   refreshed membership with maintained usage summaries
 
@@ -167,10 +167,10 @@ def main():
         sys.exit(1)
     tools_by_name = {t["name"]: t for t in tools}
 
-    # Toolset grouping for the index (best-effort: if list_toolsets is hidden/absent,
+    # Toolset grouping for the index (best-effort: if toolsets is hidden/absent,
     # fall back to a single flat group).
     #
-    # list_toolsets also names tools that tools/list does NOT return: a toolset that is OFF by
+    # toolsets also names tools that tools/list does NOT return: a toolset that is OFF by
     # default (today: `git`) stays hidden until the user enables it. Generating solely from
     # tools/list therefore silently dropped such a tool from a reference that calls itself full -
     # the count read one short and the page did not exist at all. Their names are collected here
@@ -180,13 +180,13 @@ def main():
     groups = []  # list of (title, description, [tool names])
     hidden = set()
     # Absence from tools/list has TWO different causes and only one of them means "disabled":
-    # with progressive disclosure ON the server hides every non-core toolset until enable_toolset
+    # with progressive disclosure ON the server hides every non-core toolset until toolsets(action=enable)
     # reveals it, so labelling those "not enabled by default" would tell readers that the metadata /
     # debug / code tools are off - which they are not. The flag says which world we are in; when it
     # is on, the run cannot tell the two apart, so it labels nothing.
     disclosure = False
     try:
-        ts = call_structured(url, "list_toolsets", {})
+        ts = call_structured(url, "toolsets", {})
         disclosure = bool(ts.get("progressiveDisclosure"))
         for toolset in ts.get("toolsets", []):
             tnames = sorted(toolset.get("tools", []))
@@ -195,7 +195,7 @@ def main():
                 groups.append((toolset.get("title") or toolset.get("id"),
                                toolset.get("description") or "", tnames))
     except Exception as e:  # noqa: BLE001
-        print("list_toolsets unavailable (%s) — using a flat index" % e, file=sys.stderr)
+        print("toolsets unavailable (%s) — using a flat index" % e, file=sys.stderr)
 
     names = sorted(set(tools_by_name) | hidden)
     # Only a tool missing from tools/list while progressive disclosure is OFF is genuinely disabled.

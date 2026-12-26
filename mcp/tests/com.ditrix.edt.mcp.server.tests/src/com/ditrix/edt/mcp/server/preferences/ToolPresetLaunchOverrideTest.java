@@ -28,7 +28,7 @@ public class ToolPresetLaunchOverrideTest extends ToolPresetSessionTestSupport
 {
     private static final Set<String> WRITERS = Set.of("switch_git_branch", "create_git_branch",
         "set_branch_infobase", "create_project", "resync_to_disk", "clean_project");
-    private static final Set<String> KEEPS = Set.of("compare_configurations", "enable_toolset",
+    private static final Set<String> KEEPS = Set.of("compare_configurations", "toolsets",
         "revalidate_objects");
 
     @Test
@@ -47,9 +47,23 @@ public class ToolPresetLaunchOverrideTest extends ToolPresetSessionTestSupport
     @Test
     public void testLaunchTrimsThePresetId() throws Exception
     {
-        launch("  code-review  ");
-        assertEquals(ToolPreset.CODE_REVIEW, activePreset());
-        assertEquals(ToolPreset.CODE_REVIEW.getDisabledTools(), service.getDisabledTools());
+        launch("  read-only  ");
+        assertEquals(ToolPreset.READ_ONLY, activePreset());
+        assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), service.getDisabledTools());
+    }
+
+    /** A launch script written for an earlier version keeps its promise. */
+    @Test
+    public void testRemovedPresetIdsUseTheirSuccessors() throws Exception
+    {
+        for (String id : List.of("analysis-only", "code-review", "Code-Review"))
+        {
+            launch(id);
+            assertEquals(id, ToolPreset.READ_ONLY, activePreset());
+        }
+        launch("development");
+        assertEquals(ToolPreset.STANDARD, activePreset());
+        assertTrue("a removed preset must not warn", presetWarnings().isEmpty());
     }
 
     @Test
@@ -71,23 +85,16 @@ public class ToolPresetLaunchOverrideTest extends ToolPresetSessionTestSupport
     @Test
     public void testPresetIdsAreCaseInsensitive() throws Exception
     {
-        launch("CODE-REVIEW");
-        assertEquals(ToolPreset.CODE_REVIEW, activePreset());
-        assertEquals(ToolPreset.CODE_REVIEW.getDisabledTools(), service.getDisabledTools());
+        launch("READ-ONLY");
+        assertEquals(ToolPreset.READ_ONLY, activePreset());
+        assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), service.getDisabledTools());
         assertTrue("case-insensitive enum IDs must not warn", presetWarnings().isEmpty());
     }
 
     @Test
-    public void testAnalysisOnlySessionAppliesToVisibleTools() throws Exception
+    public void testReadOnlySessionAppliesToVisibleTools() throws Exception
     {
-        assertReadOnlyVisibility(ToolPreset.ANALYSIS_ONLY);
-        assertFalse(visibleNames().contains("read_module_source"));
-    }
-
-    @Test
-    public void testCodeReviewSessionAppliesToVisibleTools() throws Exception
-    {
-        assertReadOnlyVisibility(ToolPreset.CODE_REVIEW);
+        assertReadOnlyVisibility(ToolPreset.READ_ONLY);
         assertTrue(visibleNames().contains("read_module_source"));
     }
 
@@ -98,9 +105,9 @@ public class ToolPresetLaunchOverrideTest extends ToolPresetSessionTestSupport
         Map<String, String> before = snapshot();
         List<String> writes = new ArrayList<>();
         store.addPropertyChangeListener(event -> writes.add(event.getProperty()));
-        launch("analysis-only");
-        assertEquals(ToolPreset.ANALYSIS_ONLY.getDisabledTools(), service.getDisabledTools());
-        assertEquals(ToolPreset.ANALYSIS_ONLY, activePreset());
+        launch("read-only");
+        assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), service.getDisabledTools());
+        assertEquals(ToolPreset.READ_ONLY, activePreset());
         assertTrue(visibleNames().contains("list_projects"));
         assertEquals("launch and registry reads must not save or migrate the user's store", before, snapshot());
         assertTrue("no preference changes: " + writes, writes.isEmpty());
@@ -117,13 +124,13 @@ public class ToolPresetLaunchOverrideTest extends ToolPresetSessionTestSupport
     }
 
     @Test
-    public void testDevelopmentSessionKeepsWritersAndDisablesDebugging() throws Exception
+    public void testStandardSessionKeepsWritersAndDebugging() throws Exception
     {
-        launch("development");
-        assertEquals(ToolPreset.DEVELOPMENT, activePreset());
-        assertEquals(ToolPreset.DEVELOPMENT.getDisabledTools(), service.getDisabledTools());
+        launch("standard");
+        assertEquals(ToolPreset.STANDARD, activePreset());
+        assertEquals(ToolPreset.STANDARD.getDisabledTools(), service.getDisabledTools());
         assertTrue(visibleNames().containsAll(WRITERS));
-        assertFalse(visibleNames().contains("set_breakpoint"));
+        assertTrue(visibleNames().contains("set_breakpoint"));
         assertFalse(visibleNames().contains("git"));
     }
 
@@ -132,8 +139,8 @@ public class ToolPresetLaunchOverrideTest extends ToolPresetSessionTestSupport
     {
         for (String value : new String[] {null, "", "  ", "custom"})
         {
-            launch("analysis-only");
-            assertEquals(ToolPreset.ANALYSIS_ONLY.getDisabledTools(), service.getDisabledTools());
+            launch("read-only");
+            assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), service.getDisabledTools());
             launch(value);
             assertEquals(storedDisabled(), service.getDisabledTools());
             assertEquals("custom", service.getPresetId());

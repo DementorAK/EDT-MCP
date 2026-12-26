@@ -1,23 +1,14 @@
 """Black-box contract tests for shared background-job polling."""
 
-import os
-
 from harness import (
     PROJECT,
-    E2ESkip,
     assert_error,
     assert_error_quality,
     assert_no_diff,
-    assert_ok,
     call,
     e2e_test,
     failed_job,
     started_job_id,
-)
-
-
-WORKMATE_ENABLED = os.environ.get("EDT_MCP_WORKMATE_E2E", "").strip() not in (
-    "", "0", "false", "no"
 )
 
 
@@ -83,38 +74,4 @@ def test_get_job_status_reports_a_failed_job_as_an_error():
     assert job and job["owningTool"] == "compare_configurations" and job["elapsed"], payload
     assert job["progress"] and all(entry["at"] and entry["message"] for entry in job["progress"]), job
     assert "mutationCommitted" not in payload and "mutationOutcomeUnknown" not in payload, payload
-    assert_no_diff()
-
-
-@e2e_test(tool="get_job_status", kind="read")
-def test_get_job_status_polls_a_real_workmate_job_when_enabled():
-    if not WORKMATE_ENABLED:
-        raise E2ESkip(
-            "requires EDT_MCP_WORKMATE_E2E=1 and an enabled ask_workmate tool"
-        )
-
-    started = call(
-        "ask_workmate",
-        {
-            "question": "Reply with exactly JOB_STATUS_E2E_OK. Do not call tools.",
-            "maxToolRounds": 1,
-            "timeoutSeconds": 30,
-            "waitSeconds": 0,
-        },
-    )
-    job_id = started_job_id(started, "start a real background job")
-    polled = call("get_job_status", {"jobId": job_id, "waitSeconds": 5})
-    failed = failed_job(polled)
-    if failed:
-        # Workmate not signed in, switched off or absent: the poll is the owner's error.
-        assert failed["owningTool"] == "ask_workmate" and polled.structured["jobId"] == job_id, polled.structured
-        assert_no_diff()
-        return
-    assert_ok(polled, "poll the real Workmate job")
-    if "# Background job:" not in polled.text:
-        raise AssertionError("missing shared job snapshot heading: " + polled.text)
-    if "| owningTool | ask_workmate |" not in polled.text:
-        raise AssertionError("snapshot did not retain the owning tool: " + polled.text)
-    if "| jobId | %s |" % job_id not in polled.text:
-        raise AssertionError("snapshot changed the jobId: " + polled.text)
     assert_no_diff()

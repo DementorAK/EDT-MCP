@@ -56,7 +56,7 @@ ACTION-TOOL SAFETY (why the happy path is safe here):
 
 ENVIRONMENT ROBUSTNESS:
   Whether com._1c.g5.v8.dt.cli.api is installed in THIS EDT is environment-
-  dependent (like LanguageTool for the translation tools). So the happy path has
+  dependent. So the happy path has
   two correct branches:
     - API present  -> real success contract (FrontMatter status + XML files land
                       in the temp dir) — mutation-sensitive: a no-op / wrong status

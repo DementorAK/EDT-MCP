@@ -127,7 +127,7 @@ final class CreateNestedSubsystem
             String parentFqn = SubsystemUtils.chainFqn(req.chain, parentDepth);
             return () -> ToolResult.error("Parent subsystem not found: " + parentFqn //$NON-NLS-1$
                 + ". A nested subsystem is created under an EXISTING parent, so create '" //$NON-NLS-1$
-                + parentFqn + "' first (or fix the spelling). Use list_subsystems to see the " //$NON-NLS-1$
+                + parentFqn + "' first (or fix the spelling). Use get_subsystems to see the " //$NON-NLS-1$
                 + "subsystem tree." + MetadataNodeResolver.yoNotFoundHint(parentFqn)).toJson(); //$NON-NLS-1$
         }
         String requestedFqn = SubsystemUtils.chainFqn(req.chain, req.chain.length);

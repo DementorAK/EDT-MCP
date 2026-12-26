@@ -65,12 +65,6 @@ jobs:
           bash "$GITHUB_WORKSPACE/.github/scripts/mvn-retry.sh" -f proxy/pom.xml clean verify --batch-mode --no-transfer-progress
           cp proxy/target/edt-mcp-proxy-*.jar "edt-mcp-proxy-$GITHUB_REF_NAME.jar"
 
-      - name: Verify ordinary p2 metadata
-        run: |
-          set -euo pipefail
-          ORDINARY=mcp/repositories/com.ditrix.edt.mcp.server.repository/target/repository
-          java source/VerifySemanticRepository.java "$ORDINARY" full
-
       - name: Package archive
         run: |
           cd mcp/repositories/com.ditrix.edt.mcp.server.repository/target/repository

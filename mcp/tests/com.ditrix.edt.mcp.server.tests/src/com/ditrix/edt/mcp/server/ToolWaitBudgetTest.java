@@ -200,7 +200,8 @@ public class ToolWaitBudgetTest
 
     /** Arguments a tool checks before its wait. */
     private static final Map<String, Map<String, String>> REACH_THE_WAIT_CHECK = Map.of(
-        "get_comparison_node", Map.of("objectFqn", "Catalog.Absent")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        "get_comparison_node", Map.of("objectFqn", "Catalog.Absent"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        "import_project", Map.of("path", "workspace/Absent", "projectName", "Absent")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
     private static final String WAIT = "waitSeconds"; //$NON-NLS-1$
 

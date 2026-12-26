@@ -31,7 +31,7 @@ import com.ditrix.edt.mcp.server.protocol.ToolResult;
 /**
  * Registers an existing project folder in the workspace in place - the "Import existing projects
  * into workspace" mechanics shared by the startup importer ({@code EDT_MCP_IMPORT_PROJECTS}) and
- * {@code import_existing_project}.
+ * {@code import_project}.
  *
  * <p>The project lives where it is (a git checkout, say): nothing is copied, moved or deleted.
  */
@@ -302,7 +302,7 @@ public final class WorkspaceProjectImport
         {
             return "The " + folder.kind().label() + " '" + folder.name() //$NON-NLS-1$ //$NON-NLS-2$
                 + "' declares Base-Project '" + base + "' (DT-INF/PROJECT.PMF), which is not in the workspace. " //$NON-NLS-1$ //$NON-NLS-2$
-                + "Import the base project '" + base + "' first (import_existing_project on its folder), " //$NON-NLS-1$ //$NON-NLS-2$
+                + "Import the base project '" + base + "' first (import_project on its folder), " //$NON-NLS-1$ //$NON-NLS-2$
                 + "then retry."; //$NON-NLS-1$
         }
         return ProjectImportValidation.validateConfigurationBase(base, folder.kind().label(),
@@ -323,7 +323,7 @@ public final class WorkspaceProjectImport
         return registerInWorkspace(ResourcesPlugin.getWorkspace(), inspected, WriteStartGate.within(RULE_WAIT_MS));
     }
 
-    /** Bound on the wait of {@code import_existing_project} for the workspace root rule (#1352). */
+    /** Bound on the wait of {@code import_project} for the workspace root rule (#1352). */
     static final long RULE_WAIT_MS = 30_000L;
 
     /**
@@ -397,5 +397,5 @@ public final class WorkspaceProjectImport
     }
 
     /** The tool this registration answers for. */
-    private static final String TOOL = "import_existing_project"; //$NON-NLS-1$
+    private static final String TOOL = "import_project"; //$NON-NLS-1$
 }

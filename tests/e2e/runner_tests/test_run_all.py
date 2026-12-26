@@ -31,25 +31,25 @@ with mock.patch.dict("sys.modules", {"harness": HARNESS}):
 
 
 class ExactToolSelectionTest(unittest.TestCase):
-    def test_semantic_fixture_selects_only_the_two_tools_and_core_keeps_all_tests(self):
+    def test_exact_tools_select_only_their_tests_and_core_keeps_all_tests(self):
         registry = [
             {"tool": "write_module_source", "name": "test_syntax_errors_parser_does_not_report_semantic_errors"},
-            {"tool": "semantic_search", "name": "test_optional_feature_not_installed"},
+            {"tool": "list_projects", "name": "test_unknown_project"},
             {"tool": "get_method_call_hierarchy", "name": "test_unknown_receiver_reports_semantic_incompleteness"},
-            {"tool": "semantic_index", "name": "test_optional_feature_not_installed"},
-            {"tool": "semantic_search", "name": "test_configured_folders_and_method_only_filters"},
+            {"tool": "list_modules", "name": "test_unknown_project"},
+            {"tool": "list_projects", "name": "test_lists_the_open_projects"},
         ]
-        with mock.patch.object(RUN_ALL.sys, "argv", ["run_all.py", "--tool", "semantic_search",
-                                                     "--tool", "semantic_index"]):
+        with mock.patch.object(RUN_ALL.sys, "argv", ["run_all.py", "--tool", "list_projects",
+                                                     "--tool", "list_modules"]):
             args = RUN_ALL.parse_args()
         self.assertEqual([registry[i] for i in (1, 3, 4)],
                          RUN_ALL.select_tests(registry, args.filter, args.tool))
-        self.assertEqual(registry, RUN_ALL.select_tests(registry, "semantic_", []))
+        self.assertEqual(registry, RUN_ALL.select_tests(registry, "test_", []))
         core = RUN_ALL.select_tests(registry, None, [])
         core_shards = [RUN_ALL.select_shard(core, index, 4) for index in range(1, 5)]
         for entry in registry:
             self.assertEqual(1, sum(entry in shard for shard in core_shards))
-        self.assertEqual(2, sum(entry["name"] == "test_optional_feature_not_installed"
+        self.assertEqual(2, sum(entry["name"] == "test_unknown_project"
                                 for shard in core_shards for entry in shard))
 
 class RunAllRatchetTest(unittest.TestCase):
@@ -161,26 +161,6 @@ class RunAllRatchetTest(unittest.TestCase):
                 probe_token = self._probe_token_from(captured_calls)
                 with open(log_path, encoding="utf-8") as handle:
                     self.assertIn("Project not found: %s" % probe_token, handle.read())
-
-    def test_languagetool_errors_count_only_in_the_languagetool_workflow(self):
-        stamp = datetime.datetime.fromtimestamp(HARNESS.RUN_STARTED_AT).strftime("%Y-%m-%d %H:%M:%S")
-        with tempfile.TemporaryDirectory() as tmp:
-            os.makedirs(os.path.join(tmp, ".metadata"))
-            with open(os.path.join(tmp, ".metadata", ".log"), "w", encoding="utf-8") as handle:
-                for plugin, severity, message in (
-                        (RATCHET.OUR_PLUGIN, "4", "ours"),
-                        ("com.e1c.langtool", "4", "Resource '/TestConfiguration' does not exist."),
-                        ("com.e1c.langtool.v8.dt.cli.api.impl", "4", "ours"),
-                        ("com.e1c.langtool", "2", "a warning"),
-                        ("org.eclipse.core.runtime", "4", "platform")):
-                    handle.write("!ENTRY %s %s 0 %s.000\n!MESSAGE %s\n" % (plugin, severity, stamp, message))
-            with mock.patch.object(RATCHET, "LANGUAGETOOL_EXPECTED", False):
-                self.assertEqual(({"ours": 1}, False), RATCHET._collect_our_errors(tmp, None))
-            with mock.patch.object(RATCHET, "LANGUAGETOOL_EXPECTED", True):
-                self.assertEqual(({"ours": 1,
-                                   "com.e1c.langtool: Resource '<x>' does not exist.": 1,
-                                   "com.e1c.langtool.v8.dt.cli.api.impl: ours": 1}, False),
-                                 RATCHET._collect_our_errors(tmp, None))
 
     def test_an_inferred_workspace_without_the_server_log_probe_still_skips(self):
         with tempfile.TemporaryDirectory() as tmp:

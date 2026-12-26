@@ -5,8 +5,8 @@
  */
 package com.ditrix.edt.mcp.server.tools.metadata.clone;
 
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataSetTool.NAME;
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataSetTool.TARGET_PROJECT_NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.TARGET_PROJECT_NAME;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -242,7 +242,7 @@ public final class CloneTemplateSet
             throw new MetadataClonePlan.Refusal(address + " is a data composition schema: references inside it "
                 + "(field and parameter types) are not checked for a clone into another project. Recreate it there "
                 + "with create_metadata and the dcs tool, or move it with export_configuration_to_xml and "
-                + "import_configuration_from_xml.");
+                + "import_project.");
         }
         MdObject targetOwner = MetadataNodeResolver.resolveAddress(
             MetadataScope.ofConfiguration(destination.configuration), ownerFqn, false);
@@ -252,7 +252,7 @@ public final class CloneTemplateSet
                 + "it cannot receive the template. " + (destination.extension
                     ? "Adopt it first with adopt_metadata_object (projectName '" + destination.baseProjectName
                         + "', extensionProjectName '" + targetName + "')"
-                    : "Create or clone it there first (create_metadata, clone_metadata_set)")
+                    : "Create or clone it there first (create_metadata, clone_metadata)")
                 + ", then preview again.");
         }
         EStructuralFeature feature = targetOwner.eClass().getEStructuralFeature(

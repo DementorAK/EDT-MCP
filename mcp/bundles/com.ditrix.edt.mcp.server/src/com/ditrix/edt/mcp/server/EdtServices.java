@@ -42,7 +42,6 @@ import com._1c.g5.v8.dt.lifecycle.IServicesOrchestrator;
 import com._1c.g5.v8.dt.md.MdPlugin;
 import com._1c.g5.v8.dt.md.refactoring.core.IMdRefactoringService;
 import com._1c.g5.v8.dt.md.ui.presentation.IPresentationService;
-import com._1c.g5.v8.dt.navigator.providers.INavigatorContentProviderStateProvider;
 import com._1c.g5.v8.dt.platform.IRuntimeRegistry;
 import com._1c.g5.v8.dt.platform.services.core.infobases.IInfobaseAssociationManager;
 import com._1c.g5.v8.dt.platform.services.core.infobases.IInfobaseAssociationContextProvider;
@@ -96,7 +95,6 @@ public class EdtServices
     private ServiceTracker<IInfobaseManager, IInfobaseManager> infobaseManagerTracker;
     private ServiceTracker<IInfobaseAssociationManager, IInfobaseAssociationManager> infobaseAssociationManagerTracker;
     private ServiceTracker<IInfobaseAssociationContextProvider, IInfobaseAssociationContextProvider> infobaseAssociationContextProviderTracker;
-    private ServiceTracker<INavigatorContentProviderStateProvider, INavigatorContentProviderStateProvider> navigatorStateProviderTracker;
     private ServiceTracker<IMdRefactoringService, IMdRefactoringService> mdRefactoringServiceTracker;
     private ServiceTracker<IFormRefactoringService, IFormRefactoringService> formRefactoringServiceTracker;
     private ServiceTracker<IPresentationService, IPresentationService> presentationServiceTracker;
@@ -139,20 +137,6 @@ public class EdtServices
     private ServiceTracker<Object, Object> importConfigurationFilesApiTracker;
 
     /**
-     * LanguageTool CLI APIs are tracked by String class name to keep this
-     * bundle build-independent of the com.e1c.langtool.* bundles (LanguageTool
-     * is installed separately via Help -&gt; Install New Software on both EDT
-     * 2025.x and 2026.1; not bundled with the EDT base distribution). All
-     * invocations on the returned services go through reflection — see
-     * GenerateTranslationStringsTool, TranslateConfigurationTool, and
-     * GetTranslationProjectInfoTool.
-     */
-    private ServiceTracker<Object, Object> generateTranslationStringsApiTracker;
-    private ServiceTracker<Object, Object> synchronizeProjectApiTracker;
-    private ServiceTracker<Object, Object> projectInformationApiTracker;
-    private ServiceTracker<Object, Object> translatingProjectManagerTracker;
-
-    /**
      * EDT's debug-server target manager, tracked by String class name and called
      * via reflection — keeps this bundle independent of the (possibly internal)
      * debug-core manager type and degrades gracefully when the service is not
@@ -186,7 +170,7 @@ public class EdtServices
         dtProjectManagerTracker = new ServiceTracker<>(context, IDtProjectManager.class, null);
         dtProjectManagerTracker.open();
 
-        // The two halves of EDT's project lifecycle. import_configuration_from_xml needs them to
+        // The two halves of EDT's project lifecycle. import_project needs them to
         // start a project the CLI import API leaves parked behind a blocked MANUAL start latch
         // (issue #647): the orchestrator issues and observes the start, the bootstrap releases the
         // latch. Both are Guice service-aware singletons in EDT's CoreModule, i.e. published as
@@ -244,12 +228,6 @@ public class EdtServices
             new ServiceTracker<>(context, IInfobaseAssociationContextProvider.class, null);
         infobaseAssociationContextProviderTracker.open();
 
-        if (windowed)
-        {
-            navigatorStateProviderTracker = new ServiceTracker<>(context, INavigatorContentProviderStateProvider.class, null);
-            navigatorStateProviderTracker.open();
-        }
-
         mdRefactoringServiceTracker = new ServiceTracker<>(context, IMdRefactoringService.class, null);
         mdRefactoringServiceTracker.open();
 
@@ -305,22 +283,6 @@ public class EdtServices
             context, "com._1c.g5.v8.dt.cli.api.workspace.IImportConfigurationFilesApi", null); //$NON-NLS-1$
         importConfigurationFilesApiTracker.open();
 
-        generateTranslationStringsApiTracker = new ServiceTracker<>(
-            context, "com.e1c.langtool.v8.dt.cli.api.IGenerateTranslationStringsApi", null); //$NON-NLS-1$
-        generateTranslationStringsApiTracker.open();
-
-        synchronizeProjectApiTracker = new ServiceTracker<>(
-            context, "com.e1c.langtool.v8.dt.cli.api.ISynchronizeProjectApi", null); //$NON-NLS-1$
-        synchronizeProjectApiTracker.open();
-
-        projectInformationApiTracker = new ServiceTracker<>(
-            context, "com.e1c.langtool.v8.dt.cli.api.IProjectInformationApi", null); //$NON-NLS-1$
-        projectInformationApiTracker.open();
-
-        translatingProjectManagerTracker = new ServiceTracker<>(
-            context, "com.e1c.langtool.platform.ITranslatingProjectManager", null); //$NON-NLS-1$
-        translatingProjectManagerTracker.open();
-
         runtimeDebugClientTargetManagerTracker = new ServiceTracker<>(
             context, "com._1c.g5.v8.dt.debug.core.model.IRuntimeDebugClientTargetManager", null); //$NON-NLS-1$
         runtimeDebugClientTargetManagerTracker.open();
@@ -366,7 +328,6 @@ public class EdtServices
         infobaseManagerTracker = closeTracker(infobaseManagerTracker);
         infobaseAssociationManagerTracker = closeTracker(infobaseAssociationManagerTracker);
         infobaseAssociationContextProviderTracker = closeTracker(infobaseAssociationContextProviderTracker);
-        navigatorStateProviderTracker = closeTracker(navigatorStateProviderTracker);
         mdRefactoringServiceTracker = closeTracker(mdRefactoringServiceTracker);
         formRefactoringServiceTracker = closeTracker(formRefactoringServiceTracker);
         presentationServiceTracker = closeTracker(presentationServiceTracker);
@@ -380,10 +341,6 @@ public class EdtServices
         formModelObjectFactoryTracker = closeTracker(formModelObjectFactoryTracker);
         exportConfigurationFilesApiTracker = closeTracker(exportConfigurationFilesApiTracker);
         importConfigurationFilesApiTracker = closeTracker(importConfigurationFilesApiTracker);
-        generateTranslationStringsApiTracker = closeTracker(generateTranslationStringsApiTracker);
-        synchronizeProjectApiTracker = closeTracker(synchronizeProjectApiTracker);
-        projectInformationApiTracker = closeTracker(projectInformationApiTracker);
-        translatingProjectManagerTracker = closeTracker(translatingProjectManagerTracker);
         runtimeDebugClientTargetManagerTracker = closeTracker(runtimeDebugClientTargetManagerTracker);
         comparisonManagerTracker = closeTracker(comparisonManagerTracker);
     }
@@ -693,21 +650,6 @@ public class EdtServices
             return null;
         }
         return infobaseAssociationManagerTracker.getService();
-    }
-
-    /**
-     * Returns the INavigatorContentProviderStateProvider service.
-     * Used for controlling navigator content filtering state.
-     *
-     * @return navigator state provider or null if not available
-     */
-    public INavigatorContentProviderStateProvider getNavigatorStateProvider()
-    {
-        if (navigatorStateProviderTracker == null)
-        {
-            return null;
-        }
-        return navigatorStateProviderTracker.getService();
     }
 
     /**
@@ -1204,73 +1146,6 @@ public class EdtServices
             return null;
         }
         return importConfigurationFilesApiTracker.getService();
-    }
-
-    /**
-     * Returns the com.e1c.langtool.v8.dt.cli.api.IGenerateTranslationStringsApi
-     * used to invoke the LanguageTool translation-strings generator. The
-     * action is invoked on the configuration project (V8ConfigurationNature)
-     * and writes placeholder keys into the .lstr/.trans/.dict storages
-     * declared on the project (each storage routes to either an external
-     * dictionary storage project — a plain Eclipse project with the
-     * dependentProjectNature — or to the configuration itself).
-     *
-     * <p>Typed as {@code Object} — callers invoke via reflection so this bundle
-     * has no build-time dependency on com.e1c.langtool.*, which is not shipped
-     * with EDT 2026.1. Returns null when LanguageTool is not installed.
-     *
-     * @return generator API (as Object) or null if not available
-     */
-    public Object getGenerateTranslationStringsApi()
-    {
-        if (generateTranslationStringsApiTracker == null)
-        {
-            return null;
-        }
-        return generateTranslationStringsApiTracker.getService();
-    }
-
-    /**
-     * Returns the com.e1c.langtool.v8.dt.cli.api.ISynchronizeProjectApi used to
-     * invoke the LanguageTool "Translate configuration" action (propagates
-     * dictionary changes from the source project to all its dependent
-     * translation projects, producing the translated artifacts).
-     *
-     * <p>Typed as {@code Object} — callers invoke via reflection so this bundle
-     * has no build-time dependency on com.e1c.langtool.*, which is not shipped
-     * with EDT 2026.1. Returns null when LanguageTool is not installed.
-     *
-     * @return synchronize project API (as Object) or null if not available
-     */
-    public Object getSynchronizeProjectApi()
-    {
-        if (synchronizeProjectApiTracker == null)
-        {
-            return null;
-        }
-        return synchronizeProjectApiTracker.getService();
-    }
-
-    /**
-     * Returns the com.e1c.langtool.v8.dt.cli.api.IProjectInformationApi —
-     * typed as {@code Object}, callers invoke via reflection. Returns null
-     * when LanguageTool is not installed.
-     *
-     * @return project information API (as Object) or null if not available
-     */
-    public Object getProjectInformationApi()
-    {
-        if (projectInformationApiTracker == null)
-        {
-            return null;
-        }
-        return projectInformationApiTracker.getService();
-    }
-
-    /** LanguageTool's optional project and target language registry. */
-    public Object getTranslatingProjectManager()
-    {
-        return translatingProjectManagerTracker == null ? null : translatingProjectManagerTracker.getService();
     }
 
     /**

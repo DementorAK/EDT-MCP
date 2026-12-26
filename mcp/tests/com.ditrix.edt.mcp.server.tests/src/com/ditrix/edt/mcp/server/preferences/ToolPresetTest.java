@@ -53,9 +53,9 @@ public class ToolPresetTest
     }
 
     @Test
-    public void testFivePresets()
+    public void testFourPresets()
     {
-        assertEquals(5, ToolPreset.values().length);
+        assertEquals(4, ToolPreset.values().length);
     }
 
     // === ALL_TOOLS preset ===
@@ -68,47 +68,12 @@ public class ToolPresetTest
         assertTrue("ALL_TOOLS should have no disabled tools", disabled.isEmpty());
     }
 
-    // === ANALYSIS_ONLY preset ===
+    // === READ_ONLY preset ===
 
     @Test
-    public void testAnalysisOnlyDisablesWriteTools()
+    public void testReadOnlyDisablesWriteButNotRead()
     {
-        Set<String> disabled = ToolPreset.ANALYSIS_ONLY.getDisabledTools();
-        assertNotNull(disabled);
-
-        // Should disable applications, debug, BSL code, refactoring
-        assertTrue("Should disable launch", disabled.contains("launch"));
-        assertTrue("Should disable set_breakpoint", disabled.contains("set_breakpoint"));
-        assertTrue("Should disable set_error_breakpoint", disabled.contains("set_error_breakpoint")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("Should disable debug_pause", disabled.contains("debug_pause")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("Should disable write_module_source", disabled.contains("write_module_source"));
-        assertTrue("Should disable rename_metadata_object", disabled.contains("rename_metadata_object"));
-        assertTrue("Should disable adopt_metadata_object", //$NON-NLS-1$
-            disabled.contains("adopt_metadata_object")); //$NON-NLS-1$
-        assertTrue("Should disable build_external_objects", //$NON-NLS-1$
-            disabled.contains("build_external_objects")); //$NON-NLS-1$
-        assertTrue("Should disable set_infobase_credentials", //$NON-NLS-1$
-            disabled.contains("set_infobase_credentials")); //$NON-NLS-1$
-        assertTrue("Should disable destructive cancel_job", //$NON-NLS-1$
-            disabled.contains("cancel_job")); //$NON-NLS-1$
-        assertTrue("Should disable get_job_status with its disabled job owners", //$NON-NLS-1$
-            disabled.contains("get_job_status")); //$NON-NLS-1$
-
-        // Keep the read tools in core, problems, code intelligence and tags
-        assertFalse("Should not disable get_edt_version", disabled.contains("get_edt_version"));
-        assertFalse("Should not disable get_project_errors", disabled.contains("get_project_errors"));
-        assertFalse("Should not disable get_metadata_objects", disabled.contains("get_metadata_objects"));
-        assertFalse("Should not disable get_tags", disabled.contains("get_tags"));
-        assertFalse("Should not disable the read-only export_common_picture", //$NON-NLS-1$
-            disabled.contains("export_common_picture")); //$NON-NLS-1$
-    }
-
-    // === CODE_REVIEW preset ===
-
-    @Test
-    public void testCodeReviewDisablesWriteButNotRead()
-    {
-        Set<String> disabled = ToolPreset.CODE_REVIEW.getDisabledTools();
+        Set<String> disabled = ToolPreset.READ_ONLY.getDisabledTools();
         assertNotNull(disabled);
 
         // Should disable write_module_source but not read
@@ -131,35 +96,16 @@ public class ToolPresetTest
             disabled.contains("cancel_job")); //$NON-NLS-1$
         assertTrue("Should disable get_job_status with its disabled job owners", //$NON-NLS-1$
             disabled.contains("get_job_status")); //$NON-NLS-1$
-        assertFalse("Should not disable the read-only export_common_picture", //$NON-NLS-1$
-            disabled.contains("export_common_picture")); //$NON-NLS-1$
+        assertFalse("Should not disable the read-only get_common_pictures", //$NON-NLS-1$
+            disabled.contains("get_common_pictures")); //$NON-NLS-1$
     }
 
-    // === DEVELOPMENT preset ===
+    // === STANDARD preset ===
 
     @Test
-    public void testDevelopmentDisablesOnlyDebug()
+    public void testStandardDisablesOnlyTheDefaultOffTools()
     {
-        Set<String> disabled = ToolPreset.DEVELOPMENT.getDisabledTools();
-        assertNotNull(disabled);
-
-        // Should disable debug tools
-        assertTrue("Should disable set_breakpoint", disabled.contains("set_breakpoint"));
-        assertTrue("Should disable set_error_breakpoint", disabled.contains("set_error_breakpoint")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("Should disable resume", disabled.contains("resume"));
-        assertTrue("Should disable debug_pause", disabled.contains("debug_pause")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("Should disable stop_profiling", //$NON-NLS-1$
-            disabled.contains("stop_profiling")); //$NON-NLS-1$
-
-        // Testing shares the group with the debugger, but stays on
-        for (String tool : Set.of("run_yaxunit_tests", "get_client_ui", "client_ui_action", "get_client_screenshot"))
-        {
-            assertFalse("Should not disable " + tool, disabled.contains(tool));
-        }
-
-        // Should NOT disable BSL code or refactoring
-        assertFalse("Should not disable write_module_source", disabled.contains("write_module_source"));
-        assertFalse("Should not disable rename_metadata_object", disabled.contains("rename_metadata_object"));
+        assertEquals(Set.of("git", "get_form_screenshot"), ToolPreset.STANDARD.getDisabledTools());
     }
 
     // === CUSTOM preset ===
@@ -172,22 +118,18 @@ public class ToolPresetTest
 
     /**
      * apply_quick_fix mutates BSL source (it's the headless "Quick Fix" action), even though it sits
-     * in the PROBLEMS group alongside read-only tools like get_project_errors. Both read-only-ish
-     * presets must disable it explicitly, or picking them would still leave source mutation callable.
+     * in the Errors section alongside read-only tools like get_project_errors. The read-only
+     * preset must disable it explicitly, or picking it would still leave source mutation callable.
      */
     @Test
-    public void testAnalysisOnlyAndCodeReviewDisableApplyQuickFix()
+    public void testReadOnlyDisablesApplyQuickFix()
     {
-        assertTrue("ANALYSIS_ONLY should disable apply_quick_fix",
-            ToolPreset.ANALYSIS_ONLY.getDisabledTools().contains("apply_quick_fix"));
-        assertTrue("CODE_REVIEW should disable apply_quick_fix",
-            ToolPreset.CODE_REVIEW.getDisabledTools().contains("apply_quick_fix"));
+        assertTrue("READ_ONLY should disable apply_quick_fix",
+            ToolPreset.READ_ONLY.getDisabledTools().contains("apply_quick_fix"));
 
-        // Sibling read-only tools in the same PROBLEMS group must stay enabled.
-        assertFalse("ANALYSIS_ONLY should not disable get_project_errors",
-            ToolPreset.ANALYSIS_ONLY.getDisabledTools().contains("get_project_errors"));
-        assertFalse("CODE_REVIEW should not disable get_project_errors",
-            ToolPreset.CODE_REVIEW.getDisabledTools().contains("get_project_errors"));
+        // Sibling read-only tools in the same section must stay enabled.
+        assertFalse("READ_ONLY should not disable get_project_errors",
+            ToolPreset.READ_ONLY.getDisabledTools().contains("get_project_errors"));
     }
 
     // === Preset matching ===
@@ -199,23 +141,16 @@ public class ToolPresetTest
     }
 
     @Test
-    public void testMatchPresetAnalysisOnly()
+    public void testMatchPresetStandard()
     {
-        Set<String> disabled = new HashSet<>(ToolPreset.ANALYSIS_ONLY.getDisabledTools());
-        assertEquals(ToolPreset.ANALYSIS_ONLY, ToolPreset.matchPreset(disabled));
-    }
-
-    @Test
-    public void testMatchPresetDevelopment()
-    {
-        Set<String> disabled = new HashSet<>(ToolPreset.DEVELOPMENT.getDisabledTools());
-        assertEquals(ToolPreset.DEVELOPMENT, ToolPreset.matchPreset(disabled));
+        Set<String> disabled = new HashSet<>(ToolPreset.STANDARD.getDisabledTools());
+        assertEquals(ToolPreset.STANDARD, ToolPreset.matchPreset(disabled));
     }
 
     @Test
     public void testMatchPresetCustomForUnknown()
     {
-        Set<String> disabled = Set.of("get_edt_version", "list_projects");
+        Set<String> disabled = Set.of("get_markers", "list_projects");
         assertEquals(ToolPreset.CUSTOM, ToolPreset.matchPreset(disabled));
     }
 
@@ -235,9 +170,9 @@ public class ToolPresetTest
         assertEquals(ToolPreset.ALL_TOOLS, ToolPreset.matchPreset(disabled));
 
         // Stale names mixed with valid preset tools should still match
-        Set<String> disabledWithStale = new HashSet<>(ToolPreset.DEVELOPMENT.getDisabledTools());
+        Set<String> disabledWithStale = new HashSet<>(ToolPreset.STANDARD.getDisabledTools());
         disabledWithStale.add("another_obsolete_tool");
-        assertEquals(ToolPreset.DEVELOPMENT, ToolPreset.matchPreset(disabledWithStale));
+        assertEquals(ToolPreset.STANDARD, ToolPreset.matchPreset(disabledWithStale));
     }
 
     // === Disabled tools validity ===
@@ -285,7 +220,7 @@ public class ToolPresetTest
     }
 
     /**
-     * A tool that ships DISABLED must stay disabled when a preset is applied: picking "Analysis Only"
+     * A tool that ships DISABLED must stay disabled when a preset is applied: picking "Read Only"
      * means "less than the default", so it cannot be the act that switches on the raw git command
      * tool. {@link ToolPreset#ALL_TOOLS} is the single deliberate exception - its name says so.
      */
@@ -318,7 +253,7 @@ public class ToolPresetTest
     @Test
     public void testReadOnlyPresetsDisableMergeRulesButKeepTheComparisonReadHalf()
     {
-        for (ToolPreset preset : List.of(ToolPreset.ANALYSIS_ONLY, ToolPreset.CODE_REVIEW))
+        for (ToolPreset preset : List.of(ToolPreset.READ_ONLY))
         {
             Set<String> disabled = preset.getDisabledTools();
             assertTrue(preset.getDisplayName() + " must disable merge_rules: " + disabled, //$NON-NLS-1$
@@ -330,7 +265,7 @@ public class ToolPresetTest
             assertFalse(preset.getDisplayName() + " must keep get_comparison_node: " + disabled, //$NON-NLS-1$
                 disabled.contains("get_comparison_node")); //$NON-NLS-1$
         }
-        assertFalse("Development authors merge rules, so it must NOT disable merge_rules", //$NON-NLS-1$
-            ToolPreset.DEVELOPMENT.getDisabledTools().contains("merge_rules")); //$NON-NLS-1$
+        assertFalse("Standard authors merge rules, so it must NOT disable merge_rules", //$NON-NLS-1$
+            ToolPreset.STANDARD.getDisabledTools().contains("merge_rules")); //$NON-NLS-1$
     }
 }

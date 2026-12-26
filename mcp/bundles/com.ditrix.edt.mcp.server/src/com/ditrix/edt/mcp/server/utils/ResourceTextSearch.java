@@ -33,7 +33,7 @@ import com.ditrix.edt.mcp.server.utils.EnclosingMethods.Place;
 /**
  * The one line-by-line text scanner over a project's {@code src/} tree, shared by the
  * full-text search tools ({@code search_in_code} over {@code *.bsl} and opt-in text templates,
- * {@code search_in_dcs}
+ * {@code search_in_code where=dcs}
  * over {@code *.dcs}). Run it with {@link #scan(IResource)} and read the result back from the accessors:
  * the walk picks the files, then they are read and matched on a bounded pool ({@link InOrderPool}) and
  * merged in path order for code pages and in walk order for DCS.

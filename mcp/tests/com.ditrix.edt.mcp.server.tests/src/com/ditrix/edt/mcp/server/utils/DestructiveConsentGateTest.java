@@ -305,10 +305,10 @@ public class DestructiveConsentGateTest
     public void gatedToolsAreTheFrozenSet()
     {
         assertEquals("GATED_TOOLS must be exactly the frozen set", //$NON-NLS-1$
-            Set.of("clone_metadata_object", "clone_metadata_set", "delete_metadata", "apply_metadata_changes", "move_methods", "rename_metadata_object", "delete_project", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            Set.of("clone_metadata", "delete_metadata", "apply_metadata_changes", "move_methods", "rename_metadata_object", "delete_project", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                 "delete_infobase", "infobase_sessions", "infobase_extensions", "standalone_server", "modify_metadata", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
                 "dcs", "git", "business_process_route_map", "project_checks", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-                "merge_rules", "ask_workmate", "manage_profiling_results", "manage_tech_log", //$NON-NLS-1$ //$NON-NLS-2$
+                "merge_rules", "manage_profiling_results", "manage_tech_log", //$NON-NLS-1$ //$NON-NLS-2$
                 "write_module_source", "client_ui_action"), //$NON-NLS-1$ //$NON-NLS-2$
             DestructiveConsentGate.GATED_TOOLS);
     }
@@ -318,8 +318,8 @@ public class DestructiveConsentGateTest
     {
         // Every gated tool is a destructive MCP write EXCEPT the CONDITIONALLY destructive ones:
         // modify_metadata (only a type/composite-type change), dcs (only a plain-attribute dynamic-list
-        // conversion), git (only the commands that destroy work - see GitTool.destructiveForm), and
-        // ask_workmate (direct tool invocation), plus project_checks (only effective
+        // conversion), git (only the commands that destroy work - see GitTool.destructiveForm),
+        // plus project_checks (only effective
         // set/switch writes and profile create/copy/delete) and write_module_source (deleteModule only).
         // These tools are deliberately NOT in the always-destructive classifier list.
         //

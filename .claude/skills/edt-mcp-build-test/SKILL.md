@@ -8,8 +8,8 @@ description: How to build the EDT-MCP Eclipse plugin (Tycho/Maven) and run its u
 ## Layout
 
 - Maven/Tycho reactor: `mcp/` (bom, bundles, features, repositories, targets, tests).
-- Bundles: the core `com.ditrix.edt.mcp.server`, the `com.ditrix.edt.mcp.server.semantic.api` contract, and the optional semantic-search bundle `com.ditrix.edt.mcp.server.semantic` (dropped by `-Dsemantic.coreOnly`, i.e. `compile.sh --core-only`).
-- Unit tests: `mcp/tests/com.ditrix.edt.mcp.server.tests/src` (JUnit4, a plug-in fragment); the semantic bundle's tests live in the `mcp/tests/com.ditrix.edt.mcp.server.semantic.tests` fragment, skipped with `-Dsemantic.coreOnly`.
+- One bundle: `com.ditrix.edt.mcp.server`.
+- Unit tests: `mcp/tests/com.ditrix.edt.mcp.server.tests/src` (JUnit4, a plug-in fragment).
 - Stdio runtime: generated during `process-classes` from the live registrar/schemas, compiled for Java 17 and embedded in the plugin; packaging tests verify the shipped artifact.
 - E2E: `tests/e2e/run_all.py` + `tools/test_<tool>.py` (Python; runs the MCP server against the fixture `tests/TestConfiguration`, project `TestConfiguration`).
 
@@ -17,7 +17,7 @@ description: How to build the EDT-MCP Eclipse plugin (Tycho/Maven) and run its u
 
 A Tycho build from `mcp/` (Maven, JDK 25 - Tycho 5 needs 21+ and the EDT 2026.2 platform is Java 25; the bundle itself still compiles to release 17). The artifact is a p2 update-site in `repositories/com.ditrix.edt.mcp.server.repository/target`.
 
-**A local build is available — use it to validate Java edits** (don't claim "verified by review/grep only"). The canonical script is `source/compile.sh` (one `mvn clean verify -T 1C`, full by default, core-only with `--core-only`; the CI build job in `.github/workflows/build.yml` runs a core-only build with `-Dsemantic.coreOnly` checked by `source/VerifySemanticRepository.java`, then the full build `mvn clean verify -T 1C`):
+**A local build is available — use it to validate Java edits** (don't claim "verified by review/grep only"). The canonical script is `source/compile.sh` (one `mvn clean verify -T 1C`, the same as the CI build job in `.github/workflows/build.yml`):
 
 ```bash
 # from the repo root: compile + unit tests
@@ -38,7 +38,7 @@ A green build proves Java logic; only a redeploy proves a tool's schema, descrip
 - **Redeploy without a `-Build` flag only swaps the LAST built jar** — run `compile.sh` first (or pass `-Build`), else you ship stale code and validate the previous build.
 - **Kill the whole stand before swapping**: `taskkill /IM 1cedt.exe /T /F`, plus `1cv8.exe` if an infobase is running. Terminate both again when done.
 - **Inspect payloads with `Invoke-RestMethod`** (PowerShell), not `curl` — curl mangles nested JSON. Tools with a JSON responseType put the data in `result.structuredContent`; `content[0].text` is only a `Done`/`Error` placeholder. **Do the handshake first**: the server validates its session, so a cold `tools/call` answers `400` — send `initialize`, keep the `Mcp-Session-Id` it returns and put that header on every later request (the e2e harness client does this for you).
-- **Infobase-dependent tools** need a configured application and an accessible infobase. `run_yaxunit_tests` starts its own client, including with `debug=true`. Its default pre-launch update requires exclusive access.
+- **Infobase-dependent tools** need a configured application and an accessible infobase. The default pre-launch update of `launch` requires exclusive access.
 
 ## Unit tests — conventions
 

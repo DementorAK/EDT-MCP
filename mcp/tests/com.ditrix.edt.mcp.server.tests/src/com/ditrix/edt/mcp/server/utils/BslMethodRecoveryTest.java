@@ -37,7 +37,7 @@ public class BslMethodRecoveryTest
             assertTrue(result, result.contains("Method '" + name + "' in Module.bsl was found in saved source at lines "
                 + (name.equals("tail") ? "8-9" : "4-6")));
             assertTrue(result, result.contains("EDT's parse of the module is incomplete"));
-            assertTrue(result, result.contains("read_method_source"));
+            assertTrue(result, result.contains("read_module_source"));
             assertFalse(result, result.contains("not found"));
         }
 

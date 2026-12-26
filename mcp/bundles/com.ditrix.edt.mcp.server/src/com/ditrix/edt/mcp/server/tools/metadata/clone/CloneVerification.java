@@ -6,7 +6,7 @@
 package com.ditrix.edt.mcp.server.tools.metadata.clone;
 
 import static com.ditrix.edt.mcp.server.tools.base.AbstractMetadataWriteTool.unwrapCauseMessage;
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool.NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.NAME;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Map;

@@ -17,7 +17,7 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * #987: the repeated-method-name reader behind write_module_source, read_method_source and get_module_structure -
+ * #987: the repeated-method-name reader behind write_module_source, read_module_source and get_module_structure -
  * which repetitions are certain (one preprocessor context), which are excluded by #If arms and which depend on the
  * conditions, and what a write creates against what a module already had.
  */

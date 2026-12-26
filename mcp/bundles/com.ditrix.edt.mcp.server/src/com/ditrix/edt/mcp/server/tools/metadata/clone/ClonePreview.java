@@ -123,7 +123,7 @@ public final class ClonePreview
 
     public static String drift()
     {
-        return ToolResult.error("expectedHash does not match the preview scope. Run clone_metadata_object without "
+        return ToolResult.error("expectedHash does not match the preview scope. Run clone_metadata without "
             + "confirm again, with the intended newName and transfer selection, then use its contentHash.").toJson();
     }
 }

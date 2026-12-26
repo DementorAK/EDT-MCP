@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("scope_harness", ROOT / "harness.py")
 HARNESS = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(HARNESS)
-SPEC = importlib.util.spec_from_file_location("scope_listing", ROOT / "tools/test_list_subsystems.py")
+SPEC = importlib.util.spec_from_file_location("scope_listing", ROOT / "tools/test_get_subsystems.py")
 LISTING = importlib.util.module_from_spec(SPEC)
 with mock.patch.dict("sys.modules", {"harness": HARNESS}):
     SPEC.loader.exec_module(LISTING)
@@ -25,7 +25,7 @@ class ExtensionScopeListingTest(unittest.TestCase):
                 "<content>Catalog.tests_ExtOnly</content>")
 
         def answer(tool, args):
-            if tool == "list_subsystems":
+            if tool == "get_subsystems":
                 return SimpleNamespace(is_error=False, text=scope + "\n\n" + rows)
             self.assertIn(tool, ("create_metadata", "modify_metadata"))
             return SimpleNamespace(is_error=False)
@@ -36,7 +36,7 @@ class ExtensionScopeListingTest(unittest.TestCase):
                 mock.patch.object(HARNESS, "read_fixture_file", return_value=disk), \
                 mock.patch.object(HARNESS, "wait_for_project_ready"), \
                 mock.patch.object(HARNESS, "restore_extension_fixture"):
-            LISTING.test_extension_scope_list_subsystems()
+            LISTING.test_extension_scope_get_subsystems()
 
     def test_scope_sentence_cannot_replace_the_extension_row(self):
         row = "| Subsystem.tests_E2EScope | Scope fixture |  | Yes | 1 | 0 |"

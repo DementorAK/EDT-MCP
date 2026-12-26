@@ -130,7 +130,7 @@ public class GetProjectErrorsPagingTest
         assertEquals(2, shown);
         assertTrue(out, out.contains("**Found:** 5 (showing 1-2 of 5; next page: offset=2)")); //$NON-NLS-1$
         assertTrue("the way on is named after the table too: " + out, out.contains("call again with offset=2")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("the overview tool is named: " + out, out.contains("get_problem_summary")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue("the overview tool is named: " + out, out.contains("groupBy")); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("one table line per shown row plus header and separator", 4, tableLines(out).size()); //$NON-NLS-1$
     }
 
@@ -143,7 +143,7 @@ public class GetProjectErrorsPagingTest
 
         assertTrue(out, out.contains("**Found:** 3\n\n")); //$NON-NLS-1$
         assertFalse(out, out.contains("offset")); //$NON-NLS-1$
-        assertFalse(out, out.contains("get_problem_summary")); //$NON-NLS-1$
+        assertFalse(out, out.contains("groupBy")); //$NON-NLS-1$
     }
 
     @Test

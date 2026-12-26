@@ -35,14 +35,12 @@ public final class McpRequestRouter
      */
     static final int MAX_RETAINED_CAPABILITIES_CHARS = 4096;
 
-    private final GuidedWorkflows guidedWorkflows;
     private final AtomicReference<ClientCapabilities> clientCapabilities;
     private final ToolInvocation invocation;
     private final McpCatalog catalog;
 
-    McpRequestRouter(GuidedWorkflows workflows, AtomicReference<ClientCapabilities> capabilities)
+    McpRequestRouter(AtomicReference<ClientCapabilities> capabilities)
     {
-        guidedWorkflows = workflows;
         clientCapabilities = capabilities;
         McpToolRegistry registry = McpToolRegistry.getInstance();
         invocation = new ToolInvocation(registry);
@@ -148,16 +146,11 @@ public final class McpRequestRouter
 
     private String resourcesOrPing(JsonRpcRequest request, Object requestId, String method)
     {
-        if ("resources/templates/list".equals(method) && guidedWorkflows == null) //$NON-NLS-1$
+        if ("resources/templates/list".equals(method)) //$NON-NLS-1$
         {
             JsonObject result = new JsonObject();
             result.add("resourceTemplates", new JsonArray()); //$NON-NLS-1$
             return GsonProvider.toJson(JsonRpcResponse.success(requestId, result));
-        }
-
-        if (guidedWorkflows != null && guidedWorkflows.handles(request))
-        {
-            return workflowResponse(request, requestId);
         }
 
         // Check for resources/list method (serves the per-tool guide:// docs)
@@ -204,10 +197,6 @@ public final class McpRequestRouter
     private String buildInitializeResponse(Object requestId, boolean discoveryRequest, String version)
     {
         InitializeResult result = new InitializeResult(version, InitializeResult.identity());
-        if (guidedWorkflows != null)
-        {
-            result.getCapabilities().enableGuidedWorkflows(version);
-        }
         if (discoveryRequest)
         {
             return JsonRpcResponse.resultEnvelope(requestId, result.discovery());
@@ -276,20 +265,4 @@ public final class McpRequestRouter
         }
     }
 
-    private String workflowResponse(JsonRpcRequest request, Object requestId)
-    {
-        try
-        {
-            return GsonProvider.toJson(JsonRpcResponse.success(requestId, guidedWorkflows.handle(request)));
-        }
-        catch (GuidedWorkflows.RequestError e)
-        {
-            if (request.stateless() && e.code() == GuidedWorkflows.RESOURCE_NOT_FOUND)
-            {
-                return JsonRpcErrors.unknownResource(requestId, request.getStringParam("uri"),
-                    "Unknown resource. Check resources/templates/list and the project name.");
-            }
-            return JsonRpcResponse.errorEnvelope(requestId, e.code(), e.getMessage());
-        }
-    }
 }

@@ -23,6 +23,12 @@ public final class BackgroundJobPolling
     /** Output key: the background job's id. */
     public static final String KEY_JOB_ID = "jobId"; //$NON-NLS-1$
 
+    /** How long a poll waits when the call does not say. */
+    public static final int DEFAULT_WAIT_SECONDS = 5;
+
+    /** The longest wait one poll may ask for, short of the usual client timeouts. */
+    public static final int MAX_WAIT_SECONDS = 45;
+
     private BackgroundJobPolling()
     {
         // Utility class

@@ -1,9 +1,9 @@
-Reads a BSL module's source from an EDT project, either the whole file or a specific line range, and returns it as clean source (no line-number prefixes) inside a fenced bsl block, preceded by YAML frontmatter.
+Reads a BSL module's source from an EDT project, the whole file, a line range or named methods, and returns it as clean source (no line-number prefixes) inside a fenced bsl block, preceded by YAML frontmatter.
 
 ## When to use
 
 - To read a module before editing it, and to obtain the `contentHash` revision token that `write_module_source` accepts as `expectedHash` to guard against a lost update.
-- For a structural overview (procedures, functions, regions) rather than raw text, prefer `get_module_structure`. For a single method body, prefer `read_method_source`.
+- For a structural overview (procedures, functions, regions) rather than raw text, prefer `get_module_structure`. When you know the method names, pass `methodNames`: you get the 40 lines you care about instead of a 60,000-line file.
 
 ## Parameter details
 
@@ -12,6 +12,7 @@ Reads a BSL module's source from an EDT project, either the whole file or a spec
 - `moduleType` (string, optional): the module kind, e.g. `ObjectModule`, `ManagerModule`; Russian names are accepted. Omit it when the object has only one module; a multi-module object without it is refused with its kinds.
 - `startLine` (integer, optional): 1-based inclusive first line; omit to read from the beginning. A `startLine` past the last line is refused with `totalLines`.
 - `endLine` (integer, optional): 1-based inclusive last line; omit to read to the end.
+- `methodNames` (array, optional): up to 50 procedure/function names of the module, read in one call; case-insensitive, duplicates are read once. A longer list is refused. Not together with `startLine`/`endLine`: a named method is read whole, with its doc comment.
 
 ## Output
 
@@ -22,6 +23,15 @@ YAML frontmatter followed by a fenced `bsl` block. Frontmatter fields:
 - `startLine`, `endLine`: the 1-based inclusive range actually returned.
 - `totalLines`: total line count of the file.
 - `truncated: true`, `nextStartLine`, `hint`: present only when the range was clamped by the configured line limit (the `maxLines` tool parameter, default 500).
+
+## Named methods (`methodNames`)
+
+- One name: the frontmatter describes that method (`projectName`, `fqn`, `moduleType`, `contentHash`, `method`, `type`, `export`, `startLine`, `endLine`, `declarationLine`, `totalLines`, `region`), then its source. `startLine` is where the doc comment and directives begin; `declarationLine` is the `Procedure` / `Function` line itself.
+- Several names: ONE frontmatter for the module (`contentHash`, `totalLines`, `methodsFound`, and `methodsNotFound` when any), then one `### <Name>` section per found method in request order: a summary line (`Function · export · lines 12-40 · declared at 15 · region X`; `declared at` only when a doc comment or directive comes first) and the source.
+- When none of the names exists, the error lists the module's method names: copy the exact one and retry.
+- If a method takes part in extension interception, that is noted below its code.
+- If the module declares the name more than once, the FIRST declaration is returned and a note lists the lines of every declaration (for one name also `duplicateDeclarations`). Read another one with `startLine`/`endLine`.
+- The `contentHash` is that of the whole MODULE here too.
 
 ## Continuation (large files)
 
@@ -35,6 +45,7 @@ For an empty file, `startLine`/`endLine` are omitted, `totalLines` is `0`, and t
 
 - Whole module: `{ "projectName": "MyProject", "fqn": "CommonModule.MyModule" }`
 - Lines 100-150 of a manager module: `{ "projectName": "MyProject", "fqn": "Document.SalesOrder", "moduleType": "ManagerModule", "startLine": 100, "endLine": 150 }`
+- Two methods: `{ "projectName": "MyProject", "fqn": "CommonModule.MyModule", "methodNames": ["CalcPrice", "FillTotals"] }`
 
 ## Notes
 

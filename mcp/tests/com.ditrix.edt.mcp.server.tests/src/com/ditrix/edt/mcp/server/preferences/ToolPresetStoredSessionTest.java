@@ -29,35 +29,16 @@ import com.ditrix.edt.mcp.server.utils.ToolParameterSettings;
 public class ToolPresetStoredSessionTest extends ToolPresetSessionTestSupport
 {
     @Test
-    public void workmateIsOptInAndSingleToolExclusionsSurviveReopening() throws Exception
-    {
-        launch("custom");
-        assertFalse(service.storedWorkmateEnabled());
-        service.setGroupEnabled(ToolGroup.WORKMATE, true);
-        service.setToolEnabled("workmate_Glob", false);
-        assertTrue(service.storedWorkmateEnabled());
-        assertTrue(service.getStoredDisabledTools().contains("workmate_Glob"));
-        withTab(tab -> {
-            assertFalse(tab.hasChanges());
-            tab.performOk();
-            assertTrue(service.storedWorkmateEnabled());
-            assertTrue(service.getStoredDisabledTools().contains("workmate_Glob"));
-        });
-        launch("analysis-only");
-        assertFalse(service.workmateEnabled());
-    }
-
-    @Test
     public void testToolsTabLoadAndSavePreservesStoredBytesAndPresetId() throws Exception
     {
-        launch("analysis-only");
+        launch("read-only");
         byte[] before = serializedStore();
         withTab(tab -> {
             tab.performOk();
             assertArrayEquals("unchanged tab save must preserve every stored preference byte", before,
                 serializedStore());
             assertEquals("custom", store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
-            assertEquals(ToolPreset.ANALYSIS_ONLY.getDisabledTools(), service.getDisabledTools());
+            assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), service.getDisabledTools());
         });
     }
 
@@ -65,36 +46,36 @@ public class ToolPresetStoredSessionTest extends ToolPresetSessionTestSupport
     public void testStoredViewRoundTripPreservesOriginalSerialization() throws Exception
     {
         store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS,
-            "list_projects, git, get_edt_version,ask_workmate");
-        store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, "development");
-        launch("analysis-only");
+            "list_projects, git, get_markers,ask_workmate");
+        store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, "standard");
+        launch("read-only");
         byte[] before = serializedStore();
         service.setDisabledTools(storedDisabledView(), ToolPreset.fromId(storedPresetView()));
         assertArrayEquals("unchanged stored-view save must preserve spacing and ordering", before,
             serializedStore());
-        assertEquals("development", store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
+        assertEquals("standard", store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
     }
 
     @Test
     public void testToolsTabHasChangesUsesStoredView() throws Exception
     {
-        launch("analysis-only");
+        launch("read-only");
         withTab(tab -> {
             assertFalse("loading stored settings is not an edit", tab.hasChanges());
             tab.selectPreset(ToolPreset.ALL_TOOLS);
             assertTrue("pending checkbox changes must be detected", tab.hasChanges());
             tab.performOk();
             assertFalse("a saved edit must compare equal to the stored selection", tab.hasChanges());
-            assertEquals(ToolPreset.ANALYSIS_ONLY.getDisabledTools(), service.getDisabledTools());
+            assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), service.getDisabledTools());
         });
     }
 
     @Test
     public void testToolsTabShowsLaunchPresetAsReadOnlyNote() throws Exception
     {
-        launch("analysis-only");
+        launch("read-only");
         withTab(tab -> {
-            String text = "Launch preset Analysis Only is active via EDT_MCP_TOOL_PRESET; "
+            String text = "Launch preset Read Only is active via EDT_MCP_TOOL_PRESET; "
                 + "saved changes apply when it is unset, blank or custom.";
             String actual = null;
             try
@@ -132,13 +113,14 @@ public class ToolPresetStoredSessionTest extends ToolPresetSessionTestSupport
     @Test
     public void testStoredPresetViewMigratesEvenWithLaunchPreset() throws Exception
     {
+        store.setValue(PreferenceConstants.PREF_TOOL_SECTIONS_MIGRATED, false);
         store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS,
             ToolSettingsService.serializeDisabledTools(ToolSettingsService.CODE_REVIEW_RECOGNITION_SHAPE));
         store.setValue(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION, 12);
         store.setToDefault(PreferenceConstants.PREF_TOOL_PRESET_ID);
         launch("all-tools");
-        assertEquals("code-review", storedPresetView());
-        assertEquals("code-review", store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
+        assertEquals("read-only", storedPresetView());
+        assertEquals("read-only", store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
         assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
             store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
     }
@@ -146,7 +128,7 @@ public class ToolPresetStoredSessionTest extends ToolPresetSessionTestSupport
     @Test
     public void testPresetIdAccessorIgnoresLaunchPreset() throws Exception
     {
-        launch("analysis-only");
+        launch("read-only");
         assertEquals("custom", service.getPresetId());
     }
 
@@ -155,34 +137,34 @@ public class ToolPresetStoredSessionTest extends ToolPresetSessionTestSupport
     {
         Set<String> expected = new HashSet<>(storedDisabled());
         expected.add("get_markers");
-        launch("analysis-only");
+        launch("read-only");
         service.setToolEnabled("get_markers", false);
         assertEquals("old stored set plus the edited tool", expected, storedDisabled());
         assertEquals("custom", store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
-        assertEquals(ToolPreset.ANALYSIS_ONLY.getDisabledTools(), service.getDisabledTools());
+        assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), service.getDisabledTools());
     }
 
     @Test
     public void testSetGroupEnabledAddsOnlyToStoredSelection() throws Exception
     {
         Set<String> expected = new HashSet<>(storedDisabled());
-        expected.addAll(ToolGroup.BSL_CODE.getToolNames());
-        launch("analysis-only");
-        service.setGroupEnabled(ToolGroup.BSL_CODE, false);
+        expected.addAll(ToolGroup.CODE.getToolNames());
+        launch("read-only");
+        service.setGroupEnabled(ToolGroup.CODE, false);
         assertEquals(expected, storedDisabled());
-        assertEquals(ToolPreset.ANALYSIS_ONLY.getDisabledTools(), service.getDisabledTools());
+        assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), service.getDisabledTools());
     }
 
     @Test
     public void testCustomPresetKeepsStoredSelection() throws Exception
     {
-        store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, "development");
+        store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, "standard");
         Set<String> before = storedDisabled();
-        launch("analysis-only");
+        launch("read-only");
         service.applyPreset(ToolPreset.CUSTOM);
         assertEquals(before, storedDisabled());
         assertEquals("custom", store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
-        assertEquals(ToolPreset.ANALYSIS_ONLY.getDisabledTools(), service.getDisabledTools());
+        assertEquals(ToolPreset.READ_ONLY.getDisabledTools(), service.getDisabledTools());
     }
 
     private void withTab(TabCheck check) throws Exception
@@ -204,7 +186,6 @@ public class ToolPresetStoredSessionTest extends ToolPresetSessionTestSupport
             setField(tab, "pendingValues", new LinkedHashMap<>());
             setField(tab, "paramSettings", ToolParameterSettings.getInstance());
         }
-        setField(tab, "useWorkmate", mock(Button.class));
         setField(tab, "treeViewer", mock(CheckboxTreeViewer.class));
         setField(tab, "presetCombo", mock(Combo.class));
         setField(tab, "countLabel", mock(Label.class));

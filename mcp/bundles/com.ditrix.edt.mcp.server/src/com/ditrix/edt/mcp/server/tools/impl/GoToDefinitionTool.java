@@ -94,7 +94,7 @@ public class GoToDefinitionTool implements IMcpTool
 
     private final BiFunction<IProject, String, Module> moduleLoader;
     private final BaseModuleReader baseModuleReader;
-    /** The same extension-interception footer as read_method_source. */
+    /** The same extension-interception footer as read_module_source. */
     private final BiFunction<Module, Method, String> interceptionFooter;
 
     public GoToDefinitionTool()
@@ -743,7 +743,7 @@ public class GoToDefinitionTool implements IMcpTool
         }
 
         sb.append("\n*Use `get_metadata_details` for full object properties, " + //$NON-NLS-1$
-                  "or `read_module_source`/`read_method_source` with fqn and moduleType to read a module.*\n"); //$NON-NLS-1$
+                  "or `read_module_source` with fqn and moduleType to read a module.*\n"); //$NON-NLS-1$
 
         return fm.wrapContent(sb.toString());
     }

@@ -30,5 +30,5 @@ Markdown describing the symbol at that position: inferred type(s), signature, an
 
 ## Notes & gotchas
 - `line` and `column` are **1-based** and must point at the identifier itself; an empty/whitespace position yields nothing useful.
-- You need an accurate position first - get line numbers from `get_module_structure` or `read_method_source` (its front-matter carries the method's start line), or from `search_in_code`.
+- You need an accurate position first - get line numbers from `get_module_structure` or `read_module_source` (its front-matter carries the method's start line), or from `search_in_code`.
 - This reports the type *at a position*; to jump to where a symbol is defined use `go_to_definition`, and to find all its usages use `find_references`.

@@ -3,7 +3,7 @@
 **Purpose.** For a BSL procedure/function (identified by its module's `fqn` + `moduleType` and `methodName`), list either its callers (who invokes it, default) or its callees (what it invokes). Use `outgoing` to group targets across one method or a whole module. Read-only semantic AST analysis — no model mutation.
 
 **Preconditions.**
-- TestConfiguration open in the workspace, EDT up, MCP on `:8765` (verify with `get_edt_version`).
+- TestConfiguration open in the workspace, EDT up, MCP on `:8765` (verify with `get_server_status`).
 - No open editor or cursor position needed — the tool loads the BSL EMF model itself; it is NOT a UI-cursor tool.
 - Pick a method that actually exists. The configuration's `ManagedApplicationModule` has `OnStart` (calls `Message(...)`) and `BeforeStart` — handy fixtures. The `CommonModule.OK` and `CommonModule.Error` modules are near-empty.
 - Does NOT mutate. No revert needed.

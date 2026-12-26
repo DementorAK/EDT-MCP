@@ -287,7 +287,7 @@ public class WriteModuleSourceTool implements IMcpTool
         return "Create or edit BSL source, or remove a blank object/manager module. Edit in blocks, not the whole " //$NON-NLS-1$
             + "module: searchReplace, line or method modes, several in one call with edits; create writes only a " //$NON-NLS-1$
             + "missing or blank module. Returns the module's EDT markers and newMarkers. " //$NON-NLS-1$
-            + "Look for an existing method first: semantic_search when its index is ready, else search_in_code. " //$NON-NLS-1$
+            + "Look for an existing method first with search_in_code. " //$NON-NLS-1$
             + "Returns a jobId when not finished within waitSeconds; poll get_job_status, do not repeat the call. " //$NON-NLS-1$
             + "Parameters and examples: get_tool_guide('write_module_source')."; //$NON-NLS-1$
     }
@@ -2761,7 +2761,7 @@ public class WriteModuleSourceTool implements IMcpTool
         if (req.expectedHash == null || req.expectedHash.trim().isEmpty())
         {
             return ToolResult.error("expectedHash is required for mode=" + req.mode + //$NON-NLS-1$
-                ". Read the module with read_module_source or read_method_source and pass " + //$NON-NLS-1$
+                ". Read the module with read_module_source and pass " + //$NON-NLS-1$
                 "its contentHash.").toJson(); //$NON-NLS-1$
         }
         return null;
@@ -4076,7 +4076,7 @@ public class WriteModuleSourceTool implements IMcpTool
         {
             return anchorError(METHOD_NAME + methodName +
                 "' was not found in the current module. Read it again with " + //$NON-NLS-1$
-                "read_module_source or read_method_source and retry."); //$NON-NLS-1$
+                "read_module_source and retry."); //$NON-NLS-1$
         }
         if (targets.size() > 1)
         {

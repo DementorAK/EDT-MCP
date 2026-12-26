@@ -196,15 +196,15 @@ def test_qualified_procedure_test_resolves_as_procedure():
 
 
 @e2e_test(tool="go_to_definition", kind="read")
-def test_intercepted_method_ends_with_the_read_method_source_footer():
+def test_intercepted_method_ends_with_the_read_module_source_footer():
     """#1369: the extension intercepts Calc.Test with &ChangeAndValidate. go_to_definition ends with
-    the same footer read_method_source gives, from the base and from the extension project;
+    the same footer read_module_source gives, from the base and from the extension project;
     the unintercepted Calc.Add carries none."""
     footer = ("\n> **Intercepted by extension** `" + PROJECT + ".tests`: `tests_Test` via "
               "`&ChangeAndValidate`\n")
-    method = call("read_method_source", {"projectName": PROJECT, **module_address(CALC_MODULE_PATH),
-                                         "methodName": "Test"})
-    assert_ok(method, "read_method_source Calc.Test")
+    method = call("read_module_source", {"projectName": PROJECT, **module_address(CALC_MODULE_PATH),
+                                         "methodNames": ["Test"]})
+    assert_ok(method, "read_module_source Calc.Test")
     assert method.text.endswith(footer), "the reference footer: " + method.text
     for project in (PROJECT, PROJECT + ".tests"):
         r = call("go_to_definition", {"projectName": project, "symbol": "Calc.Test"})

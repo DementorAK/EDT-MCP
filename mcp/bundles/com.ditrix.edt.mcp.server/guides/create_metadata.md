@@ -3,7 +3,7 @@ Creates one metadata node by FQN and force-exports its top object to disk. Echoe
 ## Addressing (the FQN tells the tool what to create)
 - Top object: `Type.Name`, e.g. `Catalog.Products`.
 - Member: `Type.Name.Kind.Name`, e.g. `Catalog.Products.Attribute.Weight`, `InformationRegister.Prices.Dimension.Product`, `InformationRegister.Prices.Resource.Sum`, `Catalog.Products.TabularSection.Lines`, `Enum.Colors.EnumValue.Red`.
-- Nested subsystem: `Subsystem.<Parent>.Subsystem.<Child>`, repeated to any depth (`Subsystem.Sales.Subsystem.Orders.Subsystem.Backlog`) - the same chain `list_subsystems`, `get_subsystem_content` and `modify_metadata` already address.
+- Nested subsystem: `Subsystem.<Parent>.Subsystem.<Child>`, repeated to any depth (`Subsystem.Sales.Subsystem.Orders.Subsystem.Backlog`) - the same chain `get_subsystems` and `modify_metadata` already address.
 - The leading TYPE token and the KIND token may be English or Russian; the Name parts are the programmatic Names, never the synonym.
 
 ## Insert position
@@ -150,6 +150,8 @@ refused with the list of kinds the object does accept.
 
 ## Result
 JSON with `action='created'`, the normalized `fqn`, `kind` (the EClass - `EventHandlerExtension` for an extension event handler), `name`, `persisted`, and (when a synonym was written) `localesMissing`, plus the echoed `synonym` + resolved `language` when exactly one language was written. An extension event handler also echoes the written `callType`.
+
+**After a change of a managed form** run `validate_form_model` for that form: it also finds broken links between the attributes, items and commands of the form that no marker reports.
 
 **Validation markers of the written objects.** A success that exported a top object also carries `markersIncomplete`, `markerCount` and `markers`: the EDT validation markers of the top objects this call wrote (the object, the owner of a written member, a written form's content; `Configuration` only when it is the target or the only object written). `markers` holds at most 20 rows `{object, severity, checkId, message, location, hasQuickFix}`, most severe first; a `markerCount` above its length means the list was truncated (the `message` says "Showing 20 of N"). The tool waits up to 10 s for EDT to confirm the validation of those objects. `markersIncomplete:false` means EDT confirmed it and the list is EDT's current view of them. `markersIncomplete:true`, with `markersIncompleteReason` `validationPending` / `validationUnobservable` / `objectUnresolved` / `readFailed` / `checksDisabled`, means the list may be stale or incomplete - an empty list is then NOT clean: re-check with `get_project_errors` `objectFqns`. Either way the list leaves out BSL module markers and the markers a write causes on OTHER objects (referrers, adopting extensions); `get_project_errors` answers those. A call that wrote nothing (e.g. `action='unchanged'`) carries none of these fields.
 

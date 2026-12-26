@@ -13,10 +13,6 @@ import org.junit.Test;
 import com.ditrix.edt.mcp.server.utils.AllowedRootsFixture;
 import com.ditrix.edt.mcp.server.tools.IMcpTool.ResponseType;
 import com.ditrix.edt.mcp.server.utils.TechLogTest;
-import com.ditrix.edt.mcp.server.dispatch.PiiRedactor;
-import com.ditrix.edt.mcp.server.utils.privacy.PiiRule;
-import com.ditrix.edt.mcp.server.utils.privacy.PiiRuleScope;
-import com.ditrix.edt.mcp.server.utils.privacy.PiiRuleSet;
 import com.ditrix.edt.mcp.server.utils.techlog.TechLogReader;
 
 public class GetTechLogToolTest
@@ -44,10 +40,9 @@ public class GetTechLogToolTest
         assertTrue(tool.execute(Map.of("mode", "describe", "event", "TDEADLOK")).contains("TDEADLOCK"));
     }
 
-    @Test public void detailsAreFlaggedForPiiRedactionAndEmailIsMasked() throws Exception
+    @Test public void detailsReturnTheLogAsItIs() throws Exception
     {
-        assertTrue(tool.returnsInfobaseData());
-        Path path = Files.createTempFile("tech-log-pii-", ".log");
+        Path path = Files.createTempFile("tech-log-", ".log");
         try
         {
             Files.writeString(path,
@@ -56,11 +51,6 @@ public class GetTechLogToolTest
             String details = tool.execute(Map.of("mode", "details", "path", AllowedRootsFixture.rooted(path),
                 "groupId", index.groups.keySet().iterator().next()));
             assertTrue(details, details.contains("reader@example.com"));
-            var rules = PiiRuleSet.of(new PiiRule(true, "[\\w.]+@[\\w.]+", PiiRuleScope.VALUE, "[email]", false));
-            String masked = PiiRedactor.apply(details, rules, "test-salt");
-            assertFalse(masked, masked.contains("reader@example.com")); assertTrue(masked.contains("[email]"));
-            String clean = details.replace("reader@example.com", "reader");
-            assertSame(clean, PiiRedactor.apply(clean, rules, "test-salt"));
         }
         finally { Files.deleteIfExists(path); }
     }

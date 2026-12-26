@@ -109,7 +109,7 @@ final class CommandSnapshots
             return new Snapshot(null, "Subsystem not found: " + address.ownerFqn() + ". Address a " //$NON-NLS-1$ //$NON-NLS-2$
                 + "section as 'Subsystem.<Name>.CommandInterface' or " //$NON-NLS-1$
                 + "'Subsystem.<Parent>.Subsystem.<Child>.CommandInterface' by programmatic Names; " //$NON-NLS-1$
-                + "list_subsystems lists them."); //$NON-NLS-1$
+                + "get_subsystems lists them."); //$NON-NLS-1$
         }
         if (!isIncludedInCommandInterface(subsystem))
         {

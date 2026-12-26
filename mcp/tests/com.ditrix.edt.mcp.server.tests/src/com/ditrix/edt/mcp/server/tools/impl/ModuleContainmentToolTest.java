@@ -113,7 +113,7 @@ public class ModuleContainmentToolTest
         {
             Map<String, Map<String, String>> calls = Map.of(
                 GetModuleStructureTool.NAME, Map.of("fqn", fqn), //$NON-NLS-1$
-                ReadMethodSourceTool.NAME, Map.of("fqn", fqn, "methodName", "Marker")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                ReadModuleSourceTool.NAME, Map.of("fqn", fqn, "methodNames", "Marker")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             for (var call : calls.entrySet())
             {
                 int reads = fixture.reads;
@@ -135,6 +135,6 @@ public class ModuleContainmentToolTest
 
     private static com.ditrix.edt.mcp.server.tools.IMcpTool tool(String name)
     {
-        return GetModuleStructureTool.NAME.equals(name) ? new GetModuleStructureTool() : new ReadMethodSourceTool();
+        return GetModuleStructureTool.NAME.equals(name) ? new GetModuleStructureTool() : new ReadModuleSourceTool();
     }
 }

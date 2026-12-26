@@ -6,7 +6,7 @@ method of the module stops working - and EDT marks the second declaration (metho
 block-balance syntax check cannot see it, so:
   - write_module_source refuses, in every mode, a write that CREATES such a duplicate (nothing written);
     copies in different arms of one #If block are legal and written; skipSyntaxCheck=true writes it and warns;
-  - read_method_source on such a module says the name is declared more than once and lists every declaration;
+  - read_module_source on such a module says the name is declared more than once and lists every declaration;
   - get_module_structure names the repeated name above its methods table.
 
 Fixture module (the orchestrator resets the fixture before every write test):
@@ -128,15 +128,15 @@ def test_edt_marks_the_duplicate_the_forced_write_left():
                        % (CALC, MARKER_POLL_TIMEOUT, last[:800]))
 
 
-@e2e_test(tool="read_method_source", kind="write-metadata")
-def test_read_method_source_lists_every_declaration_of_a_repeated_name():
+@e2e_test(tool="read_module_source", kind="write-metadata")
+def test_read_module_source_lists_every_declaration_of_a_repeated_name():
     _seed_duplicate()
-    r = call("read_method_source", {"projectName": PROJECT, **module_address(CALC), "methodName": "ADD"})
+    r = call("read_module_source", {"projectName": PROJECT, **module_address(CALC), "methodNames": ["ADD"]})
     assert_ok(r, "read a repeated name")
     assert_contains(r.text, "duplicateDeclarations: [\"1-3\", ", "every declaration's lines are listed")
     assert_contains(r.text, "'Add' is declared 2 times in this module", "the answer says the name repeats")
     assert_contains(r.text, "shown: lines 1-3", "the answer says which declaration it shows")
-    multi = call("read_method_source", {"projectName": PROJECT, **module_address(CALC), "methodNames": ["Add", "Test"]})
+    multi = call("read_module_source", {"projectName": PROJECT, **module_address(CALC), "methodNames": ["Add", "Test"]})
     assert_ok(multi, "methodNames over a repeated name")
     assert_contains(multi.text, "'Add' is declared 2 times in this module", "the section says it too")
     assert_not_contains(multi.text, "'Test' is declared", "a name declared once carries no note")

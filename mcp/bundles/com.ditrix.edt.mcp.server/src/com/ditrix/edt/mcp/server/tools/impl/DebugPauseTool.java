@@ -111,13 +111,6 @@ public class DebugPauseTool implements IMcpTool
     }
 
     @Override
-    public boolean returnsInfobaseData()
-    {
-        // The stack frames come from the running 1C infobase: flag for PII redaction.
-        return true;
-    }
-
-    @Override
     public String execute(Map<String, String> params)
     {
         int timeout = DebugPause.clampTimeoutSeconds(

@@ -187,7 +187,7 @@ public final class PictureValueBuilder
                     || !isPicture(node.object))
                 {
                     return Result.error(PICTURE_VALUE + value + "' was not found. Use " //$NON-NLS-1$
-                        + "list_common_pictures to choose a valid 'CommonPicture.<Name>' value."); //$NON-NLS-1$
+                        + "get_common_pictures to choose a valid 'CommonPicture.<Name>' value."); //$NON-NLS-1$
                 }
                 return Result.ok(node.object);
             }
@@ -197,7 +197,7 @@ public final class PictureValueBuilder
         {
             return isPlatformPictureName(value) ? unresolvedStandard(value)
                 : Result.error(PICTURE_VALUE + value + "' could not be built. Use " //$NON-NLS-1$
-                    + "list_common_pictures to choose a valid 'CommonPicture.<Name>' value, or use " //$NON-NLS-1$
+                    + "get_common_pictures to choose a valid 'CommonPicture.<Name>' value, or use " //$NON-NLS-1$
                     + "the exact 'StdPicture.<Name>' or 'StdExtPicture.<Name>' spelling for a " //$NON-NLS-1$
                     + "platform picture."); //$NON-NLS-1$
         }
@@ -243,7 +243,7 @@ public final class PictureValueBuilder
     {
         return Result.error(
             PICTURE_VALUE + value + "' could not be resolved for this platform " //$NON-NLS-1$
-            + "version. Use list_common_pictures for configuration pictures, or use the exact " //$NON-NLS-1$
+            + "version. Use get_common_pictures for configuration pictures, or use the exact " //$NON-NLS-1$
             + "'StdPicture.<Name>' or 'StdExtPicture.<Name>' spelling for a platform picture."); //$NON-NLS-1$
     }
 
@@ -254,7 +254,7 @@ public final class PictureValueBuilder
             "Picture value " + value + " is invalid. Use 'StdPicture.<Name>' or " //$NON-NLS-1$ //$NON-NLS-2$
             + "'StdExtPicture.<Name>' for a platform picture, or 'CommonPicture.<Name>' (the type " //$NON-NLS-1$
             + "token may also be Russian) for " //$NON-NLS-1$
-            + "a configuration picture; use list_common_pictures to discover configuration pictures. " //$NON-NLS-1$
+            + "a configuration picture; use get_common_pictures to discover configuration pictures. " //$NON-NLS-1$
             + "To remove the assigned picture, pass " + CLEAR_SHAPE + "."); //$NON-NLS-1$ //$NON-NLS-2$
     }
 }

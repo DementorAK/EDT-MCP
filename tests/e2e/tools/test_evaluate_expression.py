@@ -160,7 +160,7 @@ def test_missing_expression_with_valid_frameref_errors_clearly():
     r = call("evaluate_expression", {"frameRef": 4242})
     err = assert_error(r, "valid frameRef, expression omitted")
     # AUDIT: "expression is required" names the parameter but offers no next step
-    # (no example of a valid BSL expression / pointer to read_method_source to find
+    # (no example of a valid BSL expression / pointer to read_module_source to find
     # something to evaluate). suggests=[] is deliberate; fix-card.
     assert_error_quality(err, names=["expression"], suggests=[],
                          ctx="expression guard reached only when frameRef is valid")

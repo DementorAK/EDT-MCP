@@ -152,7 +152,7 @@ def test_unknown_extension_name_lists_candidates():
 # ──────────────────────────────────────────────────────────────────────────────
 #
 # A nested subsystem is a separate top object that its parent only REFERS to, so the source
-# resolver never found it: every spelling of the chain - the one list_subsystems prints included -
+# resolver never found it: every spelling of the chain - the one get_subsystems prints included -
 # answered "Object not found". The base fixture's only subsystem is Subsystem.Subsystem; each test
 # seeds a nested child under it, adopts it, and reads the EXTENSION's files back directly. The
 # adoption submits the export of every file it changed (the child, each parent subsystem, the
@@ -224,9 +224,9 @@ def _assert_nested_adoption_on_disk(child, ctx):
 
 
 @e2e_test(tool="adopt_metadata_object", kind="write-metadata")
-def test_nested_subsystem_is_adopted_by_the_chain_list_subsystems_prints():
+def test_nested_subsystem_is_adopted_by_the_chain_get_subsystems_prints():
     """#708 in the reporter's order: the top-level parent is adopted FIRST (step 4, which always
-    worked), then the nested child by exactly the chain list_subsystems prints (step 2, which
+    worked), then the nested child by exactly the chain get_subsystems prints (step 2, which
     answered "Object not found"). The platform then links the child under the parent the extension
     already holds - a different branch from the cascade below - and the parent's .mdo has to be
     exported again, because it now lists the child.
@@ -240,14 +240,14 @@ def test_nested_subsystem_is_adopted_by_the_chain_list_subsystems_prints():
     child = "E2EAdoptNestedAfterParent"
     try:
         fqn = _seed_nested_child(child)
-        listed = call("list_subsystems", {"projectName": PROJECT})
-        assert_ok(listed, "list_subsystems read-back of the seed")
-        assert_contains(listed.text, fqn, "list_subsystems prints the chain the adoption is addressed by")
+        listed = call("get_subsystems", {"projectName": PROJECT})
+        assert_ok(listed, "get_subsystems read-back of the seed")
+        assert_contains(listed.text, fqn, "get_subsystems prints the chain the adoption is addressed by")
 
         _assert_adopted(call("adopt_metadata_object", {"projectName": PROJECT, "fqn": _PARENT_FQN}),
                         _PARENT_FQN, "adopt the top-level parent first")
         r = call("adopt_metadata_object", {"projectName": PROJECT, "fqn": fqn})
-        _assert_adopted(r, fqn, "adopt the nested subsystem by the chain list_subsystems prints")
+        _assert_adopted(r, fqn, "adopt the nested subsystem by the chain get_subsystems prints")
         _assert_nested_adoption_on_disk(child, "adopted under an already adopted parent")
 
         # MODEL read-back in the extension: its own tree renders the adopted child by the chain.
@@ -417,12 +417,12 @@ def test_nested_subsystem_adoption_adopts_its_parent_too():
                          "a bare nested child names a top-level subsystem only")
         assert_error_quality(e, names=[bare],
                              suggests=["Type.Name", "Subsystem.<Parent>.Subsystem.<Child>",
-                                       "list_subsystems"],
+                                       "get_subsystems"],
                              ctx="the refusal names the value and teaches the chain")
         missing = _nested_fqn("E2EAdoptNoSuchChild")
         e = assert_error(call("adopt_metadata_object", {"projectName": PROJECT, "fqn": missing}),
                          "a nested chain that does not exist")
-        assert_error_quality(e, names=[missing], suggests=["not found", "list_subsystems"],
+        assert_error_quality(e, names=[missing], suggests=["not found", "get_subsystems"],
                              ctx="a missing chain is not found - never its parent")
         assert_no_diff_rel(TESTS_PROJECT_REL, "a refused adoption must not touch the extension - "
                            "in particular, the parent must not have been adopted in its place")
@@ -441,8 +441,8 @@ def test_nested_subsystem_adoption_adopts_its_parent_too():
         assert_ok(parent, "the parent after the cascade")
         if _structured(parent, "parent payload").get("action") != "alreadyAdopted":
             raise AssertionError("the cascade must have adopted the parent; got %r" % (parent.structured,))
-        listed = call("list_subsystems", {"projectName": TESTS_PROJECT})
-        assert_ok(listed, "list_subsystems on the extension")
+        listed = call("get_subsystems", {"projectName": TESTS_PROJECT})
+        assert_ok(listed, "get_subsystems on the extension")
         assert_contains(listed.text, fqn, "the extension's tree holds the adopted chain")
     except E2ECallTimeout:
         # NO cleanup here: the timed-out call may still be writing these very files.

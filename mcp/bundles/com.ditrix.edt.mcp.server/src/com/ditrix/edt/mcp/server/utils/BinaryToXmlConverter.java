@@ -733,7 +733,7 @@ public final class BinaryToXmlConverter
             throw new ConversionException("EDT's 1C:Enterprise runtime services are not available (" //$NON-NLS-1$
                 + PlatformFailures.describe(e) + "), so no installed platform can convert the file. " //$NON-NLS-1$
                 + "Wait for EDT to finish starting up and retry; without a platform, dump the file to " //$NON-NLS-1$
-                + "XML in Designer and use import_configuration_from_xml. No project was created.", e); //$NON-NLS-1$
+                + "XML in Designer and pass that folder to import_project. No project was created.", e); //$NON-NLS-1$
         }
         try
         {
@@ -756,11 +756,11 @@ public final class BinaryToXmlConverter
         catch (Exception e) // NOSONAR RuntimeExecutionException and runtime failures alike
         {
             throw new ConversionException("Could not resolve the 1C:Enterprise thick client" //$NON-NLS-1$
-                + (platformVersion == null ? "" : " for platformVersion '" + platformVersion + "'") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                + (platformVersion == null ? "" : " for converterVersion '" + platformVersion + "'") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                 + ": " + PlatformFailures.describe(e) + ". Check the installation in EDT " //$NON-NLS-1$ //$NON-NLS-2$
                 + "(Window -> Preferences -> 1C:Enterprise -> Installed Installations) and retry; " //$NON-NLS-1$
-                + "without a platform, dump the file to XML in Designer and use " //$NON-NLS-1$
-                + "import_configuration_from_xml. No project was created.", e); //$NON-NLS-1$
+                + "without a platform, dump the file to XML in Designer and pass " //$NON-NLS-1$
+                + "that folder to import_project. No project was created.", e); //$NON-NLS-1$
         }
     }
 
@@ -772,13 +772,13 @@ public final class BinaryToXmlConverter
     static String noPlatformMessage(String platformVersion, Throwable failure)
     {
         return "No installed 1C:Enterprise platform with a thick client fits this import" //$NON-NLS-1$
-            + (platformVersion == null ? "" : " for platformVersion '" + platformVersion + "'") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + (platformVersion == null ? "" : " for converterVersion '" + platformVersion + "'") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + " (" + PlatformFailures.describe(failure) + "). Converting a .cf, .cfe, .epf or .erf " //$NON-NLS-1$ //$NON-NLS-2$
             + "file needs the 1C:Enterprise platform installed on this machine and registered in " //$NON-NLS-1$
             + "EDT (Window -> Preferences -> 1C:Enterprise -> Installed Installations)" //$NON-NLS-1$
-            + (platformVersion == null ? "" : "; omit platformVersion to use the best installed one") //$NON-NLS-1$ //$NON-NLS-2$
-            + ". Without a platform, dump the file to XML in Designer and use " //$NON-NLS-1$
-            + "import_configuration_from_xml. No project was created."; //$NON-NLS-1$
+            + (platformVersion == null ? "" : "; omit converterVersion to use the best installed one") //$NON-NLS-1$ //$NON-NLS-2$
+            + ". Without a platform, dump the file to XML in Designer and pass " //$NON-NLS-1$
+            + "that folder to import_project. No project was created."; //$NON-NLS-1$
     }
 
     /** The thick client of one installed platform, driven through EDT's launcher. */

@@ -44,7 +44,7 @@ public class BslModuleKindMappingRatchetTest
         assertNotNull("Cannot locate source tree", root); //$NON-NLS-1$
         Path bundles = root.resolve("mcp/bundles"); //$NON-NLS-1$
         Map<String, List<String>> actual = new TreeMap<>();
-        for (String bundle : List.of("com.ditrix.edt.mcp.server", "com.ditrix.edt.mcp.server.semantic")) //$NON-NLS-1$ //$NON-NLS-2$
+        for (String bundle : List.of("com.ditrix.edt.mcp.server")) //$NON-NLS-1$
         {
             Path source = bundles.resolve(bundle).resolve("src"); //$NON-NLS-1$
             try (var files = Files.walk(source))
@@ -196,12 +196,7 @@ public class BslModuleKindMappingRatchetTest
     private static Map<String, List<String>> expected()
     {
         String core = "com.ditrix.edt.mcp.server/src/com/ditrix/edt/mcp/server/"; //$NON-NLS-1$
-        String semantic = "com.ditrix.edt.mcp.server.semantic/src/com/ditrix/edt/mcp/server/semantic/"; //$NON-NLS-1$
         Map<String, List<String>> expected = new TreeMap<>();
-        // The semantic bundle does not depend on the core bundle, so it cannot reach the owner.
-        expected.put(semantic + "MethodExtractor.java", List.of("/ManagerModule.bsl", "ObjectModule.bsl", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            "RecordSetModule.bsl", "ValueManagerModule.bsl")); //$NON-NLS-1$ //$NON-NLS-2$
-        expected.put(semantic + "SemanticUi.java", List.of("Module")); //$NON-NLS-1$ //$NON-NLS-2$
         expected.put(core + "tools/impl/GetMetadataObjectsTool.java", List.of("ManagerModule", "ManagerModule", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             "ObjectModule", "ObjectModule")); //$NON-NLS-1$
         // A dummy URI for the BSL resource-service lookup; it names no real module.

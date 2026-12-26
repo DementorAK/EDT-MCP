@@ -216,7 +216,7 @@ def test_syntax_errors_invalid_enum_refuses_without_mutation():
         assert_error_quality(error, names=["syntaxErrors", value], suggests=["new", "all", "none"])
         assert_no_diff()
 
-# The opaque revision token read_module_source / read_method_source emit in their
+# The opaque revision token read_module_source / read_module_source emit in their
 # YAML frontmatter (16 lowercase hex chars, possibly double-quoted by the YAML escaper).
 _HASH_RE = re.compile(r'contentHash:\s*"?([0-9a-f]{16})"?')
 
@@ -685,7 +685,7 @@ def test_method_targeted_modes_require_methodname_and_expectedhash():
         })
         hash_error = assert_error(missing_hash, "%s without expectedHash" % mode)
         assert_error_quality(hash_error, names=["expectedHash"],
-                             suggests=["read_module_source", "read_method_source"],
+                             suggests=["read_module_source", "read_module_source"],
                              ctx="%s requires a hash from a read tool" % mode)
     assert_no_diff("missing targeted preconditions must not write")
 
@@ -714,12 +714,12 @@ def test_replace_method_replaces_only_target_with_owned_preamble():
     assert_not_contains(module, "anchor documentation", "the old owned doc comment was replaced")
     assert_not_contains(module, "Value = 1;", "the old target body was replaced")
 
-    settle_or_fail("read_method_source after replaceMethod")
-    method = call("read_method_source", {
-        "projectName": PROJECT, "fqn": FQN, "methodName": "Target",
+    settle_or_fail("read_module_source after replaceMethod")
+    method = call("read_module_source", {
+        "projectName": PROJECT, "fqn": FQN, "methodNames": ["Target"],
     })
     assert_ok(method, "read back replaced Target method")
-    assert_contains(method.text, "Value = 42;", "read_method_source sees the real replacement")
+    assert_contains(method.text, "Value = 42;", "read_module_source sees the real replacement")
 
     revalidated = call("revalidate_objects", {
         "projectName": PROJECT, "objects": ["CommonModule.OK"],

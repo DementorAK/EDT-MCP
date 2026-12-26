@@ -44,9 +44,7 @@ public class AllowedRootsAdoptionRatchetTest
     /** The location parameters by tool; the list only grows. */
     static final Map<String, Set<String>> LOCATIONS = new TreeMap<>(Map.ofEntries(
         Map.entry("create_project", Set.of("location")), //$NON-NLS-1$ //$NON-NLS-2$
-        Map.entry("import_existing_project", Set.of("path")), //$NON-NLS-1$ //$NON-NLS-2$
-        Map.entry("import_project_from_file", Set.of("filePath", "location")), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        Map.entry("import_configuration_from_xml", Set.of("importPath", "location")), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        Map.entry("import_project", Set.of("path", "location")), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         Map.entry("export_configuration_to_xml", Set.of("outputPath")), //$NON-NLS-1$ //$NON-NLS-2$
         Map.entry("export_configuration_to_file", Set.of("outputFile")), //$NON-NLS-1$ //$NON-NLS-2$
         Map.entry("build_external_objects", Set.of("outputDir")), //$NON-NLS-1$ //$NON-NLS-2$

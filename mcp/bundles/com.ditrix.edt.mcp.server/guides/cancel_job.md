@@ -26,8 +26,8 @@ is still unwinding and moves to `cancelled` only when the worker releases its
 admission slot. Code that ignores interruption therefore honestly remains
 non-terminal and continues to block duplicate admission until it exits.
 
-Most work cannot be recalled after commit. A cloud request already dispatched by
-`ask_workmate`, for example, keeps running: `cancel_job` reports
+Most work cannot be recalled after commit. An infobase update that already runs,
+for example, keeps running: `cancel_job` reports
 `alreadyCommitted`, makes no false cancellation claim, and tells you to keep
 polling the same `jobId` without starting a duplicate.
 
@@ -36,32 +36,22 @@ it starts a job. This is capability data and a handler supplied to the registry;
 `cancel_job` never special-cases a tool name. The preview prints the handler's
 warning, and `confirm=true` invokes it only for that job.
 
-For a live YAXUnit run, the preview states that termination kills the client
-process, does not roll back the infobase, and may leave a partial or absent JUnit
-report. A successful confirmed stop reports `terminated`, states that the
-infobase was **NOT** rolled back, and renders usable partial JUnit XML. It never
-claims a clean test outcome. The job itself becomes `cancelled` only after its
-worker exits; `terminated` reports what happened to the launch, not an early
-claim that the registry worker is already gone.
+A confirmed stop reports `terminated` and what it left behind, such as a partial
+result; it never claims that the work was undone. The job itself becomes
+`cancelled` only after its worker exits; `terminated` reports what happened to the
+stopped work, not an early claim that the registry worker is already gone.
 
-If the launch accepted the termination request but did not confirm completion
-within the verification wait, or that verification was interrupted after
-`terminate()` returned, the outcome is `terminationRequested`. This does not
-claim a verified stop and does not claim that nothing happened. It states that
-termination is irreversible but unconfirmed, that the infobase was **NOT**
-rolled back, and that the job is cancellation-pending. The worker's later normal
-return cannot become `done`; the job becomes `cancelled` when the run and its
-worker actually end, retaining the honest partial-or-absent report explanation.
-An identical run remains attached to that non-terminal job in the meantime.
+If the stop was requested but not confirmed within the verification wait, the
+outcome is `terminationRequested`. This does not claim a verified stop and does not
+claim that nothing happened. The worker's later normal return cannot become `done`;
+the job becomes `cancelled` when the work and its worker actually end. An identical
+call remains attached to that non-terminal job in the meantime.
 
-If `terminate()` fails, the launch reports that it cannot terminate, or no live
-launch is available, no stop was initiated and the committed job keeps the
-honest `alreadyCommitted` outcome.
+If the stop cannot be requested at all, no stop was initiated and the committed job
+keeps the honest `alreadyCommitted` outcome.
 
 The registry's 30-second outer guard bounds the `cancel_job` call, not the owner
-cancellation handler's lifetime. This is longer than YAXUnit's default 10-second
-termination check so the handler can verify the stop and read a partial report.
-If the whole handler still does not return, `cancel_job` reports that the stop was
+cancellation handler's lifetime. If the whole handler still does not return, `cancel_job` reports that the stop was
 not established and releases the worker outcome deferred behind its waiter. That
 outcome is marked as provisional while the destructive handler remains alive;
 the job stays claimed, a second `cancel_job` cannot start another handler, and an

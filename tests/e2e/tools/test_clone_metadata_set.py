@@ -1,10 +1,10 @@
-"""clone_metadata_set: a set of top objects cloned into ANOTHER project with a name-prefix swap (#1057 part 2).
+"""clone_metadata: a set of top objects cloned into ANOTHER project with a name-prefix swap (#1057 part 2).
 
 Source P = TestConfiguration (seeded here, reset by the orchestrator), destination E = the extension
 TestConfiguration.tests (namePrefix "tests_"; restored by _restoring_extension). Every apply checks the disk of
 the destination BEFORE another MCP call; the model is read back afterwards through other tools.
 
-Run alone: python tests/e2e/run_all.py --project TestConfiguration --filter clone_metadata_set
+Run alone: python tests/e2e/run_all.py --project TestConfiguration --filter clone_metadata
 """
 import hashlib
 import os
@@ -36,7 +36,7 @@ _RU_METHOD = "Метод"                                        # Metod
 
 # ----------------------------------------------------------------------------- helpers
 def _set(_from=PROJECT, _to=TESTS_PROJECT, **arguments):
-    return call("clone_metadata_set", {"projectName": _from, "targetProjectName": _to, **arguments})
+    return call("clone_metadata", {"projectName": _from, "targetProjectName": _to, **arguments})
 
 
 def _seed(*steps, project=PROJECT):
@@ -134,7 +134,7 @@ def _preview(settle=True, _from=PROJECT, _to=TESTS_PROJECT, **arguments):
     extension's model may change once more right after a seed, and the hash rightly refuses a confirm across it)."""
     def take():
         result = _set(_from, _to, **arguments)
-        assert_ok(result, "clone_metadata_set preview")
+        assert_ok(result, "clone_metadata preview")
         data = result.structured
         assert isinstance(data, dict) and data.get("success") is True and data["action"] == "preview", data
         assert data["contentHash"], data
@@ -155,7 +155,7 @@ def _preview(settle=True, _from=PROJECT, _to=TESTS_PROJECT, **arguments):
 
 def _apply(preview, _from=PROJECT, _to=TESTS_PROJECT, **arguments):
     result = _set(_from, _to, **arguments, confirm=True, expectedHash=preview["contentHash"])
-    assert_ok(result, "clone_metadata_set apply")
+    assert_ok(result, "clone_metadata apply")
     data = result.structured
     assert data["action"] == "cloned" and data["persisted"] is True, data
     assert data["writtenProjects"] == [_to], "only the destination is written: %r" % data
@@ -217,7 +217,7 @@ _RLS = "WHERE Ref = &Param /* E2ESet_A */"
 
 
 # ----------------------------------------------------------------------------- happy path
-@e2e_test(tool="clone_metadata_set", kind="write-metadata")
+@e2e_test(tool="clone_metadata", kind="write-metadata")
 def test_clone_set_of_a_mutual_pair_with_code_form_role_and_job():
     """A, B (reference each other), a form with a module, a common module, a scheduled job and a role are cloned
     in one call with E2ESet_ -> tests_. Disk first: folders, .mdo names, rewritten .bsl byte for byte, the role's
@@ -330,7 +330,7 @@ def test_clone_set_of_a_mutual_pair_with_code_form_role_and_job():
     _restoring_extension("a set clone with code, form, job and role", body)
 
 
-@e2e_test(tool="clone_metadata_set", kind="write-metadata")
+@e2e_test(tool="clone_metadata", kind="write-metadata")
 def test_clone_set_with_a_cyrillic_prefix_and_lowercase_code():
     """The prefix is compared without case and Cyrillic works: ДопФункБГУ_ -> tests_ in names, paths and code."""
     def body():
@@ -381,7 +381,7 @@ def _base_xml(path):
     return ET.fromstring(read_fixture_file(PROJECT_REL, path))
 
 
-@e2e_test(tool="clone_metadata_set", kind="write-metadata")
+@e2e_test(tool="clone_metadata", kind="write-metadata")
 def test_clone_set_without_prefixes_keeps_the_names():
     """Without a prefix pair the set is cloned as it is: a mutual pair of the extension's own objects arrives whole
     in the base configuration, names unchanged (the destination must not hold the names: a clone of the base's
@@ -414,7 +414,7 @@ def test_clone_set_without_prefixes_keeps_the_names():
     _restoring_extension("a set clone without a rename", body)
 
 
-@e2e_test(tool="clone_metadata_set", kind="write-metadata")
+@e2e_test(tool="clone_metadata", kind="write-metadata")
 def test_clone_set_with_an_empty_common_picture():
     """CommonPicture is a member kind. create_metadata only makes a picture WITHOUT content, so this proves the
     kind, the name swap and the registration; picture BYTES are covered by the unit tests of the picture plan
@@ -433,7 +433,7 @@ def test_clone_set_with_an_empty_common_picture():
 
 
 # ----------------------------------------------------------------------------- refusals
-@e2e_test(tool="clone_metadata_set", kind="write-metadata")
+@e2e_test(tool="clone_metadata", kind="write-metadata")
 def test_clone_set_refuses_without_a_member_of_a_mutual_pair():
     """A references B and B references A: either alone is refused and names the missing object, the
     structured fields say which source object to add, and nothing is written in either project. Once with a
@@ -465,7 +465,7 @@ def test_clone_set_refuses_without_a_member_of_a_mutual_pair():
     _restoring_extension("a missing member refusal", body)
 
 
-@e2e_test(tool="clone_metadata_set", kind="write-metadata")
+@e2e_test(tool="clone_metadata", kind="write-metadata")
 def test_clone_set_refuses_name_collisions():
     """Two members of one owner that the swap makes equal, two top objects that become one name, and a name that
     is already taken in the destination are all refused before any write, with advice that fits this tool."""
@@ -483,10 +483,10 @@ def test_clone_set_refuses_name_collisions():
     taken = _refused({"fqns": ["Catalog.E2ESet_ExtOnly"], **swap},
                      names=["Catalog.tests_ExtOnly", "already exists", TESTS_PROJECT],
                      suggests=["toPrefix", "fqns"], ctx="a name taken in the destination")
-    assert "newName" not in taken.error_text(), "this tool has no newName parameter: " + taken.error_text()
+    assert "newName" not in taken.error_text(), "a set takes no newName: " + taken.error_text()
 
 
-@e2e_test(tool="clone_metadata_set", kind="write-metadata")
+@e2e_test(tool="clone_metadata", kind="write-metadata")
 def test_clone_set_refuses_a_stale_or_missing_expected_hash():
     """A source change after the preview, a made-up hash and a missing hash are refused; the destination stays
     untouched and a fresh preview then applies."""
@@ -516,14 +516,14 @@ def test_clone_set_refuses_a_stale_or_missing_expected_hash():
     _restoring_extension("a stale hash refusal", body)
 
 
-@e2e_test(tool="clone_metadata_set", kind="read")
+@e2e_test(tool="clone_metadata", kind="read")
 def test_clone_set_negative_contract():
     """Request-level refusals: each names the bad value and the next step; none needs a seed and none writes."""
     before_source = _source_state()
-    base = {"fqns": ["Catalog.E2ESet_A"]}
+    base = {"fqns": ["Catalog.E2ESet_A", "Catalog.E2ESet_B"]}
 
     def refused(arguments, names, suggests, ctx, project=PROJECT):
-        result = call("clone_metadata_set", {"projectName": project, "targetProjectName": TESTS_PROJECT,
+        result = call("clone_metadata", {"projectName": project, "targetProjectName": TESTS_PROJECT,
                                              **arguments})
         assert_error_quality(assert_error(result, ctx), names=names, suggests=suggests, ctx=ctx)
 
@@ -534,21 +534,21 @@ def test_clone_set_negative_contract():
     refused({**base, "confirm": True}, ["expectedHash"], ["preview"], "confirm without a hash")
     refused({"fqns": ["Catalog.E2ESet_A", _RU_CATALOG + ".E2ESet_A"]}, ["E2ESet_A"], ["once"],
             "the same object in English and Russian")
-    refused({"fqns": ["Subsystem.Subsystem"]}, ["Subsystem.Subsystem"], ["Type is one of"], "an unsupported kind")
-    refused({"fqns": ["E2ESet_A"]}, ["E2ESet_A"], ["Type.Name"], "an fqn without a type")
+    refused({"fqns": ["Subsystem.Subsystem", "Catalog.E2ESet_A"]}, ["Subsystem.Subsystem"], ["Type is one of"], "an unsupported kind")
+    refused({"fqns": ["E2ESet_A", "Catalog.E2ESet_B"]}, ["E2ESet_A"], ["Type.Name"], "an fqn without a type")
     refused({"fqns": []}, ["fqns"], [], "an empty fqns")
-    refused({"fqns": ["Catalog.E2ESet_A"], "targetProjectName": PROJECT}, [PROJECT, "targetProjectName"],
-            ["clone_metadata_object"], "the same project")
-    refused({"fqns": ["Catalog.E2ESet_A"], "targetProjectName": "NoSuchProject_e2e"}, ["NoSuchProject_e2e"],
+    refused({**base, "targetProjectName": PROJECT}, [PROJECT, "targetProjectName"],
+            ["clone_metadata"], "the same project")
+    refused({**base, "targetProjectName": "NoSuchProject_e2e"}, ["NoSuchProject_e2e"],
             ["list_projects"], "an unknown destination")
     refused(base, ["NoSuchProject_e2e"], ["list_projects"], "an unknown source", project="NoSuchProject_e2e")
-    refused({"fqns": ["Catalog.E2ESet_A"], "targetProjectName": EXT_OBJECTS_PROJECT}, [EXT_OBJECTS_PROJECT],
+    refused({**base, "targetProjectName": EXT_OBJECTS_PROJECT}, [EXT_OBJECTS_PROJECT],
             ["configuration or extension project"], "an external-objects destination")
     too_many = ["Catalog.E2ESet_N%d" % number for number in range(101)]
     refused({"fqns": too_many}, ["101", "100"], ["several calls"], "more than 100 objects")
     # A source that does not exist is refused by the preview, naming the object.
-    refused({"fqns": ["Catalog.E2ESet_NoSuchObject"]}, ["Catalog.E2ESet_NoSuchObject"], [], "an unknown object")
-    result = call("clone_metadata_set", {"projectName": PROJECT, "fqns": ["Catalog.E2ESet_A"]})
+    refused({"fqns": ["Catalog.E2ESet_NoSuchObject", "Catalog.E2ESet_NoSuchOther"]}, ["Catalog.E2ESet_NoSuchObject"], [], "an unknown object")
+    result = call("clone_metadata", {"projectName": PROJECT, **base})
     assert_error_quality(assert_error(result, "a missing targetProjectName"), names=["targetProjectName"],
                          suggests=[], ctx="a missing targetProjectName")
     assert_no_diff_rel(TESTS_PROJECT_REL, "request refusals write nothing in the extension")
@@ -572,7 +572,7 @@ def _template_names(owner_path, read):
     return [node.findtext("name") for node in read(owner_path).findall("templates")]
 
 
-@e2e_test(tool="clone_metadata_set", kind="write-metadata")
+@e2e_test(tool="clone_metadata", kind="write-metadata")
 def test_clone_set_of_an_owned_template_into_its_owner_in_another_project():
     """An own template of the extension, inside the adopted Catalog.Catalog, is cloned into the same owner of the
     base configuration: the base owner lists it, its content is byte-equal and reads back; addressed with Russian
@@ -604,7 +604,7 @@ def test_clone_set_of_an_owned_template_into_its_owner_in_another_project():
     _restoring_extension("an owned template clone", body)
 
 
-@e2e_test(tool="clone_metadata_set", kind="write-metadata")
+@e2e_test(tool="clone_metadata", kind="write-metadata")
 def test_clone_set_refuses_owned_templates_it_cannot_carry():
     """Before any write: a base template into the extension whose adopted owner inherits its name, an own template
     whose owner the destination lacks, and an adopted template into a project that is not an extension of its base."""
@@ -652,7 +652,7 @@ def _tree_state(root):
     return state
 
 
-@e2e_test(tool="clone_metadata_set", kind="write-metadata")
+@e2e_test(tool="clone_metadata", kind="write-metadata")
 def test_clone_set_of_an_adopted_template_into_another_extension():
     """An adopted template whose content the extension replaced is cloned into a second extension of the same base
     that has adopted neither it nor its owner: the owner and the template are adopted there, the template content is
@@ -718,12 +718,12 @@ def test_clone_set_of_an_adopted_template_into_another_extension():
                       "remove the second extension")
 
 
-@e2e_test(tool="clone_metadata_set", kind="read")
+@e2e_test(tool="clone_metadata", kind="read")
 def test_clone_set_owned_template_request_refusals():
     """Owned templates and top objects in one call, and a prefix pair with templates, are refused before any
     project is read."""
     def refused(arguments, names, suggests, ctx):
-        result = call("clone_metadata_set", {"projectName": TESTS_PROJECT, "targetProjectName": PROJECT,
+        result = call("clone_metadata", {"projectName": TESTS_PROJECT, "targetProjectName": PROJECT,
                                              **arguments})
         assert_error_quality(assert_error(result, ctx), names=names, suggests=suggests, ctx=ctx)
 

@@ -17,7 +17,7 @@ import org.junit.Test;
 
 import com.ditrix.edt.mcp.server.tools.base.AbstractMetadataWriteTool.WriteJobStage;
 import com.ditrix.edt.mcp.server.tools.impl.AdoptMetadataObjectTool;
-import com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool;
+import com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool;
 import com.ditrix.edt.mcp.server.tools.impl.CreateMetadataTool;
 import com.ditrix.edt.mcp.server.tools.impl.DeleteMetadataTool;
 import com.ditrix.edt.mcp.server.tools.impl.ModifyMetadataTool;
@@ -50,7 +50,7 @@ public class MetadataWriteDefaultJobModeTest
     private static List<AbstractMetadataWriteTool> siblings()
     {
         return List.of(new CreateMetadataTool(), new ModifyMetadataTool(), new AdoptMetadataObjectTool(),
-            new CloneMetadataObjectTool());
+            new CloneMetadataTool());
     }
 
     @Test

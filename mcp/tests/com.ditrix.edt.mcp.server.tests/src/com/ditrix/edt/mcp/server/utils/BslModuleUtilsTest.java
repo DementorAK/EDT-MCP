@@ -874,7 +874,7 @@ public class BslModuleUtilsTest
     @Test
     public void testSingleNameNotFoundTextIsByteIdenticalToTheHistoricalShape()
     {
-        // read_method_source / go_to_definition clients match this text: pin it whole.
+        // read_module_source / go_to_definition clients match this text: pin it whole.
         assertEquals("Error: Method 'Foo' not found in CommonModules/X/Module.bsl\n\n" //$NON-NLS-1$
             + "**Available methods** (2):\n\n- Alpha\n- Beta\n", //$NON-NLS-1$
             BslMethodDescription.buildTextMethodNotFoundResponse(

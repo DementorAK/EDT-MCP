@@ -101,7 +101,7 @@ public class SavedModuleSourceTest
                         .put("structureCount", 0).put("truncated", false).toJson(); //$NON-NLS-1$ //$NON-NLS-2$
                 }, editor::hasContent);
                 String response = com.ditrix.edt.mcp.server.dispatch.ToolDelivery.deliver(
-                    new com.ditrix.edt.mcp.server.tools.impl.GetOutgoingStructuresTool(), answer);
+                    new com.ditrix.edt.mcp.server.tools.impl.ListLaunchConfigsTool(), answer);
                 var result = com.google.gson.JsonParser.parseString(response).getAsJsonObject()
                     .getAsJsonObject("result"); //$NON-NLS-1$
                 assertFalse(response, result.has("isError") && result.get("isError").getAsBoolean()); //$NON-NLS-1$ //$NON-NLS-2$

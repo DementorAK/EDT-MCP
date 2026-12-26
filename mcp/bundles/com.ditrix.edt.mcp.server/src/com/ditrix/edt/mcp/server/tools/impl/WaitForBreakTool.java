@@ -121,14 +121,6 @@ public class WaitForBreakTool implements IMcpTool
     }
 
     @Override
-    public boolean returnsInfobaseData()
-    {
-        // The suspended-thread snapshot exposes stack frames (and their source
-        // context) from the running 1C infobase: flag for PII redaction.
-        return true;
-    }
-
-    @Override
     public String execute(Map<String, String> params)
     {
         int timeout = clampTimeout(JsonUtils.extractIntArgument(params, KEY_TIMEOUT, DEFAULT_TIMEOUT));

@@ -1419,7 +1419,7 @@ def test_missing_nested_subsystem_chain_is_an_errors_row_not_its_parent():
         assert_contains(r.text, "## Errors", "a miss must produce the ## Errors section: " + bad)
         assert_contains(r.text, bad, "the failures table must name the address")
         assert_contains(r.text, reason, "the reason must say what is wrong with " + bad)
-        assert_contains(r.text, "list_subsystems",
+        assert_contains(r.text, "get_subsystems",
                         "the reason must point at the tool that lists nested subsystems: " + bad)
         # '**Origin:**' is emitted only when an OBJECT's details were rendered - here, the parent's.
         assert_not_contains(r.text, "**Origin:**",

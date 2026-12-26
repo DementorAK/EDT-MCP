@@ -124,7 +124,7 @@ public final class CloneSetProblems
 
     static String drift()
     {
-        return ToolResult.error("expectedHash does not match the preview scope. Run clone_metadata_set without "
+        return ToolResult.error("expectedHash does not match the preview scope. Run clone_metadata without "
             + "confirm again with the same arguments, then use its contentHash.").toJson();
     }
 }

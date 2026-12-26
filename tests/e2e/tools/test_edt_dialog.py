@@ -38,7 +38,7 @@ def test_edt_dialog_rejects_invalid_action_and_missing_press_arguments():
 @e2e_test(tool="edt_dialog", kind="write-metadata")
 def test_edt_dialog_live_launch_false_reports_and_cancels_application_update():
     requires_live_infobase("Prepare an out-of-date infobase so launch(false) opens Application update.")
-    configurations = call("list_configurations", {})
+    configurations = call("list_launch_configs", {})
     assert_ok(configurations)
     config = next(c for c in configurations.structured["configurations"]
                   if c["name"] == LIVE_LAUNCH_CONFIG)

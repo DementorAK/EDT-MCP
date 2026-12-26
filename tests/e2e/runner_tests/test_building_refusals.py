@@ -62,7 +62,7 @@ class BuildingRefusalRecordTest(unittest.TestCase):
         answers = [_error(WORDED), _success("done")]
         with mock.patch.object(HARNESS, "_post", side_effect=lambda *a: answers.pop(0)), \
                 mock.patch.object(HARNESS.time, "sleep"):
-            result = HARNESS.call("get_tags", {"projectName": "P"})
+            result = HARNESS.call("list_modules", {"projectName": "P"})
 
         self.assertFalse(result.is_error)
         self.assertEqual([WORDED], HARNESS.building_refusals_seen())
@@ -96,7 +96,7 @@ class BuildingRefusalRecordTest(unittest.TestCase):
 
     def test_an_ordinary_answer_records_nothing(self):
         with mock.patch.object(HARNESS, "_post", return_value=_error("Project not found: P")):
-            HARNESS.call("get_tags", {"projectName": "P"})
+            HARNESS.call("list_modules", {"projectName": "P"})
 
         self.assertEqual([], HARNESS.building_refusals_seen())
 
@@ -105,7 +105,7 @@ class BuildingRefusalRecordTest(unittest.TestCase):
         answers = [_error(WORDED), _success("done")]
         with mock.patch.object(HARNESS, "_post", side_effect=lambda *a: answers.pop(0)), \
                 mock.patch.object(HARNESS.time, "sleep"):
-            HARNESS.call("get_tags", {"projectName": "P"})
+            HARNESS.call("list_modules", {"projectName": "P"})
 
         self.assertEqual(HARNESS._BUILDING_REFUSALS_CAP, len(HARNESS.building_refusals_seen()))
 

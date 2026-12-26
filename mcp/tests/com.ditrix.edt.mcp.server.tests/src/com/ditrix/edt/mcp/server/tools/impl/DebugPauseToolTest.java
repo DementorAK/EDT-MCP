@@ -59,7 +59,6 @@ public class DebugPauseToolTest
         assertEquals("debug_pause", tool.getName()); //$NON-NLS-1$
         assertEquals(DebugPauseTool.NAME, tool.getName());
         assertEquals(ResponseType.JSON, tool.getResponseType());
-        assertTrue(tool.returnsInfobaseData());
         assertTrue(tool.getDescription().contains("wait_for_break")); //$NON-NLS-1$
         assertTrue(tool.getDescription().endsWith("get_tool_guide('debug_pause').")); //$NON-NLS-1$
 

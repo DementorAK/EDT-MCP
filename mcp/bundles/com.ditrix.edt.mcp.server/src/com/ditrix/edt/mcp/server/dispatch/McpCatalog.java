@@ -20,7 +20,6 @@ import com.ditrix.edt.mcp.server.skills.SkillCatalogue;
 import com.ditrix.edt.mcp.server.tools.GuideRenderer;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
 import com.ditrix.edt.mcp.server.tools.McpToolRegistry;
-import com.ditrix.edt.mcp.server.tools.WorkmateTools.Forwarded;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -75,11 +74,8 @@ public final class McpCatalog
             // built from goes over the wire; the prose around it stops here, except the
             // few parameters allowlisted in InputSchemaCompactor — see it for why this
             // reverses what OutputSchemaCompactor's javadoc used to say.
-            JsonElement schema = JsonParser.parseString(tool.getInputSchema());
-            if (!(tool instanceof Forwarded))
-            {
-                schema = InputSchemaCompactor.compact(tool.getName(), schema);
-            }
+            JsonElement schema =
+                InputSchemaCompactor.compact(tool.getName(), JsonParser.parseString(tool.getInputSchema()));
             // A tool may supply explicit annotations; otherwise the central
             // classifier derives the MCP behavioral hints from the tool name.
             Object annotations = tool.getAnnotations() != null

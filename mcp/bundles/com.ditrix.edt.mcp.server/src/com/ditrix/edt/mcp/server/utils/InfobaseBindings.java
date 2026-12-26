@@ -622,7 +622,7 @@ public final class InfobaseBindings
         if (valid) { return json; }
         if (!booleanField(json, MUTATION_PENDING)) { json.remove(MUTATION_PENDING); }
         ToolResult error = ToolResult.error("Infobase operation result was invalid; inspect get_applications and " //$NON-NLS-1$
-            + "list_configurations before retrying. Binding recovery is reported below."); //$NON-NLS-1$
+            + "list_launch_configs before retrying. Binding recovery is reported below."); //$NON-NLS-1$
         for (var entry : json.entrySet())
         {
             if (!ToolResult.KEY_SUCCESS.equals(entry.getKey()) && !McpKeys.ERROR.equals(entry.getKey()))
@@ -712,7 +712,7 @@ public final class InfobaseBindings
         ToolResult result = unrestored.isEmpty() ? ToolResult.success()
             : ToolResult.error("Infobase operation completed or failed as recorded below, but application bindings " //$NON-NLS-1$
                 + "could not be fully restored. Restore unrestoredBindings in EDT's Applications/Run Configurations " //$NON-NLS-1$
-                + "before launching; inspect get_applications and list_configurations. Do not blindly repeat the mutation."); //$NON-NLS-1$
+                + "before launching; inspect get_applications and list_launch_configs. Do not blindly repeat the mutation."); //$NON-NLS-1$
         for (var entry : json.entrySet())
         {
             result.put(entry.getKey(), entry.getValue());

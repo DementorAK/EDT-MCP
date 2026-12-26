@@ -1491,7 +1491,7 @@ public final class BackgroundJobs implements AutoCloseable
         if (record.failUnlessCommitted(
             messages != null ? messages.beforeCommit() : "Job exceeded its total timeoutSeconds budget of " //$NON-NLS-1$
                 + timeout + ". Start a new job with a larger timeoutSeconds value, or check " //$NON-NLS-1$
-                + "Workmate and network status.", //$NON-NLS-1$
+                + "network status.", //$NON-NLS-1$
             messages != null ? messages.afterCommit() : "The total timeoutSeconds budget of " + timeout //$NON-NLS-1$
                 + " expired after the request was already handed over, so it is left to " //$NON-NLS-1$
                 + "finish instead of being reported as failed.")) //$NON-NLS-1$

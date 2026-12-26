@@ -27,12 +27,12 @@ public class ToolPresetLazyResolutionTest extends ToolPresetSessionTestSupport
     @Test
     public void testFirstIsToolEnabledAppliesLaunchPresetWithoutEarlyStartup() throws Exception
     {
-        configureLaunch("analysis-only");
+        configureLaunch("read-only");
         assertNull("launch selection must remain lazy", sessionHolder());
         assertFalse("bridge and manual-start calls must use the launch preset immediately",
             registry.isToolEnabled("create_project"));
         assertTrue("launch selection replaces stored exclusions", service.isToolEnabled("list_projects"));
-        assertEquals(ToolPreset.ANALYSIS_ONLY, activePreset());
+        assertEquals(ToolPreset.READ_ONLY, activePreset());
         assertEquals(1, environmentReads.get());
         assertEquals(List.of(ENV_PRESET), environmentNames);
     }
@@ -90,12 +90,12 @@ public class ToolPresetLazyResolutionTest extends ToolPresetSessionTestSupport
     @Test
     public void testResolvedPresetIsReusedForTheLaunch() throws Exception
     {
-        configureLaunch("analysis-only");
+        configureLaunch("read-only");
         assertFalse(service.isToolEnabled("create_project"));
         Object first = sessionHolder();
         for (int i = 0; i < 5; i++)
         {
-            assertEquals(ToolPreset.ANALYSIS_ONLY, activePreset());
+            assertEquals(ToolPreset.READ_ONLY, activePreset());
             assertFalse(service.isToolEnabled("clean_project"));
             assertSame("resolution must not clear or replace the published holder", first, sessionHolder());
         }
@@ -127,7 +127,7 @@ public class ToolPresetLazyResolutionTest extends ToolPresetSessionTestSupport
                     Thread.currentThread().interrupt();
                     throw new AssertionError(e);
                 }
-                return "analysis-only";
+                return "read-only";
             }
         });
         ExecutorService workers = Executors.newFixedThreadPool(4);

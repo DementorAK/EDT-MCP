@@ -61,7 +61,7 @@ answered from the base configuration it is linked to.
 - Everything: `{projectName: "MyProject"}`.
 - Only documents: `{projectName: "MyProject", metadataType: "documents"}`.
 - Only scheduled jobs, via the type-name token: `{projectName: "MyProject", metadataType: "ScheduledJob"}` (equivalent to `metadataType: "scheduledJobs"`).
-- Only XDTO packages: `{projectName: "MyProject", metadataType: "xdtoPackages"}` (or the type name `XDTOPackage` / `ПакетXDTO`). This is how you get the `XDTOPackage.<Name>` FQN the XDTO tools need - `create_metadata` / `modify_metadata` / `delete_metadata` on a package member, and `validate_xdto_package`.
+- Only XDTO packages: `{projectName: "MyProject", metadataType: "xdtoPackages"}` (or the type name `XDTOPackage` / `ПакетXDTO`). This is how you get the `XDTOPackage.<Name>` FQN the XDTO tools need - `create_metadata` / `modify_metadata` / `delete_metadata` on a package member.
 - The next page of roles: `{projectName: "MyProject", metadataType: "Role", offset: 100}`.
 - Filter by name: `{projectName: "MyProject", nameFilter: "Order"}`.
 - Filter by name or localized synonym: `{projectName: "MyProject", textFilter: "Sales order", language: "en"}`.
@@ -71,7 +71,7 @@ answered from the base configuration it is linked to.
 - `nameFilter` matches the programmatic Name, never the localized synonym; searching by a translated caption will not match.
 - Without `searchMembers`, `textFilter` checks the Synonym in the effective language - the SAME value the Synonym column shows, resolved by the same helper. When an object has no synonym in that language the column and the filter both fall back to its first non-empty synonym, so such an object can still match text from another language; an object with a synonym in the effective language is never matched against its other languages. An object matching both Name and Synonym is returned once.
 - Only member searches accept `nameFilter` together with `textFilter`.
-- `Subsystem` lists top-level roots only. Nested subsystems are not directly addressable as `Subsystem.<Name>`; use `list_subsystems` for the complete tree and its paths.
+- `Subsystem` lists top-level roots only. Nested subsystems are not directly addressable as `Subsystem.<Name>`; use `get_subsystems` for the complete tree and its paths.
 - The Synonym is keyed by language **code** (`en`/`ru`), not the language's display name; an unconfigured language yields an empty synonym, not an error.
 - Output is Markdown; table cells are escaped so a `|` in a comment or synonym does not break the table.
 

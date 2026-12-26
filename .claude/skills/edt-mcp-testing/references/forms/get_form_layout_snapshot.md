@@ -17,7 +17,7 @@ git revert is needed.
 - Live (non-elevated) EDT copy, workspace `D:\WS\EDT`, MCP on `:8765`. After a plugin change:
   `pwsh D:\Soft\edt-redeploy.ps1` (build → kill → swap → `-clean` relaunch → waits for `:8765`).
   The script may **exit 1** yet print `MCP server UP on 8765` — that *is* success; confirm with
-  `get_edt_version`, not the exit code.
+  `get_server_status`, not the exit code.
 - Target project **indexed and `ready`** (check `list_projects` → `State: ready`, not `building`).
   Test base: **`TestConfiguration`**, which ships the form
   `Catalog.Catalog.Form.ItemForm`.

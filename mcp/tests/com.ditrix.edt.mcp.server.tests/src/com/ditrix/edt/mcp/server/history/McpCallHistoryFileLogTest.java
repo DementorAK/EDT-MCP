@@ -67,7 +67,7 @@ public class McpCallHistoryFileLogTest
     // ---- pure JSONL line formatting ------------------------------------------------
 
     @Test
-    public void warningHeaderLineIsSingleLineJsonMentioningRawPreRedactionData()
+    public void warningHeaderLineIsSingleLineJsonMentioningRawData()
     {
         String header = McpCallHistoryFileLog.warningHeaderLine();
 
@@ -76,8 +76,8 @@ public class McpCallHistoryFileLogTest
         assertTrue("header must carry a _warning field", parsed.has("_warning")); //$NON-NLS-1$ //$NON-NLS-2$
 
         String warning = parsed.get("_warning").getAsString(); //$NON-NLS-1$
-        assertTrue("warning must mention that the data is raw/pre-redaction", //$NON-NLS-1$
-            warning.contains("RAW") && warning.contains("PRE-REDACTION")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue("warning must mention that the data is raw", //$NON-NLS-1$
+            warning.contains("RAW")); //$NON-NLS-1$
     }
 
     @Test

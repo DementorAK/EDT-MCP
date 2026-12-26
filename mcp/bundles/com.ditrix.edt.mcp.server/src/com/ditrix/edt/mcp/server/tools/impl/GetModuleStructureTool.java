@@ -357,7 +357,7 @@ public class GetModuleStructureTool implements IMcpTool
      * were collected, a Description column). In concise mode those two verbose
      * columns are dropped to save output tokens; every other column (type, name,
      * export, context, lines, region) is kept so the caller can still act and
-     * read a specific method's signature via {@code read_method_source}.
+     * read a specific method's signature via {@code read_module_source}.
      */
     private void appendMethodsTable(StringBuilder sb, List<MethodInfo> methods, boolean detailed)
     {

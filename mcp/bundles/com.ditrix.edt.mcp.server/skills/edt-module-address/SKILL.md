@@ -2,7 +2,7 @@
 name: edt-module-address
 description: Load before passing a BSL module to a tool of this server (fqn and moduleType), or when a module address is refused.
 metadata:
-  edt-mcp-tools: list_modules read_module_source read_method_source get_module_structure write_module_source go_to_definition get_symbol_info get_content_assist get_method_call_hierarchy get_outgoing_structures open_editor set_breakpoint remove_breakpoint apply_quick_fix validate_query
+  edt-mcp-tools: list_modules read_module_source get_module_structure write_module_source go_to_definition get_symbol_info get_content_assist get_method_call_hierarchy open_editor set_breakpoint remove_breakpoint set_markers apply_quick_fix validate_query
 ---
 # Address a BSL module
 

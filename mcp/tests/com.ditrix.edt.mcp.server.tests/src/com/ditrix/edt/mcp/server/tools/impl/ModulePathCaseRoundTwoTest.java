@@ -360,7 +360,7 @@ public class ModulePathCaseRoundTwoTest
     public void methodReadExecutePreservesRefusalInsteadOfIndexingFallback() throws Exception
     {
         closedTree();
-        String message = assertResolutionError(new ReadMethodSourceTool(), Map.of("methodName", "DoWork"));
+        String message = assertResolutionError(new ReadModuleSourceTool(), Map.of("methodNames", "DoWork"));
         assertTrue(message, message.contains("cannot be located"));
     }
 

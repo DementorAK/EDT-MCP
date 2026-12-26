@@ -18,7 +18,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import com.ditrix.edt.mcp.server.ActivatorSwap;
-import com.ditrix.edt.mcp.server.tools.impl.GetProblemSummaryTool;
 import com.ditrix.edt.mcp.server.utils.MarkerIndexFixture;
 import com.e1c.g5.v8.dt.check.settings.ICheckRepository;
 
@@ -66,10 +65,10 @@ public class SkippedChecksNoteTest
             when(a.getCheckRepository()).thenReturn(repository);
         }))
         {
-            return List.of(ProjectProblems.getProjectErrors(NAME, null, null, List.of(), 100, false),
-                ProjectProblems.getProjectErrors(null, null, null, List.of(), 100, false),
-                GetProblemSummaryTool.getProblemSummary(NAME), GetProblemSummaryTool.getProblemSummary(null),
-                new GetProblemSummaryTool().execute(Map.of("groupBy", "check"))); //$NON-NLS-1$ //$NON-NLS-2$
+            return List.of(ProjectProblems.getProjectErrors(NAME, null, null, List.of(), new ProblemPage(100, 0, false), false, ProblemModules.NONE),
+                ProjectProblems.getProjectErrors(null, null, null, List.of(), new ProblemPage(100, 0, false), false, ProblemModules.NONE),
+                ProblemSummary.getProblemSummary(NAME), ProblemSummary.getProblemSummary(null),
+                new ProblemSummary().execute(Map.of("groupBy", "check"))); //$NON-NLS-1$ //$NON-NLS-2$
         }
     }
 

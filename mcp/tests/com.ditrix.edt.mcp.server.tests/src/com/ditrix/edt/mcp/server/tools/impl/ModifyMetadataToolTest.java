@@ -401,7 +401,7 @@ public class ModifyMetadataToolTest
         assertEquals("Invalid picture for property 'headerPicture': Picture value \"Change\" is invalid. " //$NON-NLS-1$
             + "Use 'StdPicture.<Name>' or 'StdExtPicture.<Name>' for a platform picture, or " //$NON-NLS-1$
             + "'CommonPicture.<Name>' (the type token may also be Russian) for a configuration " //$NON-NLS-1$
-            + "picture; use list_common_pictures to " //$NON-NLS-1$
+            + "picture; use get_common_pictures to " //$NON-NLS-1$
             + "discover configuration pictures. To remove the assigned picture, pass {clear:true}.", //$NON-NLS-1$
             errorText(prepared.error));
     }
@@ -440,7 +440,7 @@ public class ModifyMetadataToolTest
             MetadataScope.ofConfiguration(null), null);
 
         assertEquals("Invalid picture for property 'headerPicture': Picture value 'StdPicture.Nope' " //$NON-NLS-1$
-            + "could not be resolved for this platform version. Use list_common_pictures for " //$NON-NLS-1$
+            + "could not be resolved for this platform version. Use get_common_pictures for " //$NON-NLS-1$
             + "configuration pictures, or use the exact 'StdPicture.<Name>' or " //$NON-NLS-1$
             + "'StdExtPicture.<Name>' spelling for a platform picture.", //$NON-NLS-1$
             errorText(prepared.error));

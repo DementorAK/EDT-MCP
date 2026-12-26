@@ -62,40 +62,7 @@ public final class ProjectProblems
     }
 
     /**
-     * Gets project errors with filters using EDT IMarkerManager.
-     *
-     * @param projectName filter by project name (null for all)
-     * @param severity filter by severity (ERRORS, BLOCKER, CRITICAL, MAJOR, MINOR, TRIVIAL)
-     * @param checkId filter by check ID substring
-     * @param objects filter by object FQNs (empty list for all objects)
-     * @param limit maximum number of rows on the page (the total is still counted)
-     * @param detailed when {@code true} include saved text ranges and {@code Has docs};
-     *        when {@code false} (the default) render the existing compact table.
-     *        Only the table presentation changes — the
-     *        marker collection, model reads and transaction boundaries are identical.
-     * @return Markdown formatted string with error details
-     */
-    public static String getProjectErrors(String projectName, String severity, String checkId, List<String> objects, int limit, boolean detailed)
-    {
-        return getProjectErrors(projectName, severity, checkId, objects, limit, detailed, false);
-    }
-
-    /**
-     * As {@link #getProjectErrors(String, String, String, List, int, boolean)} but with an
-     * {@code exactScope} objects filter: segment-boundary matching instead of the default substring
-     * (see {@link ObjectScopeFilter#excludes}). Only validate_xdto_package needs exact per-object scoping
-     * (a substring match across prefix-sharing package names would report a sibling package's problems).
-     */
-    public static String getProjectErrors(String projectName, String severity, String checkId,
-        List<String> objects, int limit, boolean detailed, boolean exactScope)
-    {
-        return getProjectErrors(projectName, severity, checkId, objects, new ProblemPage(limit, 0, detailed),
-            exactScope, ProblemModules.NONE);
-    }
-
-    /**
-     * As {@link #getProjectErrors(String, String, String, List, int, boolean, boolean)} for one {@code page} of
-     * the named {@code modules} (none = every module): the module filter is applied to each marker BEFORE the
+     * The problems of one project or of all, one {@code page} of the named {@code modules} (none = every module): the module filter is applied to each marker BEFORE the
      * page, the first {@code page.offset()} matching problems are skipped and at most {@code page.limit()} rows
      * follow. Every matching problem is still counted, so the report states the total and the offset of the
      * next page.

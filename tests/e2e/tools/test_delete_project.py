@@ -3,7 +3,7 @@ e2e tests for delete_project (kind: action) — DESTRUCTIVE workspace project re
 
 THE TOOL (DeleteProjectTool, getResponseType() == JSON):
 Removes an EDT project from the workspace, optionally deleting its files from disk
-(deleteContent). The inverse of import_configuration_from_xml. Destructive, so it is
+(deleteContent). The inverse of import_project. Destructive, so it is
 guarded by a confirm-preview (mirroring delete_metadata): a bare call PREVIEWS
 (action='preview', confirmationRequired=true) without removing anything; only confirm=true
 performs the removal (action='deleted').
@@ -128,7 +128,7 @@ def _external_disposable_project():
         (folder / "untracked.txt").write_bytes(b"untracked user content must survive refusal\n")
         before = {str(path.relative_to(folder)): hashlib.sha256(path.read_bytes()).hexdigest()
                   for path in folder.rglob("*") if path.is_file()}
-        imported = call("import_existing_project", {"path": rooted(folder)})
+        imported = call("import_project", {"path": rooted(folder)})
         assert_ok(imported, "import disposable external project in place")
         assert_contains(imported.text, "outsideWorkspace: true", "test folder must really be external")
         wait_for_named_projects_ready([name], ctx="disposable external deletion precondition")

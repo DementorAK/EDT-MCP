@@ -156,7 +156,7 @@ public final class MetadataClonePlan
         {
             return "Unsupported source '" + fqn + "'. Pass one top object as Type.Name (e.g. Catalog.Name) "
                 + "in a configuration or extension project; Type is one of " + KIND_LIST + "."
-                + (ownedTemplate(fqn) ? " An owned template is cloned into another project with clone_metadata_set."
+                + (ownedTemplate(fqn) ? " An owned template is cloned only into another project: pass targetProjectName."
                     : "");
         }
         if (newName != null && (newName.isBlank() || !StringUtils.isValidName(newName)))
@@ -166,7 +166,7 @@ public final class MetadataClonePlan
         }
         if (confirm && (expectedHash == null || expectedHash.isBlank()))
         {
-            return "expectedHash is required with confirm=true. Call clone_metadata_object without confirm "
+            return "expectedHash is required with confirm=true. Call clone_metadata without confirm "
                 + "first, then repeat the same newName and transfer selection with its contentHash.";
         }
         return rawTransfer == null ? null : transferError(rawTransfer);

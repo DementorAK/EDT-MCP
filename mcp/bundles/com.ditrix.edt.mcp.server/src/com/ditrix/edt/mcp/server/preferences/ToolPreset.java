@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.ditrix.edt.mcp.server.settings.PreferenceConstants;
+import com.ditrix.edt.mcp.server.tools.Toolsets;
 
 /**
  * Predefined tool presets for quick configuration.
@@ -22,20 +23,13 @@ public enum ToolPreset
         "All Tools", "All tools enabled, including the ones off by default", //$NON-NLS-1$ //$NON-NLS-2$
         Collections.emptySet()),
 
-    ANALYSIS_ONLY("analysis-only", //$NON-NLS-1$
-        "Analysis Only", //$NON-NLS-1$
-        "Read-only analysis - no code changes, no debugging", //$NON-NLS-1$
-        buildAnalysisOnlyDisabled()),
+    STANDARD("standard", //$NON-NLS-1$
+        "Standard", "Everything except the tools that are off by default", //$NON-NLS-1$ //$NON-NLS-2$
+        defaultsOff()),
 
-    CODE_REVIEW("code-review", //$NON-NLS-1$
-        "Code Review", //$NON-NLS-1$
-        "Analysis + BSL code reading (no writing)", //$NON-NLS-1$
-        buildCodeReviewDisabled()),
-
-    DEVELOPMENT("development", //$NON-NLS-1$
-        "Development", //$NON-NLS-1$
-        "Full development and testing, without debugging", //$NON-NLS-1$
-        buildDevelopmentDisabled()),
+    READ_ONLY("read-only", //$NON-NLS-1$
+        "Read Only", "Reading metadata and code without changes", //$NON-NLS-1$ //$NON-NLS-2$
+        buildReadOnlyDisabled()),
 
     CUSTOM("custom", //$NON-NLS-1$
         "Custom", "Manually configured", null); //$NON-NLS-1$ //$NON-NLS-2$
@@ -47,35 +41,36 @@ public enum ToolPreset
      */
     static final Set<String> READ_ONLY_KEEPS_DESPITE_WRITE_HINT = Set.of(
         "compare_configurations", //$NON-NLS-1$
-        "enable_toolset", //$NON-NLS-1$
+        "toolsets", //$NON-NLS-1$
         "revalidate_objects"); //$NON-NLS-1$
 
-    /** A holder initializes the shared policy before the enum constructors call either builder. */
+    /** A holder initializes the shared policy before the enum constructor calls the builder. */
     static final class ReadOnlyPolicy
     {
-        /** Writers in groups that the read-only presets disable only in part. */
+        /** Sections with nothing left for a reader: they run applications or work inside them. */
+        static final Set<String> READ_ONLY_EXCLUDED_SECTIONS = Set.of(Toolsets.APPLICATIONS, Toolsets.DEBUG);
+
+        /** Writers in the sections that Read Only disables only in part. */
         static final Set<String> READ_ONLY_EXCLUDED_BY_NAME = Set.of(
-            "build_external_objects", //$NON-NLS-1$
-            "edt_dialog", //$NON-NLS-1$
-            "get_job_status", // its job owners are disabled too //$NON-NLS-1$
-            "cancel_job", //$NON-NLS-1$
-            "export_configuration_to_xml", //$NON-NLS-1$
-            "import_configuration_from_xml", //$NON-NLS-1$
-            "import_project_from_file", //$NON-NLS-1$
-            "import_existing_project", //$NON-NLS-1$
-            "apply_quick_fix", //$NON-NLS-1$
-            "merge_rules", //$NON-NLS-1$
-            "delete_project", //$NON-NLS-1$
-            "switch_git_branch", //$NON-NLS-1$
-            "create_git_branch", //$NON-NLS-1$
-            "set_branch_infobase", //$NON-NLS-1$
-            "create_project", //$NON-NLS-1$
-            "set_extension_base_project", //$NON-NLS-1$
-            "resync_to_disk", //$NON-NLS-1$
-            "manage_tech_log",
-            "semantic_index",
-            "project_checks", //$NON-NLS-1$
-            "clean_project"); //$NON-NLS-1$
+            // Projects & Server
+            "build_external_objects", "edt_dialog",
+            "get_job_status", // its job owners are disabled too
+            "cancel_job", "export_configuration_to_xml", "import_project", "delete_project", "create_project",
+            "set_extension_base_project", "resync_to_disk", "clean_project",
+            // Errors & Checks
+            "apply_quick_fix", "project_checks",
+            // Code
+            "write_module_source", "move_methods", "set_markers",
+            // Metadata. business_process_route_map goes in full, its get action included
+            "create_metadata", "modify_metadata", "delete_metadata", "rename_metadata_object", "clone_metadata",
+            "sort_metadata", "apply_metadata_changes", "adopt_metadata_object", "set_extension_object_mapping",
+            "business_process_route_map",
+            // Forms, Templates & DCS
+            "template_content", "dcs",
+            // Performance & Logs
+            "profiling", "get_profiling_results", "manage_profiling_results", "manage_tech_log",
+            // Comparison and Git
+            "merge_rules", "switch_git_branch", "create_git_branch", "set_branch_infobase");
 
         private ReadOnlyPolicy()
         {
@@ -93,7 +88,7 @@ public enum ToolPreset
         this.id = id;
         this.displayName = displayName;
         this.description = description;
-        this.disabledTools = disabledTools;
+        this.disabledTools = disabledTools == null ? null : Collections.unmodifiableSet(disabledTools);
     }
 
     /** Returns the stable preference ID, independent of enum order and display text. */
@@ -102,7 +97,7 @@ public enum ToolPreset
         return id;
     }
 
-    /** Resolves a stored ID; missing or unknown provenance is custom. */
+    /** Resolves a stored ID, also one of a preset that earlier versions had; anything unknown is custom. */
     public static ToolPreset fromId(String id)
     {
         for (ToolPreset preset : values())
@@ -112,19 +107,14 @@ public enum ToolPreset
                 return preset;
             }
         }
-        return CUSTOM;
+        ToolPreset successor = LegacyToolSettings.successorOf(id);
+        return successor == null ? CUSTOM : successor;
     }
 
     /** Whether this preset promises read-only operation, even after owner edits. */
     public boolean isReadOnly()
     {
-        return this == ANALYSIS_ONLY || this == CODE_REVIEW;
-    }
-
-    /** Whether this preset promises no debugging, even after owner edits. */
-    public boolean isNoDebug()
-    {
-        return isReadOnly() || this == DEVELOPMENT;
+        return this == READ_ONLY;
     }
 
     /**
@@ -181,21 +171,11 @@ public enum ToolPreset
         return CUSTOM;
     }
 
-    /** Builds Development: the debugger and the profiler are off, the testing tools of the same group stay on. */
-    private static Set<String> buildDevelopmentDisabled()
-    {
-        Set<String> disabled = withDefaultsOff();
-        disabled.addAll(ToolGroup.DEBUG.getToolNames());
-        disabled.removeAll(Set.of("run_yaxunit_tests", "get_client_ui", "client_ui_action", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            "get_client_screenshot")); //$NON-NLS-1$
-        return Collections.unmodifiableSet(disabled);
-    }
-
     /**
      * Starts a preset's disabled set from the tools that are OFF BY DEFAULT
      * ({@link PreferenceConstants#DEFAULT_DISABLED_TOOLS}).
      * <p>
-     * A preset must never silently ENABLE a tool that ships disabled: picking "Analysis Only"
+     * A preset must never silently ENABLE a tool that ships disabled: picking "Read Only"
      * expresses "less than the default", so it cannot be the act that switches on the raw
      * {@code git} command tool. The only preset that turns those on is {@link #ALL_TOOLS}, whose
      * name and description say exactly that - otherwise a default-off tool is enabled only by
@@ -203,50 +183,22 @@ public enum ToolPreset
      *
      * @return a fresh, mutable set holding the default-off tool names
      */
-    private static Set<String> withDefaultsOff()
+    private static Set<String> defaultsOff()
     {
         return new HashSet<>(
             ToolSettingsService.parseDisabledTools(PreferenceConstants.DEFAULT_DISABLED_TOOLS));
     }
 
     /**
-     * Builds Code Review: disable applications, debugging, refactoring, translation and BSL
-     * writing, plus the shared workspace, git and comparison writers. CORE and GIT remain partly
-     * available for reads, so their writers must be excluded by name.
+     * Builds Read Only: whole sections that run applications, plus every writer elsewhere by name.
      * <p>
-     * The preset excludes business_process_route_map in full, including its get action.
      * Comparison reads, the in-memory toolset switch and non-discarding revalidation stay enabled
-     * under the documented keep-list. {@code export_common_picture} is a pure model read returning
-     * PNG bytes, so it also stays enabled.
+     * under the documented keep-list.
      */
-    private static Set<String> buildCodeReviewDisabled()
+    private static Set<String> buildReadOnlyDisabled()
     {
-        Set<String> disabled = withDefaultsOff();
-        disabled.addAll(ToolGroup.APPLICATIONS.getToolNames());
-        disabled.addAll(ToolGroup.DEBUG.getToolNames());
-        disabled.addAll(ToolGroup.REFACTORING.getToolNames());
-        disabled.addAll(ToolGroup.TRANSLATION.getToolNames());
-        disabled.add("write_module_source"); //$NON-NLS-1$
-        disabled.addAll(ReadOnlyPolicy.READ_ONLY_EXCLUDED_BY_NAME);
-        return Collections.unmodifiableSet(disabled);
-    }
-
-    /**
-     * Builds Analysis Only: the same read-only exclusions as Code Review, with the entire BSL
-     * Code group disabled as well. Analysis is limited to metadata and problems. CORE and GIT
-     * remain partly available for reads; their workspace and git writers are excluded by name.
-     * <p>
-     * {@code compare_configurations}, {@code get_comparison_node}, {@code revalidate_objects},
-     * {@code enable_toolset} and the model-only {@code export_common_picture} stay enabled.
-     */
-    private static Set<String> buildAnalysisOnlyDisabled()
-    {
-        Set<String> disabled = withDefaultsOff();
-        disabled.addAll(ToolGroup.APPLICATIONS.getToolNames());
-        disabled.addAll(ToolGroup.DEBUG.getToolNames());
-        disabled.addAll(ToolGroup.BSL_CODE.getToolNames());
-        disabled.addAll(ToolGroup.REFACTORING.getToolNames());
-        disabled.addAll(ToolGroup.TRANSLATION.getToolNames());
+        Set<String> disabled = defaultsOff();
+        ReadOnlyPolicy.READ_ONLY_EXCLUDED_SECTIONS.forEach(id -> disabled.addAll(Toolsets.toolNamesOf(id)));
         disabled.addAll(ReadOnlyPolicy.READ_ONLY_EXCLUDED_BY_NAME);
         return Collections.unmodifiableSet(disabled);
     }

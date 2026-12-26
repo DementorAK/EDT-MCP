@@ -732,7 +732,7 @@ def test_malformed_form_field_picture_is_actionable_and_changes_nothing():
     assert_error_quality(e, names=[bad],
                          suggests=["StdPicture.<Name>", "StdExtPicture.<Name>",
                                    "CommonPicture.<Name>",
-                                   "list_common_pictures"],
+                                   "get_common_pictures"],
                          ctx="a malformed picture names all accepted forms and discovery tool")
     assert_no_diff("a rejected picture value must not change the project")
 

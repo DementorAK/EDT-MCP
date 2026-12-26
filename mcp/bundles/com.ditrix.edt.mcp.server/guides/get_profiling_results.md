@@ -38,4 +38,4 @@ Use the separate write tool `manage_profiling_results` for full CSV/native expor
 
 ## Workflow
 
-Resolve a debug target, start profiling, execute the bounded scenario, then `stop_profiling` with an optional unique name. Retain its observed `measurementId`; read that exact UUID. Repeat for a controlled comparison, then export if complete line data is needed. Stopping may time out waiting for asynchronous collection; use `list` to check later and do not assume an old measurement belongs to the run.
+Resolve a debug target, start `profiling`, execute the bounded scenario, then `profiling action=stop` with an optional unique name. Retain its observed `measurementId`; read that exact UUID. Repeat for a controlled comparison, then export if complete line data is needed. Stopping may time out waiting for asynchronous collection; use `list` to check later and do not assume an old measurement belongs to the run.

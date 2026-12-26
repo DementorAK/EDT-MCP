@@ -38,9 +38,9 @@ Targeting is XOR-ish: pass launchConfigurationName (preferred) OR projectName+ap
   - no launchConfigurationName & no projectName
         -> "projectName is required (or pass launchConfigurationName)"
   - no launchConfigurationName & projectName but no applicationId
-        -> "applicationId is required (or pass launchConfigurationName). Use get_applications or list_configurations."
+        -> "applicationId is required (or pass launchConfigurationName). Use get_applications or list_launch_configs."
   - launchConfigurationName that does not exist
-        -> "Launch configuration not found: '<name>'. Use list_configurations to see what's available."
+        -> "Launch configuration not found: '<name>'. Use list_launch_configs to see what's available."
   - projectName+applicationId, project does not exist
         -> the readiness pre-check (ProjectStateChecker.buildingErrorOrNull) refuses ONLY the
            transient BUILDING state and returns null for a missing project, so the call falls
@@ -49,12 +49,12 @@ Targeting is XOR-ish: pass launchConfigurationName (preferred) OR projectName+ap
            -> "Project not found: <name>. Use list_projects to see available projects."
   - real open project + non-existent applicationId
         -> "Application not found: <id>. Use get_applications to get valid application IDs."
-  - real open project + a SYNTHETIC launch identifier as applicationId (#379): list_configurations
+  - real open project + a SYNTHETIC launch identifier as applicationId (#379): list_launch_configs
     publishes "launch:<configName>" / "attach:<configName>" under its own `applicationId` key for a
     configuration whose application binding is absent or unreadable, and carrying that value here
     is the mistake the key invites. Still the application-not-found branch, but the message now DIAGNOSES the value
     instead of leaving the caller to re-read get_applications forever:
-        -> launch: "... That value has the form of the identifier list_configurations reports for
+        -> launch: "... That value has the form of the identifier list_launch_configs reports for
            a launch configuration whose application binding is absent or unreadable, so it is not
            an application id. If '<name>' is a runtime-client configuration, pass it as
            launchConfigurationName instead. ..."
@@ -292,7 +292,7 @@ def test_no_targeting_args_errors_clearly():
 def test_project_without_application_id_errors_clearly():
     """Partial target via the projectName route: projectName present but applicationId
     omitted. The second guard must fire (NOT silently pick a default application). It
-    names the missing applicationId and is actionable (get_applications / list_configurations)."""
+    names the missing applicationId and is actionable (get_applications / list_launch_configs)."""
     r = call("update_database", {
         "projectName": PROJECT,
     })
@@ -321,16 +321,16 @@ def test_application_id_without_project_errors_clearly():
 def test_nonexistent_launch_configuration_errors_and_names_value():
     """Targeting via the preferred launchConfigurationName route, but the name does not
     exist. LaunchConfigUtils.findLaunchConfigByName returns null -> the tool returns
-    "Launch configuration not found: '<name>'. Use list_configurations ...". Environment-
+    "Launch configuration not found: '<name>'. Use list_launch_configs ...". Environment-
     robust: holds whether or not the fixture has any runtime-client config, because a
-    bogus name never matches. Names the bad value AND points at list_configurations."""
+    bogus name never matches. Names the bad value AND points at list_launch_configs."""
     bad = "NoSuchLaunchConfig_e2e"
     r = call("update_database", {
         "launchConfigurationName": bad,
     })
     e = assert_error(r, "non-existent launchConfigurationName")
-    assert_error_quality(e, names=[bad], suggests=["list_configurations"],
-                         ctx="launch-config-not-found names the bad value and suggests list_configurations")
+    assert_error_quality(e, names=[bad], suggests=["list_launch_configs"],
+                         ctx="launch-config-not-found names the bad value and suggests list_launch_configs")
     assert_no_diff("an invalid call must not touch the project on disk")
 
 
@@ -363,7 +363,7 @@ def test_nonexistent_project_is_rejected_without_mutating():
 
 @e2e_test(tool="update_database", kind="action")
 def test_launch_prefixed_application_id_is_diagnosed_not_just_not_found():
-    """#379: the `applicationId` list_configurations publishes for a configuration whose
+    """#379: the `applicationId` list_launch_configs publishes for a configuration whose
     application binding is absent or unreadable is a synthetic launch identifier
     ("launch:<configName>"), not an application id — carrying it into update_database is the
     mistake that key invites.

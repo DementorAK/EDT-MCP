@@ -18,7 +18,7 @@ public class ExtensionMappingPresetMigrationTest
     @Test
     public void version28PreservesReadOnlyPromisesAndOwnerDisablesOnce()
     {
-        for (ToolPreset preset : ToolPreset.values())
+        for (LegacyPreset preset : LegacyPreset.values())
         {
             for (boolean disabledSibling : new boolean[] {false, true})
             {
@@ -60,7 +60,7 @@ public class ExtensionMappingPresetMigrationTest
     @Test
     public void version29DoesNotReapplyMappingEvenWhenItsSiblingIsDisabled()
     {
-        for (ToolPreset preset : ToolPreset.values())
+        for (LegacyPreset preset : LegacyPreset.values())
         {
             PreferenceStore store = new PreferenceStore();
             store.setValue(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION, 28);

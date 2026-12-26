@@ -12,7 +12,7 @@ import com.ditrix.edt.mcp.server.utils.BackgroundJobs.Status;
 
 /**
  * The answer a project-import tool gives for the job it started, shared by every import that runs
- * as a background job ({@code import_project_from_file}, {@code import_configuration_from_xml}).
+ * as a background job ({@code import_project}, {@code import_project}).
  */
 public final class ImportJobAnswers
 {

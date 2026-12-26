@@ -26,7 +26,6 @@ import com.ditrix.edt.mcp.server.settings.EnvSwitch;
 import com.ditrix.edt.mcp.server.settings.PreferenceConstants;
 import com.ditrix.edt.mcp.server.settings.ToolPolicy;
 import com.ditrix.edt.mcp.server.utils.ToolPreferences;
-import com.ditrix.edt.mcp.server.utils.WorkmateGateway;
 
 /**
  * Service managing tool enablement state.
@@ -224,7 +223,7 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
 
     /*
      * Frozen history for v1-v12 and the one-shot v13 stamp only. Newer preset-owed steps use
-     * storedPreset(store).isReadOnly() / isNoDebug(), never a recognition shape.
+     * storedPreset(store).isReadOnly(), never a recognition shape.
      * Frozen recognition shapes: what any historical stored profile of this preset must contain.
      * Never derive them from the live preset, which has grown over time. A shape is only ever
      * extended after checking that every supported historical store still contains the new name.
@@ -340,7 +339,7 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
         readOnlyStep(16, READ_ONLY_V16_ADDITIONS),
         readOnlyStep(17, READ_ONLY_V17_ADDITIONS),
         readOnlyStep(18, READ_ONLY_V18_ADDITIONS),
-        new MigrationStep(19, (store, disabled) -> storedPreset(store) == ToolPreset.ANALYSIS_ONLY
+        new MigrationStep(19, (store, disabled) -> LegacyToolSettings.ANALYSIS_ONLY.equals(storedPresetId(store))
             && disabled.addAll(ANALYSIS_ONLY_V19_ADDITIONS)),
         readOnlyStep(20, READ_ONLY_V20_ADDITIONS),
         readOnlyStep(21, READ_ONLY_V21_ADDITIONS),
@@ -362,7 +361,8 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
         readOnlyStep(29, READ_ONLY_V29_ADDITIONS),
         // apply_metadata_changes runs create/modify/delete steps: a read-only profile must not gain it.
         readOnlyStep(30, READ_ONLY_V30_ADDITIONS),
-        new MigrationStep(31, (store, disabled) -> migrateSemanticToolsIntoPresets(storedPreset(store), disabled)),
+        new MigrationStep(31, (store, disabled) -> (LegacyToolSettings.ANALYSIS_ONLY.equals(storedPresetId(store)) && disabled.addAll(ANALYSIS_V31))
+            || (LegacyToolSettings.CODE_REVIEW.equals(storedPresetId(store)) && disabled.addAll(REVIEW_V31))),
         // The client tools are new and one of them changes infobase data: a stored read-only profile must not gain them.
         readOnlyStep(32, READ_ONLY_V32_ADDITIONS),
         readOnlyStep(33, READ_ONLY_V33_ADDITIONS));
@@ -441,6 +441,13 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
                 return preset;
             }
         }
+        // A launch script written for an earlier version keeps its promise: a read-only launch stays read-only.
+        ToolPreset successor = LegacyToolSettings.successorOf(id);
+        if (successor != null)
+        {
+            Log.info("EDT_MCP_TOOL_PRESET=" + id + " names a removed preset; using " + successor.getId() + "."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            return successor;
+        }
         String validIds = Arrays.stream(ToolPreset.values())
             .filter(preset -> preset != ToolPreset.CUSTOM)
             .map(ToolPreset::getId).collect(Collectors.joining(", ")); //$NON-NLS-1$
@@ -492,14 +499,15 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
     }
 
     /**
-     * Test seam: runs the migration against a supplied store, so the one mechanism that keeps a
-     * default-off tool disabled on upgrade can be verified without an Eclipse runtime.
+     * Test seam: runs the numbered steps against a supplied store, so the one mechanism that keeps a
+     * default-off tool disabled on upgrade can be verified without an Eclipse runtime. The step that
+     * follows them, {@link #migrateToSections}, renames what they wrote and is verified on its own.
      *
      * @param store the preference store to migrate
      */
     static void ensureMigratedForTest(IPreferenceStore store)
     {
-        INSTANCE.ensureMigrated(store);
+        runNumberedMigrations(store);
     }
 
     /**
@@ -561,7 +569,7 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
      * Version 30 adds apply_metadata_changes (the batch writer) to recorded read-only profiles.
      * <p>
      * Keep v1-v14 dispatch frozen. Future preset-owed steps use {@link #storedPreset} and the
-     * {@link ToolPreset#isReadOnly()} / {@link ToolPreset#isNoDebug()} promises, independent of owner
+     * {@link ToolPreset#isReadOnly()} promise, independent of owner
      * edits. Universal default-off additions (like v1 and v3) still apply to every explicit list.
      * Keep each historical threshold: versions 6 and 7 were originally described as the same
      * version, but reusing 6 would skip a migration on stores that had already recorded it.
@@ -569,6 +577,71 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
      * @param store the preference store to migrate (never {@code null} here)
      */
     private void ensureMigrated(IPreferenceStore store)
+    {
+        runNumberedMigrations(store);
+        migrateToSections(store);
+    }
+
+    /**
+     * Carries a store over to the merged tools and the presets of version 1.2.0 of the fork, once.
+     * <p>
+     * The step has a mark of its own, not a number of {@link #MIGRATION_STEPS}: the original project continues that
+     * numbering, so a store it wrote last may already be past any number chosen here.
+     */
+    static void migrateToSections(IPreferenceStore store)
+    {
+        if (store.getBoolean(PreferenceConstants.PREF_TOOL_SECTIONS_MIGRATED))
+        {
+            return;
+        }
+        if (store.contains(PreferenceConstants.PREF_DISABLED_TOOLS)
+            && !store.isDefault(PreferenceConstants.PREF_DISABLED_TOOLS))
+        {
+            Set<String> stored = parseDisabledTools(store.getString(PreferenceConstants.PREF_DISABLED_TOOLS));
+            Set<String> translated = LegacyToolSettings.translate(storedPresetId(store), stored);
+            if (!translated.equals(stored))
+            {
+                store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS, serializeDisabledTools(translated));
+            }
+        }
+        ToolPreset successor = LegacyToolSettings.successorOf(storedPresetId(store));
+        if (successor != null)
+        {
+            store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, successor.getId());
+        }
+        carryAllowedTools(store);
+        carryParameter(store, "list_subsystems", "limit", "get_subsystems", "limit"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        carryParameter(store, "search_in_code", "maxResults", "search_in_code", "limit"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        store.setValue(PreferenceConstants.PREF_TOOL_SECTIONS_MIGRATED, true);
+    }
+
+    /** The tools that may run without a consent prompt, under their new names. */
+    private static void carryAllowedTools(IPreferenceStore store)
+    {
+        String key = ToolPreferences.PREF_DESTRUCTIVE_ALLOWED_TOOLS;
+        if (store.contains(key) && !store.isDefault(key))
+        {
+            Set<String> allowed = ToolPreferences.parseToolNames(store.getString(key));
+            Set<String> translated = LegacyToolSettings.translateAllowed(allowed);
+            if (!translated.equals(allowed))
+            {
+                store.setValue(key, serializeDisabledTools(translated));
+            }
+        }
+    }
+
+    /** One saved tool parameter under the name of the tool that has it now. */
+    private static void carryParameter(IPreferenceStore store, String oldTool, String oldName, String tool, String name)
+    {
+        String from = "tool." + oldTool + '.' + oldName; //$NON-NLS-1$
+        String to = "tool." + tool + '.' + name; //$NON-NLS-1$
+        if (store.contains(from) && !store.isDefault(from) && (!store.contains(to) || store.isDefault(to)))
+        {
+            store.setValue(to, store.getInt(from));
+        }
+    }
+
+    private static void runNumberedMigrations(IPreferenceStore store)
     {
         int storedVersion = store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION);
         if (storedVersion >= PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION)
@@ -631,41 +704,39 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
             // Resolve once toward the historical preset's promise.
             // Stale names and missing later additions cannot defeat the frozen shapes.
             store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID,
-                recognizeStoredPreset(disabled).getId());
+                recognizeStoredPreset(disabled));
         }
-        return false;
-    }
-
-    /** The v31 step: adds the semantic tools a recorded Analysis Only or Code Review preset keeps off. */
-    private static boolean migrateSemanticToolsIntoPresets(ToolPreset preset, Set<String> disabled)
-    {
-        if (preset == ToolPreset.ANALYSIS_ONLY) { return disabled.addAll(ANALYSIS_V31); }
-        if (preset == ToolPreset.CODE_REVIEW) { return disabled.addAll(REVIEW_V31); }
         return false;
     }
 
     /** One-shot v13 backfill; later preset migrations must use recorded provenance instead. */
-    private static ToolPreset recognizeStoredPreset(Set<String> disabled)
+    private static String recognizeStoredPreset(Set<String> disabled)
     {
         if (disabled.containsAll(ANALYSIS_ONLY_RECOGNITION_SHAPE))
         {
-            return ToolPreset.ANALYSIS_ONLY;
+            return LegacyToolSettings.ANALYSIS_ONLY;
         }
         if (disabled.containsAll(CODE_REVIEW_RECOGNITION_SHAPE))
         {
-            return ToolPreset.CODE_REVIEW;
+            return LegacyToolSettings.CODE_REVIEW;
         }
         if (disabled.containsAll(DEVELOPMENT_RECOGNITION_SHAPE))
         {
-            return ToolPreset.DEVELOPMENT;
+            return LegacyToolSettings.DEVELOPMENT;
         }
-        return ToolPreset.CUSTOM;
+        return ToolPreset.CUSTOM.getId();
     }
 
     /** Reads provenance for future preset-owed steps without inferring anything from the set. */
     static ToolPreset storedPreset(IPreferenceStore store)
     {
-        return ToolPreset.fromId(store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
+        return ToolPreset.fromId(storedPresetId(store));
+    }
+
+    /** The ID as stored: the frozen steps tell the removed presets apart, which {@link #storedPreset} does not. */
+    private static String storedPresetId(IPreferenceStore store)
+    {
+        return store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID);
     }
 
     /** Returns the recorded preset ID, independent of the launch preset. */
@@ -1047,10 +1118,6 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
      */
     public boolean isToolEnabled(String toolName)
     {
-        if (WorkmateGateway.forwarded(toolName))
-        {
-            return workmateEnabled() && !workmateDisabledTools().contains(toolName);
-        }
         return !getDisabledTools().contains(toolName);
     }
 
@@ -1076,8 +1143,7 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
      */
     public boolean isGroupFullyEnabled(ToolGroup group)
     {
-        if (group == ToolGroup.WORKMATE && !workmateEnabled()) { return false; }
-        Set<String> disabled = group == ToolGroup.WORKMATE ? workmateDisabledTools() : getDisabledTools();
+        Set<String> disabled = getDisabledTools();
         for (String toolName : group.getToolNames())
         {
             if (disabled.contains(toolName))
@@ -1093,7 +1159,7 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
      */
     public boolean isGroupPartiallyEnabled(ToolGroup group)
     {
-        Set<String> disabled = group == ToolGroup.WORKMATE ? workmateDisabledTools() : getDisabledTools();
+        Set<String> disabled = getDisabledTools();
         boolean hasEnabled = false;
         boolean hasDisabled = false;
         for (String toolName : group.getToolNames())
@@ -1119,11 +1185,6 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
      */
     public void setGroupEnabled(ToolGroup group, boolean enabled)
     {
-        if (group == ToolGroup.WORKMATE)
-        {
-            setWorkmateEnabled(enabled);
-            return;
-        }
         Set<String> disabled = new HashSet<>(getStoredDisabledTools());
         if (enabled)
         {
@@ -1141,7 +1202,6 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
      */
     public void applyPreset(ToolPreset preset)
     {
-        if (preset != ToolPreset.CUSTOM) { setWorkmateEnabled(false); }
         Set<String> disabledTools = preset.getDisabledTools();
         if (disabledTools != null)
         {
@@ -1183,39 +1243,6 @@ public final class ToolSettingsService implements ToolPolicy // NOSONAR intentio
     static String serializeDisabledTools(Set<String> disabledTools)
     {
         return ToolPreferences.serializeToolNames(disabledTools);
-    }
-
-    public boolean storedWorkmateEnabled()
-    {
-        IPreferenceStore store = getStore();
-        return store != null && store.getBoolean(PreferenceConstants.PREF_WORKMATE_TOOLS);
-    }
-
-    @Override
-    public boolean workmateEnabled()
-    {
-        if (!EnvSwitch.resolve(System.getenv("EDT_MCP_WORKMATE_TOOLS"), storedWorkmateEnabled()))
-        {
-            return false;
-        }
-        ToolPreset launch = getSessionPreset();
-        return launch == null || launch == ToolPreset.ALL_TOOLS;
-    }
-
-    @Override
-    public Set<String> workmateDisabledTools()
-    {
-        return getStoredDisabledTools();
-    }
-
-    void setWorkmateEnabled(boolean enabled)
-    {
-        IPreferenceStore store = getStore();
-        if (store != null && storedWorkmateEnabled() != enabled)
-        {
-            store.setValue(PreferenceConstants.PREF_WORKMATE_TOOLS, enabled);
-            notifyToolsListChangedBounded(NOTIFY_WAIT_MS);
-        }
     }
 
     private IPreferenceStore getStore()

@@ -16,7 +16,7 @@ import java.util.List;
  *
  * <p>Each gated tool builds a {@code ConsentPreview} from data it has ALREADY
  * computed (the reference list for a delete, the change points for a rename, the
- * direct tool selected for Workmate, the target name for a project/infobase
+ * the target name for a project/infobase
  * delete), so the preview adds no extra model work. It carries just enough to let
  * a human decide: a short {@link #getTitle() title}, a one-line
  * {@link #getSubtitle() subtitle}, a {@link #getTotalCount() total count} of
@@ -28,13 +28,6 @@ import java.util.List;
  */
 public final class ConsentPreview
 {
-    public static ConsentPreview workmate(String name, String arguments)
-    {
-        return withUnloggableNames("Run a Workmate tool directly",
-            "This may execute arbitrary code in EDT. Argument length: "
-                + (arguments == null ? 0 : arguments.length()), 1, List.of(name));
-    }
-
     private final String title;
     private final String subtitle;
     private final int totalCount;
@@ -71,8 +64,7 @@ public final class ConsentPreview
 
     /**
      * Creates a preview whose item names are the CALLER'S OWN TEXT rather than identifiers this
-     * server chose - {@code ask_workmate} is a case: its one "name" is the direct tool name the
-     * caller sent.
+     * server chose - {@code git} is a case: its one "name" is the command line the caller sent.
      * <p>
      * A human approving the operation must still see it, so the dialog is unchanged. What
      * changes is the unattended-bypass AUDIT LINE, which goes to

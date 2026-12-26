@@ -386,7 +386,7 @@ public class AdoptMetadataObjectTool extends AbstractMetadataWriteTool
         String normFqn = MetadataTypeUtils.normalizeFqn(fqn);
         // Resolve the source - a subsystem by its chain, a form, any other top object or member -
         // through the one dispatch the vendor-support guard judges an address with, together with
-        // the address every result below names it by (for a subsystem, its chain as list_subsystems
+        // the address every result below names it by (for a subsystem, its chain as get_subsystems
         // prints it).
         AdoptionSource source = readPreparation(ctx.project, () -> AdoptionSource.resolve(preparationScope(ctx), normFqn));
         if (source == null)

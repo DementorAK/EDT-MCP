@@ -7,12 +7,14 @@
 package com.ditrix.edt.mcp.server.tools.impl;
 
 import com.ditrix.edt.mcp.server.tools.problems.ProblemFields;
+import com.ditrix.edt.mcp.server.tools.problems.ProblemSummary;
 import com.ditrix.edt.mcp.server.tools.problems.ProjectProblems;
 import com.ditrix.edt.mcp.server.tools.problems.AddressProblemReport;
 import com.ditrix.edt.mcp.server.tools.problems.ProblemModules;
 import com.ditrix.edt.mcp.server.tools.problems.ProblemPage;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -45,6 +47,15 @@ public class GetProjectErrorsTool implements IMcpTool
 {
     public static final String NAME = McpConstants.TOOL_GET_PROJECT_ERRORS;
 
+    /** groupBy value of the totals by project and severity. */
+    private static final String GROUP_BY_PROJECT = "project"; //$NON-NLS-1$
+    private static final String PARAM_GROUP_BY = "groupBy"; //$NON-NLS-1$
+    private static final String PARAM_TOP = "top"; //$NON-NLS-1$
+
+    /** The parameters only the list of problems has. */
+    private static final List<String> LIST_ONLY = List.of(ProblemFields.PARAM_OBJECTS, ProblemFields.PARAM_OBJECT_FQNS,
+        McpKeys.LIMIT, ProblemFields.PARAM_OFFSET, "responseFormat"); //$NON-NLS-1$
+
     @Override
     public String getName()
     {
@@ -54,7 +65,7 @@ public class GetProjectErrorsTool implements IMcpTool
     @Override
     public String getDescription()
     {
-        return "Find detailed validation errors and warnings in an EDT project. Parameters and examples: " //$NON-NLS-1$
+        return "Find validation errors and warnings in an EDT project, or count them with groupBy. Parameters and examples: " //$NON-NLS-1$
             + "get_tool_guide('get_project_errors')."; //$NON-NLS-1$
     }
 
@@ -78,7 +89,13 @@ public class GetProjectErrorsTool implements IMcpTool
             .integerProperty(ProblemFields.PARAM_OFFSET, "Skip this many matching problems - the next page; default 0 (optional)") //$NON-NLS-1$
             .enumProperty("responseFormat", //$NON-NLS-1$
                 "Output verbosity (optional): concise (default) = leaner table; detailed = adds stored Offset/Length and 'Has docs'", //$NON-NLS-1$
-                "concise", "detailed"); //$NON-NLS-1$ //$NON-NLS-2$
+                "concise", "detailed") //$NON-NLS-1$ //$NON-NLS-2$
+            .enumProperty(PARAM_GROUP_BY, "Count instead of listing (optional): 'project' = totals by project and " //$NON-NLS-1$
+                + "severity; 'check', 'module' or 'object' = one table of groups. Not with objects, objectFqns, " //$NON-NLS-1$
+                + "limit, offset or responseFormat", //$NON-NLS-1$
+                GROUP_BY_PROJECT, "check", ProblemSummary.GROUP_BY_MODULE, "object") //$NON-NLS-1$ //$NON-NLS-2$
+            .integerProperty(PARAM_TOP, "Groups shown with groupBy check, module or object; default 25, max 1000 " //$NON-NLS-1$
+                + "(optional)"); //$NON-NLS-1$
         return ModuleAddressSchema.addModuleList(schema, false).build();
     }
 
@@ -132,6 +149,15 @@ public class GetProjectErrorsTool implements IMcpTool
     @Override
     public String execute(Map<String, String> params)
     {
+        if (given(params, PARAM_GROUP_BY))
+        {
+            return count(params);
+        }
+        if (given(params, PARAM_TOP))
+        {
+            return ToolResult.error("top applies only with groupBy: add groupBy (check, module or object), or use " //$NON-NLS-1$
+                + "limit for the list of problems.").toJson(); //$NON-NLS-1$
+        }
         String projectName = JsonUtils.extractStringArgument(params, "projectName"); //$NON-NLS-1$
         String severity = JsonUtils.extractStringArgument(params, "severity"); //$NON-NLS-1$
         String checkId = JsonUtils.extractStringArgument(params, "checkId"); //$NON-NLS-1$
@@ -200,5 +226,31 @@ public class GetProjectErrorsTool implements IMcpTool
         }
         return ProjectProblems.getProjectErrors(projectName, severity, checkId, objects, page, false,
             modules.modules());
+    }
+
+    /** The counting form of the call: totals, or one table of groups. */
+    private static String count(Map<String, String> params)
+    {
+        for (String name : LIST_ONLY)
+        {
+            if (given(params, name))
+            {
+                return ToolResult.error(name + " applies to the list of problems, not to their counts. Omit " + name //$NON-NLS-1$
+                    + ", or omit groupBy to list the problems.").toJson(); //$NON-NLS-1$
+            }
+        }
+        Map<String, String> counted = new HashMap<>(params);
+        if (GROUP_BY_PROJECT.equalsIgnoreCase(params.get(PARAM_GROUP_BY).trim()))
+        {
+            counted.remove(PARAM_GROUP_BY);
+        }
+        return new ProblemSummary().execute(counted);
+    }
+
+    /** Whether a parameter has a value; a blank one counts as absent. */
+    private static boolean given(Map<String, String> params, String name)
+    {
+        String value = JsonUtils.extractStringArgument(params, name);
+        return value != null && !value.isBlank();
     }
 }

@@ -61,7 +61,7 @@ final class GitCloneResult
         return "The repository is cloned to '" + directory + "' - on disk only: EDT does not see it, and this " //$NON-NLS-1$ //$NON-NLS-2$
             + "tool imports nothing. If it holds EDT projects (folders with a '.project' file), import them in " //$NON-NLS-1$
             + "EDT with File -> Import -> Git -> Projects from Git -> Existing local repository (or General -> " //$NON-NLS-1$
-            + "Existing Projects into Workspace); for a Designer XML dump use import_configuration_from_xml. " //$NON-NLS-1$
+            + "Existing Projects into Workspace); for a Designer XML dump use import_project. " //$NON-NLS-1$
             + "Then run git commands for an imported project with its projectName."; //$NON-NLS-1$
     }
 }

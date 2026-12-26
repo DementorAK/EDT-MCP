@@ -209,8 +209,8 @@ public class CloneMetadataObjectKindWarningsTest
         applied.addProperty("action", "cloned");
         applied.addProperty("fqn", "ScheduledJob.NightlyCopy");
         applied.addProperty("warning", warning);
-        String partial = new CloneMetadataObjectTool().refreshAfterExportAwait(
-            java.util.Map.of("projectName", "NoProject"), applied.toString(), false);
+        String partial = new CloneMetadataTool().refreshAfterExportAwait(
+            java.util.Map.of("projectName", "NoProject", "fqns", "[\"ScheduledJob.Nightly\"]"), applied.toString(), false);
         com.google.gson.JsonObject response = com.google.gson.JsonParser.parseString(partial).getAsJsonObject();
         assertFalse(partial, response.get("success").getAsBoolean());
         assertTrue(partial, response.get("mutationOutcomeUnknown").getAsBoolean());

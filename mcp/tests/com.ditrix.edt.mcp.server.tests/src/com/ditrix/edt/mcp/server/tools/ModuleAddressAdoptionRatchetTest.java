@@ -48,15 +48,15 @@ public class ModuleAddressAdoptionRatchetTest
 {
     // The converted tools by MCP name, one set per family so that parallel conversions edit different lines.
     private static final Set<String> FAMILY_A_MODULES = Set.of("list_modules", "read_module_source", //$NON-NLS-1$ //$NON-NLS-2$
-        "read_method_source", "write_module_source", "get_module_structure"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-    private static final Set<String> FAMILY_B_PROBLEMS = Set.of("get_project_errors", "get_problem_summary", "get_markers", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        "write_module_source", "get_module_structure"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    private static final Set<String> FAMILY_B_PROBLEMS = Set.of("get_project_errors", "get_markers", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         "apply_quick_fix"); //$NON-NLS-1$
-    private static final Set<String> FAMILY_C_SEARCH = Set.of("search_in_code", "search_in_dcs"); //$NON-NLS-1$ //$NON-NLS-2$
+    private static final Set<String> FAMILY_C_SEARCH = Set.of("search_in_code"); //$NON-NLS-1$
     private static final Set<String> FAMILY_D_REFERENCES = Set.of("get_method_call_hierarchy", "find_references", //$NON-NLS-1$ //$NON-NLS-2$
-        "go_to_definition", "get_symbol_info", "get_content_assist", "get_outgoing_structures", "validate_query", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        "go_to_definition", "get_symbol_info", "get_content_assist", "validate_query", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
         "open_editor"); //$NON-NLS-1$
     private static final Set<String> FAMILY_E_DEBUG = Set.of("set_breakpoint", "remove_breakpoint", "list_breakpoints", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        "wait_for_break", "step", "debug_pause", "run_yaxunit_tests"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        "wait_for_break", "step", "debug_pause"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     private static final Set<String> FAMILY_F_FORMS = Set.of("get_form_screenshot", "get_form_layout_snapshot", //$NON-NLS-1$ //$NON-NLS-2$
         "get_template_screenshot", "validate_form_model"); //$NON-NLS-1$ //$NON-NLS-2$
 
@@ -227,7 +227,7 @@ public class ModuleAddressAdoptionRatchetTest
             .property("rows", "r", Map.of("type", "array", "items", ModuleAddressSchema.answerItemSchema())).build())); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
         assertEquals(List.of(), answerViolations("t", null)); //$NON-NLS-1$
 
-        // YAXUnit's modules are test module names, not the address list.
+        // A plain list of names is not the address list.
         assertEquals(List.of(), violations("t", //$NON-NLS-1$
             JsonSchemaBuilder.object().stringArrayProperty(McpKeys.MODULES, "Test modules.").build(), "")); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals(List.of("t: 'modules' is not the shared definition; declare it with ModuleAddressSchema"), //$NON-NLS-1$
@@ -322,7 +322,7 @@ public class ModuleAddressAdoptionRatchetTest
         return problems;
     }
 
-    /** A list of plain names, such as run_yaxunit_tests' test modules, is another vocabulary than the address list. */
+    /** A list of plain names, is another vocabulary than the address list. */
     private static boolean isNameList(JsonElement property)
     {
         JsonElement items = property.isJsonObject() ? property.getAsJsonObject().get("items") : null; //$NON-NLS-1$

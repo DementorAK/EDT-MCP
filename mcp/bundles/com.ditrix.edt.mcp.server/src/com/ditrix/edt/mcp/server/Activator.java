@@ -6,20 +6,15 @@
 
 package com.ditrix.edt.mcp.server;
 
-import java.util.Dictionary;
-import java.util.Hashtable;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 import org.eclipse.ui.plugin.AbstractUIPlugin;
 import org.osgi.framework.BundleContext;
-import org.osgi.framework.ServiceRegistration;
 
 import com.ditrix.edt.mcp.server.utils.EdtAccess;
 import com.ditrix.edt.mcp.server.execution.ServerAccess;
-import com.ditrix.edt.mcp.server.groups.GroupServices;
 import com.ditrix.edt.mcp.server.host.PluginState;
 import com.ditrix.edt.mcp.server.host.PluginContext;
 import com.ditrix.edt.mcp.server.host.HostKind;
@@ -43,16 +38,12 @@ import com._1c.g5.v8.dt.form.refactoring.IFormRefactoringService;
 import com._1c.g5.v8.dt.form.service.attribute.FormAttributeManagementService;
 import com._1c.g5.v8.dt.lifecycle.IServicesOrchestrator;
 import com._1c.g5.v8.dt.md.refactoring.core.IMdRefactoringService;
-import com._1c.g5.v8.dt.navigator.providers.INavigatorContentProviderStateProvider;
 import com._1c.g5.v8.dt.platform.IRuntimeRegistry;
 import com._1c.g5.v8.dt.platform.services.core.infobases.IInfobaseAssociationManager;
 import com._1c.g5.v8.dt.platform.services.core.infobases.IInfobaseAssociationContextProvider;
 import com._1c.g5.v8.dt.platform.services.core.infobases.IInfobaseManager;
 import com._1c.g5.v8.dt.rights.IRightInfosService;
 import com._1c.g5.v8.dt.validation.marker.IMarkerManager;
-import com.ditrix.edt.mcp.server.groups.IGroupService;
-import com.ditrix.edt.mcp.server.bridge.EdtMcpBridge;
-import com.ditrix.edt.mcp.server.bridge.IEdtMcpBridge;
 import com.ditrix.edt.mcp.server.history.McpCallHistoryFileLog;
 import com.ditrix.edt.mcp.server.utils.BackgroundJobs;
 import com.ditrix.edt.mcp.server.utils.QueryValidationJobs;
@@ -60,6 +51,7 @@ import com.ditrix.edt.mcp.server.utils.ProjectRestartEvidence;
 import com.ditrix.edt.mcp.server.utils.RestartEvidenceSource;
 import com.ditrix.edt.mcp.server.utils.FormAttributeDeletion;
 import com.ditrix.edt.mcp.server.host.Log;
+import com.ditrix.edt.mcp.server.preferences.UpdateChecker;
 import com.ditrix.edt.mcp.server.utils.NativeRenderModeProbe;
 import com.e1c.g5.dt.applications.IApplicationManager;
 import com.e1c.g5.dt.core.api.dependencies.IDependenciesManager;
@@ -79,7 +71,6 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
     {
         PluginState.install(Activator::getDefault);
         EdtAccess.install(Activator::getDefault);
-        GroupServices.install(Activator::getGroupServiceStatic);
         ServerAccess.install(() -> {
             Activator active = getDefault();
             return active == null ? null : active.getMcpServer();
@@ -101,10 +92,6 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
      */
     private final AtomicReference<HeadlessLifetime> headlessLifetime = new AtomicReference<>();
 
-    /** In-process bridge exposed to sibling OSGi bundles by string service name. */
-    private ServiceRegistration<?> bridgeRegistration;
-    private final AtomicReference<CoreSemanticHost> semanticHost = new AtomicReference<>();
-
     /**
      * EDT platform service access (OSGi service trackers + their getters).
      * The activator delegates each {@code getXxx} convenience method to this.
@@ -114,18 +101,10 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
     /** Restart journal and its orchestrator listeners, owned by this plugin lifetime. */
     private final RestartEvidenceSource restartEvidence = new RestartEvidenceSource();
 
-    /**
-     * Startup/shutdown orchestration (group service, tag filter, navigator
-     * toolbar, update checker scheduler). Owns the group service reference;
-     * the activator delegates {@link #getGroupService()} to it.
-     */
-    private final StartupOrchestrator orchestrator = new StartupOrchestrator();
-
     /** Dependencies of the production shutdown plan; tests replace actions, never the plan. */
     record ShutdownActions(RestartEvidenceSource.Step<Exception> shutdownQueries,
         RestartEvidenceSource.Step<Exception> stopStdio,
         RestartEvidenceSource.Step<Exception> closeHeadless,
-        RestartEvidenceSource.Step<Exception> unregisterBridge,
         RestartEvidenceSource.Step<Exception> shutdownDedicatedJobs,
         RestartEvidenceSource.Step<Exception> shutdownBackgroundJobs,
         RestartEvidenceSource.Step<Exception> stopServer,
@@ -133,7 +112,7 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
         RestartEvidenceSource.Step<Exception> disposeListeners,
         RestartEvidenceSource.Step<Exception> closeRestartEvidence,
         RestartEvidenceSource.Step<Exception> disposeServices,
-        RestartEvidenceSource.Step<Exception> stopOrchestrator,
+        RestartEvidenceSource.Step<Exception> stopUpdateChecker,
         RestartEvidenceSource.Step<Exception> logStopped) { }
 
     private final Supplier<ShutdownActions> shutdownActions;
@@ -156,7 +135,6 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
             QueryValidationJobs::shutdownShared,
             com.ditrix.edt.mcp.server.transport.StdioPluginSupport::stop,
             this::closeHeadlessLifetime,
-            this::unregisterBridge,
             com.ditrix.edt.mcp.server.utils.DedicatedJobRegistry::shutdownAll,
             BackgroundJobs::shutdownShared,
             () -> { if (mcpServer != null && mcpServer.isRunning()) { mcpServer.stop(com.ditrix.edt.mcp.server.execution.ServerLifecycleReason.EDT_SHUTDOWN); } },
@@ -164,7 +142,7 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
             com.ditrix.edt.mcp.server.utils.ListenerDisposables::disposeAll,
             restartEvidence::close,
             services::dispose,
-            () -> orchestrator.stop(isHeadless()),
+            () -> UpdateChecker.getInstance().stopScheduler(),
             () -> logInfo("EDT MCP Server plugin stopped")); //$NON-NLS-1$
     }
 
@@ -184,12 +162,10 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
             com.ditrix.edt.mcp.server.utils.DestructiveConsentGate.getInstance()
                 .setPromptFactory(com.ditrix.edt.mcp.server.ui.DestructiveConsentDialog::new);
 
-            // Register tools before publishing the bridge, so the service is never visible
-            // with an empty catalogue at STARTUP. A later restart of the server re-runs
-            // registerTools(), and that is safe for readers on its own: the registrar hands
-            // the finished catalogue over in one step (McpToolRegistry.replaceAll), so a call
-            // arriving mid-restart - through the bridge or through HTTP, both read the same
-            // singleton - sees either the whole old catalogue or the whole new one.
+            // A later restart of the server re-runs registerTools(), and that is safe for readers on
+            // its own: the registrar hands the finished catalogue over in one step
+            // (McpToolRegistry.replaceAll), so a call arriving mid-restart sees either the whole old
+            // catalogue or the whole new one.
             mcpServer.registerTools();
         }
 
@@ -197,9 +173,6 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
         // This prevents background platform startup races that can fail the test process.
         if (headless)
         {
-            // The bridge is still published here: the headless test application has no EDT
-            // services to wait for, and the bridge's own contract is what those tests exercise.
-            if (HostKind.current() != HostKind.HEADLESS) { startSemanticBridge(context, null, () -> { }, false); }
             logInfo("EDT MCP Server plugin started in headless mode (startup integrations skipped)"); //$NON-NLS-1$
             return;
         }
@@ -212,16 +185,8 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
 
         // A failed activation never reaches stop(), so the restart evidence source rolls itself
         // back when any later step throws: its orchestrator listeners are not framework-managed.
-        restartEvidence.startThen(context, () -> {
-            // AFTER the trackers, never before: the bridge advertises the whole catalogue, and a
-            // consumer that reacts to the service appearing - an OSGi listener, a sibling bundle -
-            // would otherwise call tools whose EDT services (IBmModelManager, ICheckScheduler) are
-            // still null and get transient "service unavailable" failures. Visibility of the
-            // service has to mean the tools it advertises are usable.
-            startSemanticBridge(context, null, () -> orchestrator.start(headless), true);
-
-            logInfo("EDT MCP Server plugin started"); //$NON-NLS-1$
-        });
+        restartEvidence.startThen(context,
+            () -> logInfo("EDT MCP Server plugin started")); //$NON-NLS-1$
     }
 
     void startHeadlessCore(HeadlessLifetime lifetime)
@@ -231,11 +196,11 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
             mcpServer.registerTools();
             var context = getBundle().getBundleContext();
             services.init(context, false);
-            restartEvidence.startThen(context, () ->
-                startSemanticBridge(context, lifetime, () -> orchestrator.start(true), true));
+            restartEvidence.startThen(context, () -> { });
             new McpCoreStartup(System::getenv).start();
         } catch (RuntimeException | Error e) {
-            rollbackSemanticBridge(e);
+            try { closeHeadlessLifetime(); }
+            catch (RuntimeException | Error cleanup) { if (cleanup != e) { e.addSuppressed(cleanup); } } // NOSONAR keep the cleanup failure as suppressed on the original one
             try { restartEvidence.close(); }
             catch (RuntimeException cleanup) { e.addSuppressed(cleanup); }
             throw e;
@@ -249,27 +214,6 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
     }
 
     public HeadlessLifetime getHeadlessLifetime() { return headlessLifetime.get(); }
-
-    /**
-     * Publishes the stable in-process bridge.
-     * <p>
-     * Registered under three names: the interface's STRING name (for consumers that resolve it
-     * reflectively) plus the JDK function types, so a consumer that cannot see the bridge
-     * package - an AI assistant running a JShell snippet, for instance - still gets a typed
-     * handle. The service property tells those JDK-typed lookups apart from any other
-     * BiFunction/Supplier service in the runtime.
-     *
-     * @param context the bundle context to register in
-     */
-    private void publishBridge(BundleContext context)
-    {
-        Dictionary<String, Object> bridgeProperties = new Hashtable<>();
-        bridgeProperties.put(IEdtMcpBridge.SERVICE_PROPERTY, IEdtMcpBridge.SERVICE_PROPERTY_VALUE);
-        bridgeRegistration = context.registerService(
-            new String[] { IEdtMcpBridge.class.getName(), BiFunction.class.getName(),
-                Supplier.class.getName() },
-            new EdtMcpBridge(), bridgeProperties);
-    }
 
     @Override
     public void stop(BundleContext context) throws Exception
@@ -299,7 +243,6 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
             new LifecycleCleanup.Step("StdioPluginSupport.stop", //$NON-NLS-1$
                 actions.stopStdio()),
             new LifecycleCleanup.Step("HeadlessLifetime.close", actions.closeHeadless()), //$NON-NLS-1$
-            new LifecycleCleanup.Step("bridgeRegistration.unregister", actions.unregisterBridge()), //$NON-NLS-1$
             // Cancel conversations before disposing the services and class loader they use.
             new LifecycleCleanup.Step("DedicatedJobRegistry.shutdownAll", actions.shutdownDedicatedJobs()), //$NON-NLS-1$
             new LifecycleCleanup.Step("BackgroundJobs.shutdownShared", actions.shutdownBackgroundJobs()), //$NON-NLS-1$
@@ -309,7 +252,7 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
                 actions.disposeListeners()),
             new LifecycleCleanup.Step("RestartEvidenceSource.close", actions.closeRestartEvidence()), //$NON-NLS-1$
             new LifecycleCleanup.Step("EdtServices.dispose", actions.disposeServices()), //$NON-NLS-1$
-            new LifecycleCleanup.Step("StartupOrchestrator.stop", actions.stopOrchestrator()), //$NON-NLS-1$
+            new LifecycleCleanup.Step("UpdateChecker.stopScheduler", actions.stopUpdateChecker()), //$NON-NLS-1$
             new LifecycleCleanup.Step("log stopped", actions.logStopped())); //$NON-NLS-1$
     }
 
@@ -321,49 +264,8 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
 
     private void closeHeadlessLifetime()
     {
-        CoreSemanticHost host = semanticHost.getAndSet(null);
-        try { if (host != null) { host.close(); } }
-        finally {
-            HeadlessLifetime lifetime = headlessLifetime.getAndSet(null);
-            if (lifetime != null) { lifetime.close(); }
-        }
-    }
-
-    /** The tracker and field must be visible before bridge registration notifies consumers. */
-    void startSemanticBridge(BundleContext context, HeadlessLifetime lifetime, Runnable start, boolean publishHost)
-    {
-        try {
-            semanticHost.set(new CoreSemanticHost(context, lifetime));
-            publishBridge(context);
-            start.run();
-            if (publishHost) { semanticHost.get().publish(context); }
-        } catch (RuntimeException | Error e) { // NOSONAR roll back the partial start, then rethrow
-            rollbackSemanticBridge(e);
-            throw e;
-        }
-    }
-
-    private void rollbackSemanticBridge(Throwable failure)
-    {
-        try { closeHeadlessLifetime(); }
-        catch (RuntimeException | Error cleanup) { if (cleanup != failure) { failure.addSuppressed(cleanup); } } // NOSONAR keep the cleanup failure as suppressed on the original one
-        try { unregisterBridge(); }
-        catch (RuntimeException | Error cleanup) { if (cleanup != failure) { failure.addSuppressed(cleanup); } } // NOSONAR keep the cleanup failure as suppressed on the original one
-    }
-
-    public com.ditrix.edt.mcp.server.semantic.api.SemanticSearchService getSemanticSearchService()
-    {
-        CoreSemanticHost host = semanticHost.get();
-        return host == null ? null : host.searchService();
-    }
-
-    private void unregisterBridge()
-    {
-        if (bridgeRegistration != null)
-        {
-            bridgeRegistration.unregister();
-            bridgeRegistration = null;
-        }
+        HeadlessLifetime lifetime = headlessLifetime.getAndSet(null);
+        if (lifetime != null) { lifetime.close(); }
     }
 
     /**
@@ -581,17 +483,6 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
     }
 
     /**
-     * Returns the INavigatorContentProviderStateProvider service.
-     * Used for controlling navigator content filtering state.
-     * 
-     * @return navigator state provider or null if not available
-     */
-    public INavigatorContentProviderStateProvider getNavigatorStateProvider()
-    {
-        return services.getNavigatorStateProvider();
-    }
-    
-    /**
      * Returns the IMdRefactoringService for metadata rename/delete refactoring.
      * 
      * @return refactoring service or null if not available
@@ -735,59 +626,6 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
     }
 
     /**
-     * Returns the com.e1c.langtool.v8.dt.cli.api.IGenerateTranslationStringsApi
-     * used to invoke the LanguageTool translation-strings generator. The
-     * action is invoked on the configuration project (V8ConfigurationNature)
-     * and writes placeholder keys into the .lstr/.trans/.dict storages
-     * declared on the project (each storage routes to either an external
-     * dictionary storage project — a plain Eclipse project with the
-     * dependentProjectNature — or to the configuration itself).
-     *
-     * <p>Typed as {@code Object} — callers invoke via reflection so this bundle
-     * has no build-time dependency on com.e1c.langtool.*, which is not shipped
-     * with EDT 2026.1. Returns null when LanguageTool is not installed.
-     *
-     * @return generator API (as Object) or null if not available
-     */
-    public Object getGenerateTranslationStringsApi()
-    {
-        return services.getGenerateTranslationStringsApi();
-    }
-
-    /**
-     * Returns the com.e1c.langtool.v8.dt.cli.api.ISynchronizeProjectApi used to
-     * invoke the LanguageTool "Translate configuration" action (propagates
-     * dictionary changes from the source project to all its dependent
-     * translation projects, producing the translated artifacts).
-     *
-     * <p>Typed as {@code Object} — callers invoke via reflection so this bundle
-     * has no build-time dependency on com.e1c.langtool.*, which is not shipped
-     * with EDT 2026.1. Returns null when LanguageTool is not installed.
-     *
-     * @return synchronize project API (as Object) or null if not available
-     */
-    public Object getSynchronizeProjectApi()
-    {
-        return services.getSynchronizeProjectApi();
-    }
-
-    /**
-     * Returns the com.e1c.langtool.v8.dt.cli.api.IProjectInformationApi —
-     * typed as {@code Object}, callers invoke via reflection. Returns null
-     * when LanguageTool is not installed.
-     */
-    public Object getProjectInformationApi()
-    {
-        return services.getProjectInformationApi();
-    }
-
-    @Override
-    public Object getTranslatingProjectManager()
-    {
-        return services.getTranslatingProjectManager();
-    }
-
-    /**
      * Returns the EDT {@code IRuntimeDebugClientTargetManager} — typed as
      * {@code Object}, callers invoke {@code listDebugTargets()} via reflection.
      * Used by {@code DebugServerTargetSupport} to surface 1C debug-server targets
@@ -836,28 +674,6 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
     public IModelObjectCollectionRuntimeOrderSorter getCollectionOrderSorter()
     {
         return services.getCollectionOrderSorter();
-    }
-
-    /**
-     * Returns the IGroupService for group operations.
-     * Used for virtual folder groups in the Navigator.
-     * 
-     * @return group service or null if not available
-     */
-    public IGroupService getGroupService()
-    {
-        return orchestrator.getGroupService();
-    }
-    
-    /**
-     * Static convenience method to get the group service.
-     * 
-     * @return group service or null if not available
-     */
-    public static IGroupService getGroupServiceStatic()
-    {
-        Activator activator = getDefault();
-        return activator != null ? activator.getGroupService() : null;
     }
 
     /**

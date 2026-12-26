@@ -16,7 +16,7 @@ Changes which configuration project an existing EXTENSION is based on, the way t
 ## When to use
 
 - One extension has to move to another base configuration (for example a library extension built once and used with two bases) instead of export -> delete -> import.
-- To CREATE an extension on a base use `create_project`; to open an existing one use `import_existing_project`.
+- To CREATE an extension on a base use `create_project`; to open an existing one use `import_project`.
 - Only extensions are supported. A configuration has no base; external-objects projects are refused.
 
 ## Parameter details
@@ -68,9 +68,9 @@ A confirmed change runs as a background job. Refusals and `unchanged` answer in 
 
 ## Refusals (nothing is changed)
 
-Project missing, closed, a configuration or external-objects project, or not yet classified; base missing, closed, not a configuration or not loaded; the extension or the new base not ready; the manifest and EDT disagree about the current base (wait for `list_projects` to show the extension ready, or run `clean_project`); an `update_database` job running for the extension or either base, or anything else publishing for them (a launch, a YAXUnit run); unsaved editor changes in the extension (windowed EDT only); another job working on the same extension, or an earlier change of these projects that has not ended or whose restart is not over; the current base of the extension cannot be read (EDT has not loaded the extension, or the manifest is missing or being rewritten).
+Project missing, closed, a configuration or external-objects project, or not yet classified; base missing, closed, not a configuration or not loaded; the extension or the new base not ready; the manifest and EDT disagree about the current base (wait for `list_projects` to show the extension ready, or run `clean_project`); an `update_database` job running for the extension or either base, or anything else publishing for them (a launch); unsaved editor changes in the extension (windowed EDT only); another job working on the same extension, or an earlier change of these projects that has not ended or whose restart is not over; the current base of the extension cannot be read (EDT has not loaded the extension, or the manifest is missing or being rewritten).
 
-The other way round, while a confirmed call changes the base, `update_database`, launches and YAXUnit runs for the extension or either base are refused with "A base project change is in progress"; retry them after it.
+The other way round, while a confirmed call changes the base, `update_database` and launches for the extension or either base are refused with "A base project change is in progress"; retry them after it.
 
 An unavailable current base (closed or missing) is not a refusal: the previous base is read from the manifest and the preview warns about it.
 

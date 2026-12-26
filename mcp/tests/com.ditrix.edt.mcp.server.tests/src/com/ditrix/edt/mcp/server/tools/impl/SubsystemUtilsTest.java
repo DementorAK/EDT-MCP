@@ -57,7 +57,7 @@ public class SubsystemUtilsTest
     public static final String ADDRESSING_HINT_TEXT = "A top-level subsystem is addressed as 'Subsystem.<Name>' " //$NON-NLS-1$
         + "and a nested one by its whole chain from a top-level subsystem, with a type token before every " //$NON-NLS-1$
         + "name ('Subsystem.<Parent>.Subsystem.<Child>', any depth; the tokens may be English or Russian) - " //$NON-NLS-1$
-        + "list_subsystems lists the existing ones in exactly that form"; //$NON-NLS-1$
+        + "get_subsystems lists the existing ones in exactly that form"; //$NON-NLS-1$
 
     /** "Планирование" - the parent subsystem of issue #708. */
     private static final String RU_PLANNING = fromCp(0x041f, 0x043b, 0x0430, 0x043d, 0x0438, 0x0440, 0x043e,

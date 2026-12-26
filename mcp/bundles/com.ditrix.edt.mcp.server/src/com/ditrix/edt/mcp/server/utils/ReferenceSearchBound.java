@@ -23,7 +23,7 @@ import org.eclipse.core.runtime.NullProgressMonitor;
  * reference collected under that cap paid a parse of its module to resolve its line.
  * <p>
  * Only the diagnostic {@code find_references} path is bounded. The strict scans that guard a mutation
- * ({@code delete_metadata}, {@code clone_metadata_object}) run {@link #unbounded()}: a search stopped by
+ * ({@code delete_metadata}, {@code clone_metadata}) run {@link #unbounded()}: a search stopped by
  * a clock could otherwise turn an unseen reference into "no references", which their fail-closed
  * contract forbids.
  * <p>

@@ -249,7 +249,7 @@ PROJECT = os.environ.get("MCP_PROJECT", "TestConfiguration")      # EDT project 
 
 HARNESS_DIR = os.path.dirname(os.path.abspath(__file__))          # tests/e2e
 REPO_ROOT = os.path.abspath(os.path.join(HARNESS_DIR, "..", ".."))
-# The 1C fixture lives under tests/ (grouped with this suite + the YAXUnit test
+# The 1C fixture lives under tests/ (grouped with this suite + the test
 # extension), so its git path is NOT the same as the EDT project name. Keep the
 # two decoupled: PROJECT is the name MCP calls use; PROJECT_REL is the git path.
 # Override with MCP_PROJECT_REL if the fixture is relocated again.
@@ -261,9 +261,9 @@ PROJECT_DIR = os.path.join(REPO_ROOT, *PROJECT_REL.split("/"))       # absolute 
 # log full of yesterday's noise cannot fail - or silently pass - today's run.
 RUN_STARTED_AT = time.time()
 
-# The YAXUnit test suite lives in a SEPARATE EDT extension project (V8ExtensionNature)
-# named "<base>.tests" — breakpoints in the test modules resolve against THIS project,
-# not the base configuration. Override with MCP_TESTS_PROJECT if the layout changes.
+# The extension fixture is a SEPARATE EDT extension project (V8ExtensionNature)
+# named "<base>.tests": its own modules resolve against THIS project, not the base
+# configuration. Override with MCP_TESTS_PROJECT if the layout changes.
 TESTS_PROJECT = os.environ.get("MCP_TESTS_PROJECT", PROJECT + ".tests")
 # Git path of the extension fixture (its EDT project dir is "tests", under tests/), kept
 # decoupled from the extension's EDT NAME like PROJECT_REL. The tests only READ it, but a
@@ -290,13 +290,10 @@ OPTIONAL_FIXTURE_PROJECTS = (EXT_OBJECTS_PROJECT, SUPPORTED_PROJECT)
 
 # Opt-in gate for the ATTENDED live-infobase round-trip suite (test_live_roundtrip.py).
 # Those tests drive a REAL 1C runtime-client launch / debug session against a running
-# infobase with YAXUnit installed — heavy, stateful, and absent in headless CI. They
+# infobase — heavy, stateful, and absent in headless CI. They
 # SKIP (E2ESkip) unless this is set, so a normal `run_all.py` stays green without an
 # infobase. Set EDT_MCP_LIVE_INFOBASE=1 (attended) to actually run them.
 LIVE_INFOBASE = os.environ.get("EDT_MCP_LIVE_INFOBASE", "").strip() not in ("", "0", "false", "no")
-# Set by the E2E 2027.1 (LanguageTool) workflow: LanguageTool is installed, so its not-available sentinel is a
-# failure there, not the no-LanguageTool branch of the translation tests.
-LANGUAGETOOL_EXPECTED = os.environ.get("EDT_MCP_LANGUAGETOOL_E2E", "").strip() not in ("", "0", "false", "no")
 # Launch configuration name the live suite drives (a runtime-client config that points
 # at the TestConfiguration infobase). Override with MCP_LIVE_LAUNCH_CONFIG.
 LIVE_LAUNCH_CONFIG = os.environ.get("MCP_LIVE_LAUNCH_CONFIG", "TestConfiguration Thin Client")
@@ -990,7 +987,7 @@ def call(tool, arguments):
     # Prove the body can be built before counting the attempt. If this raises, nothing left this
     # process, so no outcome exists for anyone to read back.
     json.dumps({"name": tool, "arguments": arguments})
-    if tool == "enable_toolset":
+    if tool == "toolsets" and arguments.get("action", "list") != "list":
         _OUTPUT_SCHEMAS = None
     _record_attempt(tool, arguments)
     while True:
@@ -1194,12 +1191,12 @@ def export_call(arguments):
 
 
 def import_xml_call(arguments):
-    """call("import_configuration_from_xml", arguments), followed to its domain answer.
+    """call("import_project", arguments), followed to its domain answer.
 
     An import that outlives waitSeconds answers Pending with a jobId; every e2e that imports XML
     goes through here, so a slow runner is a longer wait, not a red test - and an import whose
     outcome is unknown stops the run instead of letting the next test start on a dirty EDT."""
-    result = follow_pending(call("import_configuration_from_xml", arguments), "import_configuration_from_xml")
+    result = follow_pending(call("import_project", arguments), "import_project")
     if result.is_error and outcome_unknown(result):
         raise E2ECallTimeout("Import owner ended with an unknown outcome; the workspace may hold "
                              "a half-imported project: " + result.text)
@@ -1233,12 +1230,8 @@ def rename_call(arguments):
 DEEP_MUTATION_TOOLS = frozenset({
     "move_methods",
     "rename_metadata_object", "delete_metadata", "adopt_metadata_object", "apply_metadata_changes",
-    "update_database", "import_configuration_from_xml", "resync_to_disk",
+    "update_database", "import_project", "resync_to_disk",
     "clean_project", "create_project", "delete_project",
-    # Creates a NEW project from a 1C file; a failed import is rolled back by the tool.
-    "import_project_from_file",
-    # Registers a project folder in the workspace; the fixture model is only read.
-    "import_existing_project",
 })
 
 # These tools can confirm writes in fixture projects that the response does not name.
@@ -1282,13 +1275,8 @@ def _confirmed(args):
 # Kept honest by test_mutation_set_ratchet.py: a tool that extends AbstractMetadataWriteTool on
 # the Java side and is missing here fails the suite. Hand-maintained membership silently rots -
 # apply_quick_fix landed on master mutating the model, and this set did not know about it.
-WORKMATE_PREFIX = declared("utils/WorkmateGateway.java", "PREFIX")
-WORKMATE_EDIT = WORKMATE_PREFIX + "1C_EditMetadata"
-
-
 MODEL_MUTATION_TOOLS = frozenset({
     "move_methods",
-    WORKMATE_EDIT,
     "manage_tech_log",  # Writes only config/capture/export files; never the fixture model.
     # A conflict-dialog Import press can rewrite project sources through EDT.
     "edt_dialog",
@@ -1297,9 +1285,7 @@ MODEL_MUTATION_TOOLS = frozenset({
     "apply_metadata_changes",
     "apply_quick_fix", "build_external_objects",
     # The preview never writes; a confirmed clone writes only after validation and the hash check.
-    "clone_metadata_object",
-    # Like clone_metadata_object, into targetProjectName: the preview never writes.
-    "clone_metadata_set",
+    "clone_metadata",
     "set_extension_object_mapping",  # Preview is read only; confirmed writes name their fixture project.
     # dcs authors schemas / settings / dynamic lists. It belongs here rather than in
     # DEEP_MUTATION_TOOLS because an ordinary refusal does not move the model: the writer validates
@@ -1310,10 +1296,6 @@ MODEL_MUTATION_TOOLS = frozenset({
     "dcs",
     # Like dcs, get only reads; replace/remove write after validation and consent.
     "business_process_route_map",
-    # Writers whose write happens OUTSIDE our code: both call LanguageTool through reflection.
-    # Their entry points now mark an exception after invoke() as outcome-unknown, but source
-    # scanning still cannot discover their membership; the ratchet pins their names explicitly.
-    "generate_translation_strings", "translate_configuration",
     # Rewrites the extension's DT-INF/PROJECT.PMF and restarts it; the fixture extension is the
     # target. A preview writes nothing (action "preview" is recognised by the harness).
     "set_extension_base_project",
@@ -1326,8 +1308,7 @@ NON_FIXTURE_MODEL_MUTATION_TOOLS = frozenset({
     "manage_tech_log",  # User-profile configuration and independent log files only.
     "clean_project",    # Restores the in-memory model FROM the fixture on disk.
     "create_project",   # Changes workspace composition, not the fixture's model.
-    "import_project_from_file",  # Adds a NEW project; the fixture model is only read.
-    "import_existing_project",  # Registers a copy of a folder as a project; fixtures are only read.
+    "import_project",  # Adds a NEW project; the fixture model is only read.
     "delete_project",   # Changes workspace composition, not the fixture's model.
     "update_database",  # Writes to the information base, not the fixture's model.
 })
@@ -1345,8 +1326,6 @@ READ_ONLY_MODEL_ACTIONS = {
 def _is_read_only_model_action(tool, args):
     if tool == "move_methods":
         return isinstance(args, dict) and not _confirmed(args)
-    if tool == WORKMATE_EDIT:
-        return isinstance(args, dict) and args.get("operation") == "help" and "operations" not in args
     if tool == "manage_tech_log":
         return isinstance(args, dict) and args.get("mode", "preview") in {"preview", "status"}
     if tool == "sort_metadata":
@@ -1438,7 +1417,7 @@ _MUTATIONS_UNRESOLVED = 0
 
 # Only arguments whose schema says they NAME a project participate in target inference. Across the
 # fixture-model writers these are projectName, adopt_metadata_object's extensionProjectName and
-# clone_metadata_object's targetProjectName (the project a cross-project clone writes);
+# clone_metadata's targetProjectName (the project a cross-project clone writes);
 # fixture-looking text in source, fqn, or any other value is unrelated. The one exception is
 # `_implicit_extension_targets` below: an adoption whose omitted or empty extensionProjectName makes
 # the server select the single extension. An unresolved outcome widens evidence only for these
@@ -3911,7 +3890,7 @@ def snapshot_application_bindings(project):
     """Observe default and RuntimeClient IDs for infobase refusal/validation checks."""
     applications = call("get_applications", {"projectName": project})
     assert_ok(applications, "snapshot application default")
-    configurations = call("list_configurations", {"projectName": project, "type": "client"})
+    configurations = call("list_launch_configs", {"projectName": project, "type": "client"})
     assert_ok(configurations, "snapshot RuntimeClient bindings")
     assert isinstance(applications.structured, dict), applications.structured
     assert isinstance(configurations.structured, dict), configurations.structured
@@ -3985,7 +3964,7 @@ def assert_no_substantive_diff(ctx=""):
     touch shows as modified in `git status` yet yields an EMPTY `git diff`. Still fails
     on a real CONTENT change (non-empty diff) or any new/deleted/renamed file.
 
-    Use for live RUNTIME tools (a real YAXUnit run / debug launch) that must not change
+    Use for live RUNTIME tools (a real debug launch) that must not change
     project SOURCE but may incidentally make EDT re-touch a metadata `.mdo` on disk while
     it updates the infobase — a CRLF touch is not the tool 'writing into the project'."""
     # `git diff HEAD` (NOT plain `git diff`) so a STAGED in-place modify is caught too —
@@ -4169,100 +4148,6 @@ def assert_unknown_project_refusal(result, project, *result_keys):
     for line in result.text.splitlines():
         if split_markdown_row(line) or re.match(r"\s*(?:#{1,6}\s|OK - )", line):
             _fail("unknown project returned result text: " + result.text)
-
-
-def languagetool_unavailable_sentinel(r):
-    """The server's own "LanguageTool I...Api is not available. Install ..." answer, not a relayed
-    LanguageTool error that happens to contain the phrase."""
-    return r.is_error and r.error_text().startswith("LanguageTool ") and "is not available" in r.error_text()
-
-
-def languagetool_installed(project):
-    """get_translation_project_info, a LanguageTool API, answers with its info document (its FrontMatter tag and
-    its Storages section). Any other answer (the sentinel, a missing project, a transport error, a partial
-    document) counts as not installed: fail closed."""
-    info = call("get_translation_project_info", {"projectName": project})
-    return (not info.is_error and "tool: get_translation_project_info" in info.text
-            and "\n## Storages\n" in info.text)
-
-
-def assert_translation_target_refusal(r, action, project, codes):
-    """The entire call must be refused before job admission or a LanguageTool write."""
-    want = (f"{action} failed: Unknown targetLanguages for {project}: {codes}. "
-            "Use exact language codes configured in LanguageTool. Nothing was changed.")
-    err = assert_error(r, action)
-    # The unconfigured fixture in the pinned workflow has a placeholder with no default language.
-    if LANGUAGETOOL_EXPECTED or "Cannot check targetLanguages" in err:
-        want = (f"{action} failed: Cannot check targetLanguages [{codes}] for project '{project}' in LanguageTool. "
-                "Check the project's translation settings and target languages in EDT and use a compatible "
-                "LanguageTool version. Nothing was changed.")
-    if err != want or not isinstance(r.structured, dict) or r.structured.get("success") is not False \
-            or r.structured != {"success": False, "error": want}:
-        raise E2EAssertion(f"expected unmarked target refusal {want!r}, got {err!r}, {r.structured!r}")
-    assert_not_contains(r.text, "status: success", action)
-    assert_not_contains(r.text, "jobId:", action)
-    assert_not_contains(r.text, "NullPointerException", action)
-    assert_not_contains(r.text, "LanguageTool API mismatch", action)
-
-
-def assert_languagetool_error(r, action, api, project):
-    """The error answer of translate_configuration or generate_translation_strings on the e2e fixture.
-
-    Without LanguageTool only the server's not-available sentinel for the action's API is right. In the
-    LanguageTool workflow (EDT_MCP_LANGUAGETOOL_E2E) the fixture has no translation languages, so the
-    target check must refuse en without a mutation-outcome mark. Outside
-    that workflow, with LanguageTool installed, a relayed reason that contains the project name passes.
-    """
-    err = r.error_text()
-    if err == "LanguageTool %s is not available. Install LanguageTool in EDT." % api:
-        if LANGUAGETOOL_EXPECTED:
-            raise E2EAssertion("this run installs LanguageTool (EDT_MCP_LANGUAGETOOL_E2E), so the not-available "
-                               "sentinel means it did not load: %r" % err)
-        return
-    if not languagetool_installed(project):
-        raise E2EAssertion("get_translation_project_info does not answer with its info, so LanguageTool is not "
-                           "usable here and this call must return the not-available sentinel, got: %r" % err[:300])
-    prefix = action + " failed: "
-    if LANGUAGETOOL_EXPECTED or "targetLanguages" in err or "is not set up for translation" in err:
-        assert_translation_target_refusal(r, action, project, "en")
-        return
-    if not err.startswith(prefix) or project not in err[len(prefix):]:
-        raise E2EAssertion("a LanguageTool refusal must be relayed as '%s<reason>' with a reason naming %s, got: %r"
-                           % (prefix, project, err[:300]))
-    assert_error_quality(err[len(prefix):], names=[], suggests=[],
-                         ctx="the reason LanguageTool gave after '%s'" % prefix)
-
-
-def languagetool_call(tool, arguments):
-    """translate_configuration or generate_translation_strings, followed to its end (#1080). A run that outlives
-    waitSeconds answers a jobId; a failed job's error is the tool's own error JSON, given back as structuredContent
-    like the inline answer, so assert_languagetool_error reads both alike."""
-    return languagetool_call_result(call(tool, arguments))
-
-
-def languagetool_call_result(result):
-    """languagetool_call for an answer already received: the job it names followed to its end."""
-    r = follow_pending(result, "LanguageTool job")
-    if r.is_error and not isinstance(r.structured, dict):
-        try:
-            parsed = json.loads(r.text)
-        except ValueError:
-            parsed = None
-        if isinstance(parsed, dict):
-            r.structured = parsed
-    return r
-
-
-def assert_languagetool_success_allowed(project):
-    """A success answer of translate_configuration or generate_translation_strings on the e2e fixture fails in
-    the LanguageTool workflow, whose pinned LanguageTool 1.11 refuses the fixture, and wherever the probe says
-    LanguageTool is not usable; elsewhere it passes on to the success assertions."""
-    if LANGUAGETOOL_EXPECTED:
-        raise E2EAssertion("this run installs LanguageTool 1.11, which refuses the e2e fixture, so a success "
-                           "answer means the refusal was lost")
-    if not languagetool_installed(project):
-        raise E2EAssertion("get_translation_project_info does not answer with its info, so LanguageTool is not "
-                           "usable here and a success answer is wrong")
 
 
 def poll_diff_contains(substr, timeout=10, ctx=""):
@@ -4640,41 +4525,8 @@ def poll_project_error_check(fqn, check_id, timeout=60, project=PROJECT):
         time.sleep(2)
 
 
-# ──────────────────────────────────────────────────────────────────────────────
-# Live-infobase helpers (used only by the gated test_live_roundtrip.py suite)
-# ──────────────────────────────────────────────────────────────────────────────
-def parse_yaxunit_counts(text):
-    """Parse the YAXUnit Markdown summary table into a dict of counts + the verdict.
-
-    The report (run_yaxunit_tests, MARKDOWN) renders a `| Metric | Count |` table:
-        | Total  | 8 |   | Passed | 8 |   | Failed | 0 |   | Errors | 0 |   | Skipped | 0 |
-    followed by `**Result: PASSED**` (or FAILED). Returns e.g.
-        {"total":8,"passed":8,"failed":0,"errors":0,"skipped":0,"result":"PASSED"}
-    Keys are absent when a row is missing, so callers should use .get()."""
-    out = {}
-    for metric in ("Total", "Passed", "Failed", "Errors", "Skipped"):
-        m = re.search(r"\|\s*%s\s*\|\s*(\d+)\s*\|" % metric, text or "", re.IGNORECASE)
-        if m:
-            out[metric.lower()] = int(m.group(1))
-    verdict = re.search(r"\*\*Result:\s*([A-Za-z]+)\*\*", text or "")
-    if verdict:
-        out["result"] = verdict.group(1).upper()
-    return out
-
-
-_APP_ID_RE = re.compile(r"\*\*applicationId:\*\*\s*`([^`]+)`")
-
-
-def extract_application_id(text):
-    """Pull the applicationId out of a debug launch handle Markdown (the
-    `- **applicationId:** \\`<id>\\`` bullet from buildDebugLaunchMarkdown). Returns
-    the id string, or None if absent (e.g. the launch produced no app id)."""
-    m = _APP_ID_RE.search(text or "")
-    return m.group(1) if m else None
-
-
 def _configurations_payload(result):
-    """Return list_configurations' entries as a list of dicts. The tool is a
+    """Return list_launch_configs' entries as a list of dicts. The tool is a
     JSON-responseType tool, so the data lands in structuredContent (r.text is just a
     'Done' placeholder). Falls back to parsing r.text if structured is absent."""
     s = result.structured
@@ -4690,9 +4542,9 @@ def _configurations_payload(result):
 
 
 def any_launch_running(config_name=None):
-    """True if list_configurations reports a live launch (optionally only for a given
+    """True if list_launch_configs reports a live launch (optionally only for a given
     config name). Reads the structured `running` flag, not a text heuristic."""
-    cfgs = _configurations_payload(call("list_configurations", {}))
+    cfgs = _configurations_payload(call("list_launch_configs", {}))
     for c in cfgs:
         if config_name and c.get("name") != config_name:
             continue
@@ -4718,7 +4570,7 @@ def terminate_all_live_launches():
 
 
 def wait_until_no_running_launch(config_name=None, timeout=60):
-    """Poll list_configurations until no launch reports running=true (optionally only
+    """Poll list_launch_configs until no launch reports running=true (optionally only
     for a given config). Used after terminate to confirm the infobase actually went
     down before the next test. Returns True once quiet, False on timeout."""
     deadline = time.time() + timeout

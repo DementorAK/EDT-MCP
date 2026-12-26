@@ -62,10 +62,9 @@ public final class ToolArgumentValidator
         // Checked by the tool itself with a more specific refusal than a type or enum message:
         // per-operation reason codes, "reported only" relation kinds, the port range.
         "delete_metadata.operations", //$NON-NLS-1$
-        "clone_metadata_object.transfer", //$NON-NLS-1$
+        "clone_metadata.transfer", //$NON-NLS-1$
         "launch.automatedTestingPort", //$NON-NLS-1$
-        "create_launch_config.automatedTestingPort", //$NON-NLS-1$
-        "ask_workmate.workmateArgs"); //$NON-NLS-1$
+        "create_launch_config.automatedTestingPort"); //$NON-NLS-1$
 
     /**
      * Parameters whose declared bounds inform the client while the tool refuses an out-of-range value itself,
@@ -79,7 +78,7 @@ public final class ToolArgumentValidator
         // The deprecated whole-module overwrite (#1430): off, it leaves the enum, and the tool answers it itself.
         "write_module_source.mode", Set.of("replace"), //$NON-NLS-1$ //$NON-NLS-2$
         "step.kind", Set.of("return"), //$NON-NLS-1$ //$NON-NLS-2$
-        "list_configurations.type", Set.of("runtime", "runtimeclient")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        "list_launch_configs.type", Set.of("runtime", "runtimeclient")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
     private ToolArgumentValidator()
     {

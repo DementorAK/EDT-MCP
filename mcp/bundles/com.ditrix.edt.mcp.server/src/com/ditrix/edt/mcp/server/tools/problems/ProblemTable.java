@@ -164,7 +164,7 @@ final class ProblemTable
             md.append("\n> More problems match than this page shows: call again with offset=") //$NON-NLS-1$
                 .append(offset + shown)
                 .append(", or narrow the call. For the overview first - which checks fire and in which modules,") //$NON-NLS-1$
-                .append(" with counts - call get_problem_summary with groupBy check or module and the same") //$NON-NLS-1$
+                .append(" with counts - call get_project_errors with groupBy check or module and the same") //$NON-NLS-1$
                 .append(" projectName / severity / checkId / modules.\n"); //$NON-NLS-1$
         }
         return shown;
