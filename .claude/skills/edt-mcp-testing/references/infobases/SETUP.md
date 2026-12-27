@@ -9,7 +9,7 @@ Before and after each call, read:
 
 ```text
 get_applications({"projectName":"TestConfiguration"})
-list_configurations({"projectName":"TestConfiguration","type":"client"})
+list_launch_configs({"projectName":"TestConfiguration","type":"client"})
 ```
 
 Compare `defaultApplicationId` and each configuration's `applicationId`. Require

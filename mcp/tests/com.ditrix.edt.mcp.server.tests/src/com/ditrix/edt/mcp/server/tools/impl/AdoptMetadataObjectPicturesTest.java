@@ -206,7 +206,7 @@ public class AdoptMetadataObjectPicturesTest extends AdoptMetadataObjectPictures
         form.getItems().add(field("Broken", proxy)); //$NON-NLS-1$
 
         JsonObject result = run(FORM_FQN);
-        assertRefusal(result, uri, "list_common_pictures"); //$NON-NLS-1$
+        assertRefusal(result, uri, "get_common_pictures"); //$NON-NLS-1$
         assertNames(result, "unresolved", uri); //$NON-NLS-1$
     }
 

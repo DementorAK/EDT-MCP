@@ -23,7 +23,6 @@ public class HeadlessServicesTest
             services.init(context, false);
             assertTrue(filters.toString(), filters.stream().anyMatch(value -> value.contains("IBmModelManager")));
             assertTrue(filters.toString(), filters.stream().anyMatch(value -> value.contains("IWorkspaceOrchestrator")));
-            assertFalse(filters.toString(), filters.stream().anyMatch(value -> value.contains("INavigatorContentProviderStateProvider")));
             assertFalse(filters.toString(), filters.stream().anyMatch(value -> value.contains("IPresentationService")));
         }
         finally { services.dispose(); }
@@ -35,7 +34,6 @@ public class HeadlessServicesTest
         EdtServices services = new EdtServices();
         try {
             services.init(context);
-            assertTrue(filters.toString(), filters.stream().anyMatch(value -> value.contains("INavigatorContentProviderStateProvider")));
             assertTrue(filters.toString(), filters.stream().anyMatch(value -> value.contains("IPresentationService")));
         }
         finally { services.dispose(); }

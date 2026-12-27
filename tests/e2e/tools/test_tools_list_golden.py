@@ -27,8 +27,8 @@ what you meant, and commit it alongside the code change.
 THE TOOL PROFILE THE GOLDEN IS TAKEN IN
 ---------------------------------------
 tools/list advertises only the ENABLED tools, so the golden is tied to one tool profile: the CI
-one, in which `git` and `ask_workmate` are disabled and the default-disabled `get_form_screenshot`
-is enabled (e2e-tests.yml writes `mcpDisabledTools=git,ask_workmate` with
+one, in which `git` is disabled and the default-disabled `get_form_screenshot`
+is enabled (e2e-tests.yml writes `mcpDisabledTools=git` with
 `mcpToolPrefsMigration=15` before EDT starts). A stand on the shipped defaults also hides
 `get_form_screenshot` and fails here on the tool SET, not on a schema; tests/TESTING.md says how to
 put a local stand into the CI profile.
@@ -47,7 +47,7 @@ _ACTUAL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 # The tool profile CI takes the golden in (e2e-tests.yml, the EDT setup step).
-CI_DISABLED_TOOLS = ("git", "ask_workmate")
+CI_DISABLED_TOOLS = ("git",)
 
 
 def tool_set_hint(golden_text, actual_text):
@@ -81,9 +81,6 @@ def _canonical_tools_list():
     names = [t["name"] for t in tools]
     if names != sorted(names):
         _fail("tools/list must return tools in ascending name order (received: %s)" % names)
-    if os.environ.get("EDT_MCP_WORKMATE_E2E") == "1":
-        from harness import WORKMATE_PREFIX
-        tools = [t for t in tools if not t["name"].startswith(WORKMATE_PREFIX)]
     entries = [{
         "name": t.get("name"),
         "description": t.get("description", ""),

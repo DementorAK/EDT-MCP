@@ -2,7 +2,7 @@
 
 Start a 1C application in EDT debug (default) or run mode. An already-running session is NOT relaunched - the call short-circuits with alreadyRunning:true; restartIfRunning=true instead TERMINATES that live session first. Headless EDT or windowMode=isolated: returns a jobId when not finished within waitSeconds; poll get_job_status. Parameters and examples: get_tool_guide('launch').
 
-Skills: `edt-run-and-debug`, `edt-test-client`: load one by name, or resources/read `skill://<name>/SKILL.md`.
+Skills: `edt-work-through-tools`, `edt-run-and-debug`, `edt-test-client`: load one by name, or resources/read `skill://<name>/SKILL.md`.
 
 ## Parameters
 | Parameter | Required | Type | Description |
@@ -29,7 +29,7 @@ Starts a 1C client in debug (default) or run mode, or a named standalone server 
 
 ## Quick path
 
-1. `list_configurations`, then `launch({"launchConfigurationName":"<name>"})`. A busy infobase refuses launch within one second, before termination/restart; an active update refusal names its jobId. Poll `get_job_status` and launch after completion. Otherwise the call returns `status: "launching"`.
+1. `list_launch_configs`, then `launch({"launchConfigurationName":"<name>"})`. A busy infobase refuses launch within one second, before termination/restart; an active update refusal names its jobId. Poll `get_job_status` and launch after completion. Otherwise the call returns `status: "launching"`.
 2. Poll `debug_status`: `starting` while EDT updates the infobase (minutes for large configurations) and starts the client, then `running`.
 3. Do not `terminate_launch` or relaunch while it is starting: that interrupts the load and leaves an EDT error dialog. `restartIfRunning=true` refuses a start in progress; `terminate_launch` aborts one only with `force=true`.
 
@@ -61,7 +61,7 @@ Without a workbench (headless EDT) EDT's launch delegate runs on the calling thr
 ## Parameter details
 
 - **mode** (`debug` or `run`, default `debug`) — chooses the EDT launch mode. `debug` starts or attaches a debugger; `run` performs a regular non-debug runtime-client launch. Attach configurations support `debug` only. EDT's standalone-server service always starts a server in DEBUG mode even when `run` was requested, so a standalone-server result reports the effective `mode: "debug"` instead of echoing the request.
-- **launchConfigurationName** — exact config name; overrides projectName/applicationId. Find names with `list_configurations`.
+- **launchConfigurationName** — exact config name; overrides projectName/applicationId. Find names with `list_launch_configs`.
 - **projectName** (string) — EDT project name; required when launchConfigurationName is absent.
 - **applicationId** (string) — from `get_applications`; required in the projectName+applicationId mode.
 - **updateBeforeLaunch** (boolean, default true) — bring the infobase up to date with the configuration before the client starts, inside the launch itself: the call returns `launching` at once, `debug_status` shows `state: starting` while EDT updates the infobase (minutes on a large configuration) and `running` once the client is up; an update failure surfaces in `debug_status` / the EDT log. EDT's 'Application update' / 'Обновление приложения' modal is auto-confirmed with 'Update then run', so no dialog blocks. Refused synchronously, with nothing launched: an application EDT does not know or cannot READ inside its bound, and an infobase that `update_database` or another launch is updating right now. A config without a persisted application binding (tracked under a synthetic `launch:<configName>` id) is updated the same way, against the project's default application. Ignored for Attach configs (nothing to update). For a named standalone-server launch configuration, no database update is performed on this route, including when this parameter is omitted. An explicit `updateBeforeLaunch=true` is refused; run `update_database` separately, then call `launch` with `updateBeforeLaunch=false`. With `updateBeforeLaunch=false` the platform may then show that modal: an out-of-date launch watches 750 ms after dispatch and returns `edtDialogs` when it appears. Call `edt_dialog` to list and explicitly press it; UPDATED launches skip this wait. On a **standalone-server** application (`applicationId` starting with `ServerApplication.`) reached through a runtime-client launch, EDT's coordinated launch flow prepares the server in debug mode first and then updates — this plugin does NOT pre-update such applications out-of-band: doing so started the standalone server in RUN mode and held a designer-agent connection that wedged the subsequent debug restart.

@@ -41,7 +41,7 @@ function main() {
 
   const tips = [];
   if (/(^|\/)(proxy|transport|ipc|history|\.github\/(actions|workflows))\//.test(p) ||
-      /Consent|Credential|Secret|PrivatePaths|AllowedRoots|OriginValidator|EndpointProof|GitTool|Workmate|RegexBudget/.test(base)) {
+      /Consent|Credential|Secret|PrivatePaths|AllowedRoots|OriginValidator|EndpointProof|GitTool|RegexBudget/.test(base)) {
     tips.push('security boundary - use /edt-mcp-security and docs/threat-model.md to check alternate routes, secret sinks and refusal before side effects');
   }
 
@@ -50,11 +50,9 @@ function main() {
     /\/tools\/metadata\//.test(p) ||
     /Metadata/.test(base) ||
     /Synonym/.test(base) ||
-    /Subsystem/.test(base) ||
-    /Translation/.test(base);
+    /Subsystem/.test(base);
   const isBslCode =
     /(Module|Method|Symbol|Reference|Definition|ContentAssist|SearchInCode|Query|CallHierarchy|Bsl)/.test(base);
-  const inAssociations = /\/(tags|groups|navigator)\//.test(p);
   const isArchitecture = /\/tools\/arch-check\//.test(p) ||
     /\/server\/(host|settings|dispatch|execution|transport|ipc|tools\/(base|registry))\//.test(p) ||
     /^(Activator|EdtServices|McpServer|EdtAccess|Toolsets|HostToolCapabilities)\.java$/.test(base) ||
@@ -63,7 +61,6 @@ function main() {
   // Adding/removing a tool touches the registrar and (for new EDT API) the MANIFEST — the
   // strongest, lowest-noise signal that the full add-a-tool checklist applies.
   const isToolWiring = /^(BuiltInToolRegistrar|\w+ToolCatalogue)\.java$/.test(base) || /^MANIFEST\.MF$/.test(base);
-  const isYaxunit = /yaxunit/i.test(base);
   const isBuild = /^(compile\.sh|pom\.xml)$/.test(base);
 
   // Content triggers: the text being written (Edit new_string / Write content), for the defects
@@ -98,7 +95,7 @@ function main() {
   } else {
     if (inImpl) {
       tips.push('cross-tool contract — use /edt-mcp-tool-conventions (param naming, ToolResult.error, shared resolvers, schema↔code)');
-      tips.push('touching getDescription() or a parameter description? — use /edt-mcp-tool-descriptions (cut the capability index, KEEP the protocol clause and make it imperative; moving a rule to the guide deletes it; A/B it through tests/tool-choice/ before shipping)');
+      tips.push('touching getDescription() or a parameter description? — use /edt-mcp-tool-descriptions (cut the capability index, KEEP the protocol clause and make it imperative; moving a rule to the guide deletes it)');
     }
     if (isMetadata || isBslCode) {
       tips.push('1C ru/en correctness — use /edt-mcp-bilingual (synonym keyed by language CODE, resolve by Name, dialect-aware vs literal)');
@@ -106,14 +103,8 @@ function main() {
     if (isArchitecture) {
       tips.push('architecture — use /edt-mcp-architecture and references/checks.md. Check domain owners, caller imports, ArchUnit and PMD across all affected classes.');
     }
-    if (inAssociations) {
-      tips.push('keep tags/ and groups/ independent. Shared selection and folder contracts belong in navigator/. See /edt-mcp-architecture.');
-    }
     if (isToolWiring) {
-      tips.push('for tool additions, removals or alias retirement, use /edt-mcp-new-tool. Check the domain catalogue, host capability, groups, toolsets, guides, MANIFEST, coverage, golden snapshot and live tools/list.');
-    }
-    if (isYaxunit) {
-      tips.push('YAXUnit — use /edt-mcp-yaxunit. Use run_yaxunit_tests for reports and debug=true for a launch handle. Poll Pending by jobId and call wait_for_break after the handle arrives.');
+      tips.push('for tool additions, removals or alias retirement, use /edt-mcp-new-tool. Check the domain catalogue, host capability, sections, presets, guides, MANIFEST, coverage, golden snapshot and live tools/list.');
     }
     if (isBuild) {
       tips.push('build & validate locally — use /edt-mcp-build-test (compile.sh with JDK 25 + Maven 3.9.x; tests need the p2 target platform; verify the DEPLOYED jar actually carries your change)');

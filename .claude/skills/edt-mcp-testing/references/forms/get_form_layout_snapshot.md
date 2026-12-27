@@ -17,7 +17,7 @@ git revert is needed.
 - Live (non-elevated) EDT copy, workspace `D:\WS\EDT`, MCP on `:8765`. After a plugin change:
   `pwsh D:\Soft\edt-redeploy.ps1` (build → kill → swap → `-clean` relaunch → waits for `:8765`).
   The script may **exit 1** yet print `MCP server UP on 8765` — that *is* success; confirm with
-  `get_edt_version`, not the exit code.
+  `get_server_status`, not the exit code.
 - Target project **indexed and `ready`** (check `list_projects` → `State: ready`, not `building`).
   Test base: **`TestConfiguration`**, which ships the form
   `Catalog.Catalog.Form.ItemForm`.
@@ -92,13 +92,10 @@ Top-level keys are always, in order: `success`, `projectName`, `fqn`, `mode`, `f
   form's `ClientInterfaceVariant` (`TAXI` vs `VERSION8_5`) is its managed-form interface flavor.
   Neither controls per-element bounds — that is the render-mode/JVM-flag axis above. Don't
   conflate them when reasoning about a result.
-- **Output is YAML text, and the error contract is the unusual part.** Genuine failures come back
-  as a YAML body `{success: false, error: "<message>"}` produced by `errorYaml(...)`. Because the
-  tool is `ResponseType.TEXT` **and the body is YAML, not JSON**, the protocol's
-  `isJsonErrorPayload` check (which `JsonParser.parseString`s the body) does **not** match — so
-  these failures are delivered as a **normal text result whose YAML says `success: false`, and
-  `isError:true` is NOT set**. Assert on the YAML `success:`/`error:` fields, not on a JSON
-  `isError` flag. Error messages you can hit: `"projectName is required when fqn is
+- **Output is YAML text; a failure is a tool error.** A successful snapshot is YAML with
+  `success: true`. A refusal is built by `refusal(...)` as a `ToolResult.error` JSON payload, so
+  the protocol sets `isError:true` and the text is the message. Assert with `assert_error`, not on
+  a YAML `success:` field. Error messages you can hit: `"projectName is required when fqn is
   specified"`, `"Invalid mode: <x>. Expected 'compact' or 'full'."`, `"Display is not available"`,
   `"No active form editor page found. Specify fqn to open a form automatically."`,
   `"Form editor opened but WYSIWYG page is not available…"`, `"WYSIWYG viewer is not available"`,

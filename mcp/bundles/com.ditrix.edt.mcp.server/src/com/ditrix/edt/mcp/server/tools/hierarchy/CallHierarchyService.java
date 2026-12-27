@@ -52,7 +52,7 @@ public final class CallHierarchyService
     }
 
     /**
-     * @param interceptionFooter the extension-interception footer of the asked method, as read_method_source
+     * @param interceptionFooter the extension-interception footer of the asked method, as read_module_source
      *     appends it; answers {@code null} when the method neither intercepts nor is intercepted
      */
     public CallHierarchyService(java.util.function.BiFunction<IProject, String, Module> moduleLoader,

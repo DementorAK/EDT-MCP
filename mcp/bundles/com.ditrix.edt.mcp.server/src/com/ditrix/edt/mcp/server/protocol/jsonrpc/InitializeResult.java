@@ -73,8 +73,7 @@ public class InitializeResult
     /**
      * The SERVER's declared capabilities, returned to the client in the
      * initialize result. This server advertises the {@code tools} and
-     * {@code resources} capabilities. Guided workflows optionally enable prompts
-     * and completion (otherwise omitted by Gson). The CLIENT's capabilities are a separate concern: they
+     * {@code resources} capabilities. The CLIENT's capabilities are a separate concern: they
      * arrive in the initialize REQUEST and are parsed/stored by the protocol
      * handler (see {@code McpProtocolHandler#getClientCapabilities()}), not
      * modelled here.
@@ -83,29 +82,6 @@ public class InitializeResult
     {
         private Tools tools = new Tools();
         private Resources resources = new Resources();
-        private java.util.Map<String, Boolean> prompts;
-        private java.util.Map<String, Boolean> completions;
-
-        /** Enables only capabilities defined by the negotiated protocol revision. */
-        public void enableGuidedWorkflows(String protocolVersion)
-        {
-            prompts = java.util.Map.of("listChanged", false); //$NON-NLS-1$
-            // Completion exists in 2024-11-05 but has no capability declaration there.
-            if (!"2024-11-05".equals(protocolVersion)) //$NON-NLS-1$
-            {
-                completions = java.util.Map.of();
-            }
-        }
-
-        public java.util.Map<String, Boolean> getPrompts()
-        {
-            return prompts;
-        }
-
-        public java.util.Map<String, Boolean> getCompletions()
-        {
-            return completions;
-        }
 
         public Tools getTools()
         {
@@ -121,7 +97,7 @@ public class InitializeResult
     /**
      * Tools capability. {@code listChanged} is {@code true}: the server can emit
      * {@code notifications/tools/list_changed} over an open SSE stream when the
-     * exposed tool set changes (progressive tool disclosure — {@code enable_toolset}
+     * exposed tool set changes (progressive tool disclosure — {@code toolsets}
      * revealing a toolset). Clients that keep a GET SSE stream open receive the push;
      * others re-request {@code tools/list}.
      */

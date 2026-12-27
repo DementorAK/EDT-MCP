@@ -48,6 +48,17 @@ def _resource_text(tool_name):
 # Happy paths
 # ──────────────────────────────────────────────────────────────────────────────
 @e2e_test(tool="get_tool_guide", kind="read")
+def test_git_guides_explain_recovery_for_an_unreadable_model():
+    for tool in ("git", "create_git_branch", "switch_git_branch"):
+        guide = call("get_tool_guide", {"toolName": tool})
+        assert_ok(guide, tool)
+        assert_contains(guide.text, "# " + tool + "\n", tool)
+        assert_contains(guide.text, "Check `list_projects` and wait briefly for `ready`.", tool)
+        assert_contains(guide.text, "run `clean_project` on it or close and reopen the project in EDT", tool)
+    assert_no_diff()
+
+
+@e2e_test(tool="get_tool_guide", kind="read")
 def test_renders_guide_for_known_tool():
     """The guide for a real tool carries its title, its Parameters table and a known param.
 
@@ -322,29 +333,13 @@ def test_nested_heading_accepts_pasted_markers_and_unquoted_title():
 @e2e_test(tool="get_tool_guide", kind="read")
 def test_query_reaches_the_body_h1_introduction():
     """The tool description is searchable under its H1 before the Parameters table."""
-    r = call("get_tool_guide", {"toolName": "run_yaxunit_tests",
-                               "query": "Run YAXUnit tests as a named background job"})
+    r = call("get_tool_guide", {"toolName": "launch",
+                               "query": "Start a 1C application in EDT debug (default) or run mode"})
     assert_ok(r, "query outside H2 sections")
     assert_contains(r.text, "1 matching line in 1 section;", "one introduction line matches")
-    assert_contains(r.text, "run_yaxunit_tests (#run_yaxunit_tests)", "the enclosing H1 identifies the hit")
+    assert_contains(r.text, "launch (#launch)", "the enclosing H1 identifies the hit")
     assert_not_contains(r.text, "## Parameters", "query excludes the next H2")
     assert_no_diff("searching a guide introduction must not change the fixture")
-
-
-@e2e_test(tool="get_tool_guide", kind="read")
-def test_yaxunit_debug_anchor_selects_the_breakpoint_workflow():
-    """The debug instructions are a directly addressable section of the run guide."""
-    tool = "run_yaxunit_tests"
-    summary = call("get_tool_guide", {"toolName": tool, "mode": "summary"})
-    assert_ok(summary, "YAXUnit guide contents")
-    assert_contains(summary.text, "| Debug mode (debug=true) | #debug-mode-debugtrue |",
-                    "the summary links to the debug workflow")
-    section = call("get_tool_guide", {"toolName": tool, "section": "#debug-mode-debugtrue"})
-    assert_ok(section, "YAXUnit debug section")
-    assert_contains(section.text, "set_breakpoint -> run_yaxunit_tests(debug=true) -> wait_for_break",
-                    "debug mode documents how to reach the breakpoint")
-    assert_not_contains(section.text, "## Examples", "debug section excludes its sibling")
-    assert_no_diff("reading debug instructions must not change the fixture")
 
 
 @e2e_test(tool="get_tool_guide", kind="read")

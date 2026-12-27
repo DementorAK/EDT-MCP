@@ -2,6 +2,7 @@
 // Copyright (C) 2026 DitriX
 package com.ditrix.edt.mcp.server.tools.impl;
 
+import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -95,7 +96,7 @@ public class CreateProjectJobTest
         release.countDown();
         assertEquals(CREATED, createAsJob(30, 30_000L));
         assertEquals(1, creates.get());
-        assertNull(ImportConfigurationFromXmlTool.importClaimedAt(name));
+        assertNull(XmlConfigurationImport.importClaimedAt(name));
         assertNull(BackgroundJobAdmission.activeProjectJob(jobs, name));
     }
 
@@ -113,14 +114,14 @@ public class CreateProjectJobTest
         String second = json(createAsJob(0, 30_000L)).get("error").getAsString(); //$NON-NLS-1$
         assertTrue(second, second.startsWith("The creation of project `" + name + "` is already in progress")); //$NON-NLS-1$ //$NON-NLS-2$
         assertTrue(second, second.contains(id));
-        assertNotNull(ImportConfigurationFromXmlTool.importClaimedAt(name));
+        assertNotNull(XmlConfigurationImport.importClaimedAt(name));
         assertEquals(id, BackgroundJobAdmission.activeProjectJob(jobs, name).getId());
         assertTrue("delete_project waits too", CreateProjectTool.creationRefusal(name).contains(id)); //$NON-NLS-1$
 
         release.countDown();
         assertEquals(CREATED, BackgroundJobPolling.poll(jobs, id, 30).getResult());
         assertEquals(1, creates.get());
-        assertNull(ImportConfigurationFromXmlTool.importClaimedAt(name));
+        assertNull(XmlConfigurationImport.importClaimedAt(name));
         assertNull(CreateProjectTool.creationRefusal(name));
     }
 
@@ -133,10 +134,10 @@ public class CreateProjectJobTest
             return null;
         });
         String id = json(createAsJob(0, 30_000L)).get("jobId").getAsString(); //$NON-NLS-1$
-        assertNotNull(ImportConfigurationFromXmlTool.importClaimedAt(name));
+        assertNotNull(XmlConfigurationImport.importClaimedAt(name));
 
         assertEquals(CancellationOutcome.CANCELLED, jobs.cancel(id).getOutcome());
-        assertNull(ImportConfigurationFromXmlTool.importClaimedAt(name));
+        assertNull(XmlConfigurationImport.importClaimedAt(name));
         assertNull(BackgroundJobAdmission.activeProjectJob(jobs, name));
         busy.countDown();
         assertEquals(0, creates.get());
@@ -150,7 +151,7 @@ public class CreateProjectJobTest
         assertEquals("the create runs", 0, entered.getCount()); //$NON-NLS-1$
         assertTrue(timedOut.toString(), timedOut.get("error").getAsString().contains("project creation timed out")); //$NON-NLS-1$ //$NON-NLS-2$
         assertTrue(timedOut.toString(), timedOut.get(ToolResult.KEY_MUTATION_OUTCOME_UNKNOWN).getAsBoolean());
-        assertNotNull("EDT is still creating the project", ImportConfigurationFromXmlTool.importClaimedAt(name)); //$NON-NLS-1$
+        assertNotNull("EDT is still creating the project", XmlConfigurationImport.importClaimedAt(name)); //$NON-NLS-1$
 
         CountDownLatch ended = new CountDownLatch(1);
         create.addJobChangeListener(new org.eclipse.core.runtime.jobs.JobChangeAdapter()
@@ -164,7 +165,7 @@ public class CreateProjectJobTest
         release.countDown();
         // Listeners run in the order they were added, so the claim's own ran before this one.
         await(ended);
-        assertNull(ImportConfigurationFromXmlTool.importClaimedAt(name));
+        assertNull(XmlConfigurationImport.importClaimedAt(name));
     }
 
     @Test

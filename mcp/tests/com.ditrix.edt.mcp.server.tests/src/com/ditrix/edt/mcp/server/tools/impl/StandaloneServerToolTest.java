@@ -97,7 +97,6 @@ public class StandaloneServerToolTest
         assertEquals("standalone_server", StandaloneServerTool.NAME); //$NON-NLS-1$
         assertEquals(StandaloneServerTool.NAME, tool.getName());
         assertEquals(ResponseType.JSON, tool.getResponseType());
-        assertTrue(tool.returnsInfobaseData());
         String description = tool.getDescription();
         assertTrue(description, description.contains("get_tool_guide('standalone_server')")); //$NON-NLS-1$
         assertTrue("the preview-then-confirm protocol must stay in the description", //$NON-NLS-1$

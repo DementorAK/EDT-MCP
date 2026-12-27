@@ -86,7 +86,7 @@ def test_subsys_930_create_nested_subsystem_out_of_the_command_interface():
     assert_not_contains(mdo, HELP_FLAG, "includeHelpInContents=false is written at creation")
     assert_contains(mdo, "E2E 930 child", "the synonym is still written by the create itself")
     wait_for_project_ready()
-    model = call("get_subsystem_content", {"projectName": PROJECT, "subsystemFqn": fqn})
+    model = call("get_subsystems", {"projectName": PROJECT, "subsystemFqn": fqn})
     assert_ok(model, "read the new subsystem back from the model")
     assert_contains(model.text, "Include In Command Interface | No", "the model holds the flag, not only the file")
     assert_contains(_disk_text(_top_mdo(PARENT)), COMMAND_FLAG, "the PARENT keeps its own flag")

@@ -46,7 +46,10 @@ import com.google.gson.JsonParser;
 /** Every row uses the actual invocation completion, export barrier, refresh and verifier. */
 public class CloneRecoveryInventoryTest
 {
-    private static final Map<String, String> PARAMS = Map.of("projectName", "Source", "targetProjectName", "Target");
+    private static final Map<String, String> PARAMS = Map.of("projectName", "Source", "targetProjectName", "Target",
+        "fqns", "[\"Catalog.Source\"]");
+    private static final Map<String, String> SET_PARAMS = Map.of("projectName", "Source", "targetProjectName", "Target",
+        "fqns", "[\"Catalog.Source\",\"Role.Source\"]");
 
     enum Exit
     {
@@ -220,7 +223,7 @@ public class CloneRecoveryInventoryTest
 
     private static String run(Fixture fixture)
     {
-        class ObjectTool extends CloneMetadataObjectTool
+        class RecordedTool extends CloneMetadataTool
         {
             @Override protected String executeClone(Map<String, String> params, CloneCallEvidence evidence)
             { return fixture.execute(evidence); }
@@ -233,32 +236,14 @@ public class CloneRecoveryInventoryTest
             }
             String call()
             {
+                Map<String, String> params = fixture.set ? SET_PARAMS : PARAMS;
                 var invocation = invocation();
                 return invocation.complete(fixture.scope, () -> drive(
-                    () -> invocation.execute(PARAMS, invocation.callEvidence()),
-                    result -> invocation.afterExport(PARAMS, awaitDiskExport(PARAMS, result, fixture.scope)), fixture.exit));
+                    () -> invocation.execute(params, invocation.callEvidence()),
+                    result -> invocation.afterExport(params, awaitDiskExport(params, result, fixture.scope)), fixture.exit));
             }
         }
-        class SetTool extends CloneMetadataSetTool
-        {
-            @Override protected String executeClone(Map<String, String> params, CloneCallEvidence evidence)
-            { return fixture.execute(evidence); }
-            @Override protected IExportEnvironment exportEnvironment()
-            { return (project, timeout) -> fixture.export(); }
-            @Override protected CloneVerification.Verification cloneVerification(String name)
-            {
-                if (fixture.exit == Exit.CALLBACK_THREW) throw new IllegalStateException(fixture.exit.name());
-                return fixture;
-            }
-            String call()
-            {
-                var invocation = invocation();
-                return invocation.complete(fixture.scope, () -> drive(
-                    () -> invocation.execute(PARAMS, invocation.callEvidence()),
-                    result -> invocation.afterExport(PARAMS, awaitDiskExport(PARAMS, result, fixture.scope)), fixture.exit));
-            }
-        }
-        return fixture.set ? new SetTool().call() : new ObjectTool().call();
+        return new RecordedTool().call();
     }
 
     private static void everyExit(boolean set) throws Exception

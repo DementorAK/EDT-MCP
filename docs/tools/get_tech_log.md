@@ -28,6 +28,8 @@ Analyze 1C JSON technological logs: problems first, then details and correlated 
 
 Read a 1C **technological log**, distinct from the infobase event log (`get_event_log`). No running 1C session or database is needed. JSON-lines logs require platform 8.3.25+; a legacy text log is refused with a JSON configuration example.
 
+In windowed EDT, use `<root>/<path>` with a root name from `get_server_status.allowedRoots`. Headless EDT also accepts plain paths.
+
 ### Investigation workflow
 
 1. Use profiling to identify an expensive reproducible operation.
@@ -42,10 +44,10 @@ Read a 1C **technological log**, distinct from the infobase event log (`get_even
 ```json
 {"mode":"describe","event":"TLOCK"}
 {"mode":"describe","property":"duration"}
-{"path":"D:/TJ/capture","limit":20}
-{"mode":"details","path":"D:/TJ/capture","groupId":"<from-summary>","limit":10,"offset":0}
-{"mode":"chain","path":"D:/TJ/capture","occurrenceId":"<from-details>"}
-{"mode":"events","path":"D:/TJ/capture","event":"CALL","minDurationMs":1000,"property":"Context","contains":"Report","session":"7","from":"2026-11-15T23:40:00","to":"2026-11-15T23:45:00"}
+{"path":"workspace-parent/tj","limit":20}
+{"mode":"details","path":"workspace-parent/tj","groupId":"<from-summary>","limit":10,"offset":0}
+{"mode":"chain","path":"workspace-parent/tj","occurrenceId":"<from-details>"}
+{"mode":"events","path":"workspace-parent/tj","event":"CALL","minDurationMs":1000,"property":"Context","contains":"Report","session":"7","from":"2026-11-15T23:40:00","to":"2026-11-15T23:45:00"}
 ```
 
 ### Reading results
@@ -55,8 +57,6 @@ Event times are local to the machine that wrote the log. A `from`/`to` with a UT
 JSON values are strings, names are compared case-insensitively, UTF-8 BOM and escaped multiline values are supported. Unknown event kinds remain available through events. Unfinished final lines and rejected lines are counted separately; up to three are named by file, offset and reason, never quoted. Zip is read in place without extracting files. Discovery includes `.log`, `.log.zip` and platform size rotations such as `.log.1`/`.log.1.zip` recursively; the same filter applies to zip members, so capture manifests and other non-log files are skipped. A single file may be supplied explicitly.
 
 Durations in records are microseconds, displayed as **ms**. XML `duration` is in hundreds of microseconds; capture generation uses `durationus`. Missing properties are unknown, not zero. SQL grouping replaces literals/parameters and renumbers temporary tables by first appearance, preserving different table roles; a shared fingerprint does not prove an identical execution plan. Full original SQL, properties, context and plan remain available in details/events. SDBL without SQL remains raw evidence; transaction boundaries are not counted as statements.
-
-When PII redaction is enabled, tool output is masked by the configured value-content rules (`VALUE` and the value side of `BOTH`), including emails in Markdown details. Rules scoped only to JSON keys or field names (`NAME`) cannot classify plain text and are skipped. A pass with no matches preserves the original output exactly.
 
 Groups rank incident severity first, then cumulative duration (memory by peak bytes). Problems omits slow groups whose maximum duration is under 1 ms and reports their count; all groups remain available through group CSV export and details. Error groups remain regardless of duration. Slow groups are candidates, not universal slow thresholds. Nested CALL, SDBL and DB durations overlap and must not be added as independent time. PROC requires explicit abnormal-termination evidence to enter a crash group; normal starts/stops are retained in events. EXCP normalization is a diagnostic grouping, not incident deduplication across components.
 

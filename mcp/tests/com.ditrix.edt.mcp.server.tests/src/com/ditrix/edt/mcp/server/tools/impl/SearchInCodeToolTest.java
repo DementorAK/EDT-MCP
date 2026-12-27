@@ -76,6 +76,19 @@ public class SearchInCodeToolTest
     }
 
     @Test
+    public void testWhereChoosesTheModulesOrTheSchemas()
+    {
+        String unknown = new SearchInCodeTool().execute(java.util.Map.of("projectName", "P", "query", "x", "where", "forms"));
+        assertTrue(unknown, unknown.contains("Unknown where 'forms'"));
+        for (String name : new String[] { "metadataType", "moduleTypes", "waitSeconds" })
+        {
+            String refused = new SearchInCodeTool().execute(
+                java.util.Map.of("projectName", "P", "query", "x", "where", "dcs", name, "1"));
+            assertTrue(refused, refused.contains(name + " applies only to where=modules"));
+        }
+    }
+
+    @Test
     public void testSchemaDeclaresAllOptionalParameters()
     {
         String schema = new SearchInCodeTool().getInputSchema();
@@ -83,8 +96,7 @@ public class SearchInCodeToolTest
         assertTrue("schema must declare isRegex", schema.contains("\"isRegex\"")); //$NON-NLS-1$ //$NON-NLS-2$
         assertTrue("schema must declare limit", schema.contains("\"limit\"")); //$NON-NLS-1$ //$NON-NLS-2$
         assertTrue("schema must declare offset", schema.contains("\"offset\"")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("schema must declare the deprecated maxResults alias", //$NON-NLS-1$
-            schema.contains("\"maxResults\"")); //$NON-NLS-1$
+        assertFalse("the maxResults alias is gone", schema.contains("\"maxResults\"")); //$NON-NLS-1$ //$NON-NLS-2$
         assertTrue("schema must declare contextLines", schema.contains("\"contextLines\"")); //$NON-NLS-1$ //$NON-NLS-2$
         assertTrue(schema.contains("\"objects\"")); //$NON-NLS-1$
         assertTrue(schema.contains("\"objectFqns\"")); //$NON-NLS-1$
@@ -118,7 +130,7 @@ public class SearchInCodeToolTest
     @Test
     public void testFormerPathParametersAreUnknownAndNotRead()
     {
-        for (IMcpTool tool : List.<IMcpTool> of(new SearchInCodeTool(), new SearchInDcsTool()))
+        for (IMcpTool tool : List.<IMcpTool> of(new SearchInCodeTool()))
         {
             String schema = tool.getInputSchema();
             assertFalse(schema, schema.contains("\"fileMask\"")); //$NON-NLS-1$

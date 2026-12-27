@@ -94,7 +94,7 @@ public class GetProfilingResultsTool implements IMcpTool
             if (results.isEmpty() && measurementId == null && !mode.equals(COMPARE))
             {
                 return "Measurement: none. Time unit: ms.\n\nNo profiling results available. "
-                    + "Use manage_profiling_results mode=import or start_profiling before executing BSL.\n\n" + state;
+                    + "Use manage_profiling_results mode=import or profiling action=start before executing BSL.\n\n" + state;
             }
             IProfilingResult result = ProfilingSupport.select(results, mode.equals(COMPARE) && comparedId != null ? comparedId : measurementId);
             if (mode.equals(COMPARE))

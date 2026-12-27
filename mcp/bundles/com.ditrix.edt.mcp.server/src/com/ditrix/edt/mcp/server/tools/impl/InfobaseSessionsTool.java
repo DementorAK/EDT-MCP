@@ -171,13 +171,6 @@ public class InfobaseSessionsTool implements IMcpTool
     }
 
     @Override
-    public boolean returnsInfobaseData()
-    {
-        // Successful list and verified-termination payloads carry live user and host values.
-        return true;
-    }
-
-    @Override
     public String execute(Map<String, String> params)
     {
         String required = JsonUtils.requireArgument(params, McpKeys.PROJECT_NAME);

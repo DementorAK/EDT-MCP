@@ -86,6 +86,23 @@ public final class WindowsNative implements WindowsWindowController.Api
             processId, Native.toString(title), Native.toString(windowClass)));
     }
 
+    /** Posts WM_CLOSE to the titled windows nobody owns: the main window, or the login window before it. */
+    static boolean requestClose(List<WindowController.Window> windows)
+    {
+        boolean asked = false;
+        for (WindowController.Window window : windows)
+        {
+            HWND hwnd = hwnd(window.id());
+            if (!window.title().isBlank() && User32.INSTANCE.GetWindow(hwnd, new DWORD(WinUser.GW_OWNER)) == null
+                && WindowsDiagnostics.owned(hwnd, window.pid()))
+            {
+                User32.INSTANCE.PostMessage(hwnd, WinUser.WM_CLOSE, new WPARAM(0), new LPARAM(0));
+                asked = true;
+            }
+        }
+        return asked;
+    }
+
     @Override public void show(String id, int command) { User32.INSTANCE.ShowWindow(hwnd(id), command); }
     @Override public void position(String id, WindowController.Screen screen)
     {

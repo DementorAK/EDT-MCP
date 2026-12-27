@@ -86,7 +86,7 @@ public final class DeleteTarget
         {
             return new ChainTarget(null, null, null, "Cannot delete '" + normFqn //$NON-NLS-1$
                 + "': the stored lineage of this subsystem does not spell the address. " //$NON-NLS-1$
-                + "Nothing was deleted. Check the parent links in EDT and use list_subsystems " //$NON-NLS-1$
+                + "Nothing was deleted. Check the parent links in EDT and use get_subsystems " //$NON-NLS-1$
                 + "to verify the whole chain before retrying delete_metadata."); //$NON-NLS-1$
         }
         return new ChainTarget(leaf, lineage.chainFqn(), containerExportFqn(leaf.getParentSubsystem()), null);

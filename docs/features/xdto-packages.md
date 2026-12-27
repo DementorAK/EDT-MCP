@@ -17,8 +17,6 @@ package-local structure, without hand-editing XML:
   explicit `{nsUri, name}` pair; optional `lowerBound`/`upperBound`, `nillable`,
   `fixed`+`default` round out the vocabulary. See `get_tool_guide('create_metadata')`
   for the full parameter list.
-- **`validate_xdto_package`** reads EDT's stored validation markers for one package and
-  returns valid, problems found, or undecided when a marker location could not be resolved,
-  plus the matching problems. It is a read-only wrapper over `get_project_errors`, not
-  on-demand validation: after authoring or editing members, run `revalidate_objects` first.
+- **`get_project_errors`** with `objectFqns: ["XDTOPackage.<Package>"]` returns EDT's stored
+  validation markers of one package. It is not on-demand validation: after authoring or editing members, run `revalidate_objects` first.
 

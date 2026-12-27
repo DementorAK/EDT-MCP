@@ -142,7 +142,7 @@ public class SetInfobaseCredentialsTool implements IMcpTool
     {
         return JsonSchemaBuilder.object()
             .stringProperty("launchConfigurationName", //$NON-NLS-1$
-                "Exact runtime-client config name from list_configurations (preferred target: the " //$NON-NLS-1$
+                "Exact runtime-client config name from list_launch_configs (preferred target: the " //$NON-NLS-1$
                 + "only shape that also configures the launched 1C client).") //$NON-NLS-1$
             .stringProperty(McpKeys.PROJECT_NAME,
                 "EDT project name; required if launchConfigurationName is omitted. Configures the " //$NON-NLS-1$
@@ -324,7 +324,7 @@ public class SetInfobaseCredentialsTool implements IMcpTool
         if (applicationId == null || applicationId.isEmpty())
         {
             return ToolResult.error("applicationId is required (or pass launchConfigurationName). " //$NON-NLS-1$
-                + "Use get_applications or list_configurations.").toJson(); //$NON-NLS-1$
+                + "Use get_applications or list_launch_configs.").toJson(); //$NON-NLS-1$
         }
         return null;
     }
@@ -346,7 +346,7 @@ public class SetInfobaseCredentialsTool implements IMcpTool
         if (cfg == null)
         {
             return TargetResolution.error(ToolResult.error("Launch configuration not found: '" + configName //$NON-NLS-1$
-                + "'. Use list_configurations to see what's available.").toJson()); //$NON-NLS-1$
+                + "'. Use list_launch_configs to see what's available.").toJson()); //$NON-NLS-1$
         }
         // findLaunchConfigByName also matches Attach/debug configs, not just runtime-client ones.
         // Credentials target a runtime-client config — the same guard update_database applies — and

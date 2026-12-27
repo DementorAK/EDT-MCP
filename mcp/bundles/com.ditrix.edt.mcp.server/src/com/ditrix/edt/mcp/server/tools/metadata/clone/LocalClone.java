@@ -5,7 +5,7 @@
  */
 package com.ditrix.edt.mcp.server.tools.metadata.clone;
 
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool.NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.NAME;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -24,8 +24,10 @@ import com.ditrix.edt.mcp.server.utils.CloneCallEvidence;
 import com.ditrix.edt.mcp.server.utils.ConfigurationRoot;
 import com.ditrix.edt.mcp.server.utils.ConsentPreview;
 import com.ditrix.edt.mcp.server.utils.ContentHash;
+import com.ditrix.edt.mcp.server.utils.MetadataAutoSort;
 import com.ditrix.edt.mcp.server.utils.MetadataCloneEditors;
 import com.ditrix.edt.mcp.server.utils.MetadataClonePlan;
+import com.ditrix.edt.mcp.server.utils.MetadataOrdering;
 import com.ditrix.edt.mcp.server.utils.MetadataScope;
 import com.ditrix.edt.mcp.server.utils.NativeMetadataClone;
 import com.ditrix.edt.mcp.server.utils.VendorSupportGuard;
@@ -98,7 +100,7 @@ record LocalClone(IProject project, String projectName, String fqn, String newNa
             extensionProject, base, baseName);
         if (!ContentHash.matches(current.fingerprint, expectedHash))
         {
-            throw new IllegalArgumentException("Preview scope changed. Run clone_metadata_object without "
+            throw new IllegalArgumentException("Preview scope changed. Run clone_metadata without "
                 + "confirm again, then use its new contentHash and the same transfer selection.");
         }
         WriteScope.recordUndeterminable("native copy may write external files before failure", List.of(projectName));
@@ -124,6 +126,8 @@ record LocalClone(IProject project, String projectName, String fqn, String newNa
                 + "'. Inspect the destination and choose an unused name.");
         }
         CloneValidation.validateClone(source, clone, name);
+        MetadataOrdering.keepAutosorted(config, MetadataClonePlan.collection(config, source),
+            MetadataAutoSort.forAdditions(project));
         Set<String> exports = new LinkedHashSet<>(copier.attachedTopFqns());
         exports.add(created);
         exports.addAll(MetadataClonePlan.collectTopFqns(MetadataClonePlan.graph(clone)));

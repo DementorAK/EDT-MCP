@@ -1,6 +1,6 @@
 """Read-only preset tools/list checks, selected by EDT_MCP_TOOL_PRESET at EDT launch.
 
-Predefined override IDs are all-tools, analysis-only, code-review and development;
+Predefined override IDs are all-tools, standard and read-only;
 matching is case-insensitive and trimmed. Unset/blank values and custom use the
 stored selection. Explicit custom logs one INFO line explaining there is no launch
 override; unknown IDs are ignored with one WARNING listing only the predefined
@@ -8,7 +8,7 @@ override IDs and the stored-selection hint. Resolution happens once on first use
 
 Run from tests/e2e with `python -m tools.test_preset_launch` after launching EDT
 with the same preset variable. The normal runner's model cleanup requires
-clean_project, which these presets deliberately disable. This read-only entry
+clean_project, which this preset deliberately disables. This read-only entry
 point reuses the harness handshake, transport and fixture cleanliness checks.
 """
 
@@ -19,7 +19,7 @@ from harness import (
     initialize, wait_for_server,
 )
 
-_KEEP = {"compare_configurations", "enable_toolset", "revalidate_objects"}
+_KEEP = {"compare_configurations", "toolsets", "revalidate_objects"}
 _WRITERS = {"switch_git_branch", "create_git_branch", "set_branch_infobase",
             "create_project", "resync_to_disk", "clean_project"}
 
@@ -28,10 +28,10 @@ def _expected_preset():
     value = os.environ.get("EDT_MCP_TOOL_PRESET", "").strip().lower()
     if not value:
         raise E2ESkip("EDT_MCP_TOOL_PRESET is unset; launch EDT and this test with "
-                      "analysis-only or code-review to check the preset on the wire")
-    if value not in ("analysis-only", "code-review"):
+                      "read-only to check the preset on the wire")
+    if value != "read-only":
         raise E2ESkip("EDT_MCP_TOOL_PRESET=%r is outside this read-only check; "
-                      "launch EDT and this test with analysis-only or code-review" % value)
+                      "launch EDT and this test with read-only" % value)
     return value
 
 
@@ -57,11 +57,9 @@ def test_preset_launch_only_advertises_read_only_tools_and_explicit_keeps():
     for name in sorted(_KEEP):
         assert (tools[name].get("annotations") or {}).get("readOnlyHint") is False, (
             "%s must keep %s with its existing readOnlyHint=false" % (preset, name))
-    assert {"list_projects", "get_edt_version", "list_git_branches", "get_comparison_node"} <= tools.keys(), (
+    assert {"list_projects", "get_server_status", "list_git_branches", "get_comparison_node"} <= tools.keys(), (
         "%s tools/list lost baseline read tools; disable progressive disclosure for this check" % preset)
-    # A distinct read-tool control proves which of the two presets reached the server.
-    assert ("read_module_source" in tools) == (preset == "code-review"), (
-        "tools/list does not match EDT_MCP_TOOL_PRESET=%s: read_module_source visibility is wrong" % preset)
+    assert "read_module_source" in tools, "%s must keep code reading" % preset
     assert_no_diff("preset tools/list must not change the fixture")
 
 

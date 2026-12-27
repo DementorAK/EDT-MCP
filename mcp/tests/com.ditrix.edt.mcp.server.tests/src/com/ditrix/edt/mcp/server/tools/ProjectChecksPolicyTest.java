@@ -32,10 +32,10 @@ public class ProjectChecksPolicyTest
     }
 
     @Test
-    public void testProjectChecksBelongsToProblemsAndTheProjectToolset()
+    public void testProjectChecksBelongsToErrorsAndChecks()
     {
-        assertTrue(ToolGroup.PROBLEMS.getToolNames().contains("project_checks"));
-        assertEquals(Toolsets.PROJECT, Toolsets.toolsetOf("project_checks"));
+        assertTrue(ToolGroup.ERRORS.getToolNames().contains("project_checks"));
+        assertEquals(Toolsets.ERRORS, Toolsets.toolsetOf("project_checks"));
         assertTrue(Toolsets.isExplicitlyMapped("project_checks"));
     }
 

@@ -1,0 +1,130 @@
+/**
+ * MCP Server for EDT
+ * Copyright (C) 2025 DitriX (https://github.com/DitriXNew)
+ * Licensed under AGPL-3.0-or-later
+ */
+
+package com.ditrix.edt.mcp.server.tools.profiling;
+
+import java.util.Map;
+
+import org.eclipse.debug.core.model.IDebugTarget;
+
+import com.ditrix.edt.mcp.server.host.Log;
+import com.ditrix.edt.mcp.server.protocol.JsonUtils;
+import com.ditrix.edt.mcp.server.protocol.McpKeys;
+import com.ditrix.edt.mcp.server.protocol.ToolResult;
+import com.ditrix.edt.mcp.server.utils.DebugSessionRegistry;
+import com.ditrix.edt.mcp.server.utils.ProfilingSupport;
+import com.ditrix.edt.mcp.server.utils.ProfilingSessionRegistry;
+
+/**
+ * Starts 1C performance measurement on the active
+ * debug target. Once enabled, every executed BSL line is tracked with call count
+ * and timing. Call {@code profiling action=stop} to stop, and
+ * {@code get_profiling_results} after the test finishes to retrieve which code
+ * was covered.
+ *
+ * <p>Uses reflection to access {@code IProfilingService} via
+ * {@code ServiceAccess.get()} from the {@code com._1c.g5.wiring} bundle,
+ * and {@code IProfileTarget.toggleProfiling()} on the debug target.
+ *
+ * <p><b>Determinism.</b> The underlying EDT API ({@code IProfilingService})
+ * exposes only a single {@code toggleProfiling(target)} primitive and no public
+ * "is profiling active" query, so {@link ProfilingSessionRegistry} tracks the state by
+ * {@code applicationId} — as the single source of truth shared with
+ * {@code profiling action=stop} and {@code get_profiling_results}. {@code profiling action=start}
+ * is start-only and idempotent: calling it while profiling is already active does
+ * not toggle profiling off — it returns an "already profiling" result instead.
+ */
+public final class StartProfiling
+{
+
+    /** Output key: whether profiling is currently active for the application id. */
+    private static final String KEY_ACTIVE = "active"; //$NON-NLS-1$
+
+    /** Output key: whether this call started profiling (vs. already active). */
+    private static final String KEY_STARTED = "started"; //$NON-NLS-1$
+
+    public String execute(Map<String, String> params)
+    {
+        String err = JsonUtils.requireArgument(params, McpKeys.APPLICATION_ID);
+        if (err != null)
+        {
+            return err;
+        }
+        String applicationId = JsonUtils.extractStringArgument(params, McpKeys.APPLICATION_ID);
+        synchronized (ProfilingSessionRegistry.TRANSITIONS)
+        {
+            return start(applicationId);
+        }
+    }
+
+    private static String start(String applicationId)
+    {
+        try
+        {
+            IDebugTarget lookedUp = DebugSessionRegistry.findActiveTarget(applicationId);
+            // Read EDT's state of the target that owns the flag, so a run stopped elsewhere is noticed.
+            IDebugTarget owner = ProfilingSessionRegistry.profiledTarget(applicationId, lookedUp);
+            if (owner != null && ProfilingSupport.enabled(ProfilingSupport.service(), owner) == null)
+            {
+                return ToolResult.error("Profiling state is unknown; EDT's profiling state could not be read. "
+                    + "Inspect the profiling view before retrying; no toggle was sent.").toJson();
+            }
+
+            ProfilingSessionRegistry.reconcile(applicationId, owner);
+            // The toggle acts on the looked-up target, so its own state is read too before it is toggled.
+            if (lookedUp != null && lookedUp != owner && !ProfilingSessionRegistry.isProfilingActive(applicationId))
+            {
+                ProfilingSessionRegistry.reconcile(applicationId, lookedUp);
+            }
+            IDebugTarget target = lookedUp;
+            // Start-only: if we already track profiling as active for this id, do
+            // NOT toggle (toggling would silently switch profiling OFF). Return an
+            // idempotent "already profiling" result instead.
+            if (ProfilingSessionRegistry.isProfilingActive(applicationId))
+            {
+                return ToolResult.success()
+                    .put(KEY_ACTIVE, true)
+                    .put(KEY_STARTED, false)
+                    .put(McpKeys.APPLICATION_ID, applicationId)
+                    .put(McpKeys.MESSAGE, "Profiling is already active for this applicationId. " //$NON-NLS-1$
+                        + "Run your test, then call profiling action=stop and get_profiling_results.") //$NON-NLS-1$
+                    .toJson();
+            }
+
+            if (target == null)
+            {
+                return ToolResult.error("No active debug target for applicationId: " + applicationId //$NON-NLS-1$
+                    + ". Start a debug session first (launch with mode=debug).").toJson(); //$NON-NLS-1$
+            }
+
+            // Resolve the profiling service + profile target and flip profiling on.
+            // Gated above on our shared OFF state, so this toggle deterministically
+            // switches profiling ON.
+            String toggleError = ProfilingSupport.startProfilingIfKnown(ProfilingSupport.service(), target);
+            if (toggleError != null)
+            {
+                return ToolResult.error(toggleError).toJson();
+            }
+
+            ProfilingSessionRegistry.markActive(applicationId, target);
+
+            Log.info("Profiling started via IProfilingService for applicationId=" + applicationId); //$NON-NLS-1$
+
+            return ToolResult.success()
+                .put(KEY_ACTIVE, true)
+                .put(KEY_STARTED, true)
+                .put(McpKeys.APPLICATION_ID, applicationId)
+                .put(McpKeys.MESSAGE, "Profiling started. Run your test, then call profiling action=stop " //$NON-NLS-1$
+                    + "and get_profiling_results.") //$NON-NLS-1$
+                .toJson();
+        }
+        catch (Exception e)
+        {
+            Log.error("Error in profiling action=start", e); //$NON-NLS-1$
+            return ToolResult.error(e.getMessage()).toJson(); //$NON-NLS-1$
+        }
+    }
+}

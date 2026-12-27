@@ -46,7 +46,7 @@ The user confirms the action in EDT: a button can post, delete or send anything,
 ## What comes back
 `activeWindow`, `windows`, `messages` and `dialog` as in `get_client_ui`, and `value`: the field's text after `input`, `clear`, `toggle` or `select`. **Compare it with what you sent**: the application may have corrected or refused it.
 
-A refused action is an error whose `state` shows the same picture, so that the cause is usually visible without another call. While PII redaction is on, the reason and the state are withheld.
+A refused action is an error whose `state` shows the same picture, so that the cause is usually visible without another call.
 
 ## Notes & gotchas
 - `success` means that the action was done, not that the application accepted the data. Look at `messages`, `dialog` and the window title (` *` marks unsaved changes).

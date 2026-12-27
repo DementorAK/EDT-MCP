@@ -101,7 +101,7 @@ public class SavedModuleSourceTest
                         .put("structureCount", 0).put("truncated", false).toJson(); //$NON-NLS-1$ //$NON-NLS-2$
                 }, editor::hasContent);
                 String response = com.ditrix.edt.mcp.server.dispatch.ToolDelivery.deliver(
-                    new com.ditrix.edt.mcp.server.tools.impl.GetOutgoingStructuresTool(), answer);
+                    new com.ditrix.edt.mcp.server.tools.impl.ListLaunchConfigsTool(), answer);
                 var result = com.google.gson.JsonParser.parseString(response).getAsJsonObject()
                     .getAsJsonObject("result"); //$NON-NLS-1$
                 assertFalse(response, result.has("isError") && result.get("isError").getAsBoolean()); //$NON-NLS-1$ //$NON-NLS-2$
@@ -261,5 +261,25 @@ public class SavedModuleSourceTest
             }, editor::hasContent), editor::hasContent);
             assertEquals(1, answer.split("Unsaved editor changes", -1).length - 1); //$NON-NLS-1$
         }
+    }
+
+    @Test public void directSavedReadReportsTheEditorWithoutLoadingAnEmfModule() throws Exception
+    {
+        try (var project = SearchFixtureProject.create())
+        {
+            var file = project.file("src/CommonModules/Цены/Module.bsl", SAVED);
+            String answer = SavedModuleSource.noteUnsavedEditors(() -> {
+                SavedModuleSource.readingSavedFile(file);
+                return ToolResult.success().put("foundCount", 1).toJson();
+            }, BslModuleModels.moduleUri(file)::equals);
+            assertEquals("An open editor has unsaved changes in " + file.getFullPath()
+                + "; this answer shows the saved file. Save the editor to read its text.",
+                com.google.gson.JsonParser.parseString(answer).getAsJsonObject().get("note").getAsString());
+        }
+    }
+
+    public static String withDirtyEditor(org.eclipse.core.resources.IFile file, java.util.function.Supplier<String> read)
+    {
+        return SavedModuleSource.noteUnsavedEditors(read, BslModuleModels.moduleUri(file)::equals);
     }
 }

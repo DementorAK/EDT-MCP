@@ -203,13 +203,6 @@ public class StandaloneServerTool implements IMcpTool
     }
 
     @Override
-    public boolean returnsInfobaseData()
-    {
-        // The stop preview lists live infobase sessions.
-        return true;
-    }
-
-    @Override
     public String execute(Map<String, String> params)
     {
         String required = JsonUtils.requireArgument(params, McpKeys.PROJECT_NAME);
@@ -666,7 +659,7 @@ public class StandaloneServerTool implements IMcpTool
             + (env.fileInfobase(application).orElse(false)
                 ? "EDT's hold on the file infobase is released; other processes using it were not " //$NON-NLS-1$
                     + "inspected. " : "") //$NON-NLS-1$ //$NON-NLS-2$
-            + "It stays held stopped: launch, update_database, run_yaxunit_tests, " //$NON-NLS-1$
+            + "It stays held stopped: launch, update_database, " //$NON-NLS-1$
             + "build_external_objects and export_configuration_to_file refuse to start it until " //$NON-NLS-1$
             + NAME + ACTION_START_2).toJson();
     }

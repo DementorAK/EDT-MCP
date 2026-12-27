@@ -47,7 +47,7 @@ def host_environment(project):
     environment["EDT_MCP_IMPORT_PROJECTS"] = str(project)
     # Prove stdioOnly wins even over the explicit HTTP override.
     environment["EDT_MCP_AUTO_START"] = "true"
-    environment["EDT_MCP_TOOL_PRESET"] = "analysis-only"
+    environment["EDT_MCP_TOOL_PRESET"] = "read-only"
     return environment
 
 
@@ -213,7 +213,7 @@ def main():
                 if time.monotonic() >= deadline:
                     raise AssertionError("Headless project context did not become ready")
                 time.sleep(2)
-            read = call(client, "list_common_pictures", {"projectName": "SupportedConfiguration"})
+            read = call(client, "get_common_pictures", {"projectName": "SupportedConfiguration"})
             content = read.get("content", [])
             rendered = "\n".join(part.get("text", part.get("resource", {}).get("text", "")) for part in content)
             assert "No common pictures found." in rendered, "Unexpected BM result for the small fixture"

@@ -28,7 +28,6 @@ public class ClientUiActionToolTest
     {
         assertEquals("client_ui_action", tool.getName());
         assertEquals(ResponseType.JSON, tool.getResponseType());
-        assertTrue(tool.returnsInfobaseData());
         assertTrue(DestructiveConsentGate.GATED_TOOLS.contains(tool.getName()));
         String schema = tool.getInputSchema();
         for (String name : List.of("applicationId", "launchConfigurationName", "action", "window", "element", "title", "value",

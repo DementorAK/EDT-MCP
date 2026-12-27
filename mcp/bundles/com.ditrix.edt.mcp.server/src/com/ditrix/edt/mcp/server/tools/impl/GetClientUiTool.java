@@ -85,12 +85,6 @@ public class GetClientUiTool implements IMcpTool
     }
 
     @Override
-    public boolean returnsInfobaseData()
-    {
-        return true;
-    }
-
-    @Override
     public String execute(Map<String, String> params)
     {
         String table = blankToNull(JsonUtils.extractStringArgument(params, KEY_TABLE));

@@ -38,9 +38,8 @@ def test_read_only_presets_leave_the_default_profile_writers_available():
         annotations = tools[name].get("annotations") or {}
         if annotations.get("readOnlyHint") is not False:
             raise AssertionError("%s must retain readOnlyHint=false: %r" % (name, annotations))
-    for name in ("git", "ask_workmate"):
-        if name in tools:
-            raise AssertionError("default-off tool %r was unexpectedly advertised" % name)
+    if "git" in tools:
+        raise AssertionError("the default-off tool git was unexpectedly advertised")
     assert_no_diff("listing default-profile tools must not change the fixture")
 
 
@@ -49,7 +48,7 @@ def test_read_only_presets_keep_the_existing_analysis_tool_annotations():
     """The explicit exceptions retain false hints; actual read tools retain true hints."""
     tools = _tools_by_name()
     expected = {"revalidate_objects": False, "compare_configurations": False,
-                "enable_toolset": False, "list_git_branches": True,
+                "toolsets": False, "list_git_branches": True,
                 "get_comparison_node": True}
     for name, read_only_hint in expected.items():
         if name not in tools:

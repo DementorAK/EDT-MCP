@@ -134,12 +134,6 @@ public class ClientUiActionTool implements IMcpTool
     }
 
     @Override
-    public boolean returnsInfobaseData()
-    {
-        return true;
-    }
-
-    @Override
     public String execute(Map<String, String> params)
     {
         String missing = JsonUtils.requireArgument(params, KEY_ACTION);

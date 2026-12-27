@@ -8,7 +8,6 @@ import java.util.Map;
 
 import com.ditrix.edt.mcp.server.host.HostKind;
 import com.ditrix.edt.mcp.server.protocol.McpConstants;
-import com.ditrix.edt.mcp.server.utils.WorkmateGateway;
 
 /** Explicit admission inventory; moved entries name real host evidence and remaining limitations. */
 public final class HostToolCapabilities
@@ -22,29 +21,25 @@ public final class HostToolCapabilities
     private static final Map<String, Entry> ENTRIES = new LinkedHashMap<>();
     static
     {
-        define("get_edt_version", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("get_server_status", Capability.HEADLESS, "Core status; render modes remain unknown without a renderer");
         define("get_tool_guide", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("list_toolsets", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("enable_toolset", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
+        define("toolsets", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("list_projects", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("get_configuration_properties", Capability.HEADLESS, EDT_2026_2_2_REAL);
         define("clean_project", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("revalidate_objects", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("resync_to_disk", Capability.HEADLESS, EDT_2026_2_2_REAL);
         define("export_configuration_to_xml", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("import_configuration_from_xml", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("import_project_from_file", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("import_existing_project", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
+        define("import_project", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("build_external_objects", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("export_configuration_to_file", Capability.HEADLESS, "Core prepare/dump uses an empty ExecutionContext; no mandatory shell handoff");
         define("delete_project", Capability.HEADLESS, "EDT 2026.2.2 real headless host previewed and confirmed deletion of a disposable project; its directory was removed");
         define("create_project", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("set_extension_base_project", Capability.HEADLESS, "Core project-manager path; unsaved-editor check applies only to a windowed host");
-        define("get_problem_summary", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("apply_quick_fix", Capability.HEADLESS_DEGRADED, "EDT 2026.2.2 real headless host applied the native md-object-duplicate-uuid fix and rewrote .mdo bytes; interactive BSL fixes require their native UI context");
         define("get_project_errors", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("get_markers", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
+        define("set_markers", Capability.HEADLESS, "Creates and deletes workspace bookmark markers; needs no workbench");
         define("get_event_log", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("get_tech_log", Capability.HEADLESS, "Pure local JSON file analysis/reference; unit fixtures cover parser, groups and correlation; live wire acceptance remains separate");
         define("manage_tech_log", Capability.HEADLESS, "Local capture/CSV file writes reuse the existing consent and preset policy; unit temporary-file round trips do not prove platform pickup");
@@ -63,13 +58,9 @@ public final class HostToolCapabilities
         define("get_metadata_details", Capability.HEADLESS, "GetMetadataDetailsToolTest verifies bilingual Names/TYPE tokens and synonym refusal inside BM reads without a workbench; lazy content retains rollback boundaries");
         define("dcs", Capability.HEADLESS, "EDT 2026.2.2 real headless host read and wrote English/Cyrillic targets; native designer exports verified on disk before another call");
         define("business_process_route_map", Capability.HEADLESS, "EDT 2026.2.2 real headless host read and wrote English/Cyrillic targets; native designer exports verified on disk before another call");
-        define("list_common_pictures", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("export_common_picture", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("list_subsystems", Capability.HEADLESS, EDT_2026_2_2_REAL);
-        define("get_subsystem_content", Capability.HEADLESS, EDT_2026_2_2_REAL);
+        define("get_common_pictures", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
+        define("get_subsystems", Capability.HEADLESS, EDT_2026_2_2_REAL);
         define("find_references", Capability.HEADLESS, EDT_2026_2_2_REAL);
-        define("get_tags", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("get_objects_by_tags", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("get_applications", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("create_infobase", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("set_infobase_credentials", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
@@ -79,11 +70,9 @@ public final class HostToolCapabilities
         define("infobase_extensions", Capability.HEADLESS_DEGRADED, "Real headless list reaches Designer runtime and fails on denied profile access in the sandbox; extension writes remain unmeasured");
         define("update_database", Capability.HEADLESS_DEGRADED, "Real headless file-infobase update reaches the core synchronization API and returns a bounded Designer connection error; successful apply and active-session acceptance remain unmeasured");
         define("launch", Capability.HEADLESS_DEGRADED, "Explicit synchronous headless path exists; platform launch delegates/dialogs need live validation");
-        define("list_configurations", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
+        define("list_launch_configs", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("create_launch_config", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("delete_launch_config", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("run_yaxunit_tests", Capability.HEADLESS_DEGRADED, "Core/background path exists; update/launch delegates may require UI");
-        define("ask_workmate", Capability.HEADLESS_DEGRADED, "Real headless token-preflight probe reaches ConversationFacade and network without a workbench; sandbox networking prevents a completed reply");
         define("get_job_status", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("cancel_job", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("terminate_launch", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
@@ -102,22 +91,17 @@ public final class HostToolCapabilities
         define("get_client_screenshot", Capability.HEADLESS_DEGRADED, "Reads the window of a launched client process and needs no EDT window; Windows interactive session only, headless host not measured");
         define("get_client_ui", Capability.HEADLESS_DEGRADED, "Works through a separate 1C test manager process and needs no EDT window; headless host not measured");
         define("client_ui_action", Capability.HEADLESS_DEGRADED, "Works through a separate 1C test manager process and needs no EDT window; headless host not measured; without a window consent needs the launch-time override");
-        define("start_profiling", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("stop_profiling", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
+        define("profiling", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("manage_profiling_results", Capability.HEADLESS, "Typed core/file services; consent uses the existing host gate");
         define("get_profiling_results", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("read_module_source", Capability.HEADLESS_DEGRADED, "ReadModuleSourceToolTest verifies whole/range reads by English/Cyrillic addresses without entering the UI footer; optional interception enrichment remains windowed");
         define("open_editor", Capability.WINDOWED_ONLY, "Real headless call with navigation enabled fails in EditorNavigation.open -> BoundedUiCall.workbenchExecutorOrNull: EDT UI is unavailable");
+        define("move_methods", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("write_module_source", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("get_module_structure", Capability.HEADLESS, EDT_2026_2_2_REAL);
         define("list_modules", Capability.HEADLESS, "ListModulesToolTest verifies owner resolution and filesystem enumeration for English/Cyrillic Names without a workbench; stdio contracts pin windowed output");
-        define("semantic_search", Capability.HEADLESS, "Optional service uses core BM/file boundaries");
-        define("semantic_index", Capability.HEADLESS, "Optional service uses core BM/file boundaries");
         define("search_in_code", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("search_in_dcs", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("read_method_source", Capability.HEADLESS, EDT_2026_2_2_REAL);
         define("get_method_call_hierarchy", Capability.HEADLESS, EDT_2026_2_2_REAL);
-        define("get_outgoing_structures", Capability.HEADLESS, EDT_2026_2_2_REAL);
         define("go_to_definition", Capability.HEADLESS, EDT_2026_2_2_REAL);
         define("get_symbol_info", Capability.HEADLESS_DEGRADED, "EDT 2026.2.2 real headless probe returns EMF symbol/signature/parameters for English and Cyrillic Names; editor hover type documentation requires a workbench");
         define("get_form_layout_snapshot", Capability.WINDOWED_ONLY, "Real headless form snapshot fails at EditorScreenshotHelper.getWorkbenchPage:313 -> PlatformUI.getWorkbench:119: Workbench has not been created yet");
@@ -134,15 +118,10 @@ public final class HostToolCapabilities
         define("set_extension_object_mapping", Capability.HEADLESS_DEGRADED, //$NON-NLS-1$
             "Core BM mapping path; live headless acceptance is pending"); //$NON-NLS-1$
         define("adopt_metadata_object", Capability.HEADLESS, "EDT 2026.2.2 real headless host adopted English/Cyrillic catalogs into an extension; exported object files read before another call");
-        define("clone_metadata_object", Capability.HEADLESS, EDT_2026_2_2_REAL_2);
-        define("clone_metadata_set", Capability.HEADLESS, "Same BM write and export path as clone_metadata_object; the copier needs no workbench");
-        define("validate_xdto_package", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
+        define("clone_metadata", Capability.HEADLESS, EDT_2026_2_2_REAL_2);
         define("compare_configurations", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("get_comparison_node", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("merge_rules", Capability.HEADLESS, "EDT 2026.2.2 real headless host wrote and rewrote the same rules path with basedOn; XML verified on disk");
-        define("generate_translation_strings", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("translate_configuration", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
-        define("get_translation_project_info", Capability.HEADLESS, CORE_FILE_SERVICE_PATH_PLATFORM);
         define("sort_metadata", Capability.HEADLESS, EDT_2026_2_2_REAL);
         define("edt_dialog", Capability.WINDOWED_ONLY, "Reads and presses SWT shells of the workbench display");
     }
@@ -162,8 +141,7 @@ public final class HostToolCapabilities
     public static boolean available(String name)
     {
         Entry entry = ENTRIES.get(name);
-        return WorkmateGateway.forwarded(name)
-            || (entry != null && entry.capability() != Capability.WINDOWED_ONLY);
+        return entry != null && entry.capability() != Capability.WINDOWED_ONLY;
     }
     public static boolean availableOnCurrentHost(String name)
     { return HostKind.current() == HostKind.WINDOWED || available(name); }

@@ -38,7 +38,7 @@ public interface IMcpTool
      * Returns the unique name of the tool.
      * This name is used in MCP protocol to identify the tool.
      * 
-     * @return tool name (e.g., "get_edt_version", "list_projects")
+     * @return tool name (e.g., "get_server_status", "list_projects")
      */
     String getName();
     
@@ -118,38 +118,6 @@ public interface IMcpTool
     default ResponseType getResponseType(Map<String, String> params)
     {
         return getResponseType();
-    }
-
-    /**
-     * Whether this tool's result can carry personal data read from a live 1C
-     * infobase (debug variables, evaluated expressions, suspended stack frames,
-     * and — once it lands — event-log entries), as opposed to EDT/workspace
-     * metadata. The single wire-serialization choke point runs the PII
-     * redactor ONLY on the result of a tool that returns {@code true} here; every
-     * other tool's output is passed through untouched.
-     * <p>
-     * The default is {@code false}: a tool returns configuration/workspace
-     * metadata, not live infobase data. This is a behavioral default only — it is
-     * NOT part of the {@code tools/list} surface (not serialized into
-     * {@code ToolInfo}), so overriding it never changes the tools/list golden.
-     *
-     * @return {@code true} if the tool may return infobase personal data
-     */
-    default boolean returnsInfobaseData()
-    {
-        return false;
-    }
-
-    /**
-     * {@link #returnsInfobaseData()} for one call. A tool that delivers another tool's answer (a job poll) answers
-     * for that tool, so the redactor's decision does not depend on which call carries the answer.
-     *
-     * @param params the call's parameters (may be {@code null})
-     * @return {@code true} if this call's result may carry infobase personal data
-     */
-    default boolean returnsInfobaseData(Map<String, String> params)
-    {
-        return returnsInfobaseData();
     }
 
     /**

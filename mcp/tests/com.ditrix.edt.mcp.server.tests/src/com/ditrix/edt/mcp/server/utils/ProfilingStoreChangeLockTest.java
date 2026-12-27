@@ -23,7 +23,7 @@ import com._1c.g5.v8.dt.profiling.core.IProfilingResult;
 import com._1c.g5.v8.dt.profiling.core.IProfilingService;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.tools.impl.GetProfilingResultsToolTest;
-import com.ditrix.edt.mcp.server.tools.impl.StopProfilingTool;
+import com.ditrix.edt.mcp.server.tools.profiling.StopProfiling;
 
 /**
  * Our check-then-write changes to the profiling measurement store are serialized by a lock of our own,
@@ -67,7 +67,7 @@ public class ProfilingStoreChangeLockTest
         try
         {
             assertTrue(held.await(5, TimeUnit.SECONDS));
-            Future<String> rename = worker.submit(() -> StopProfilingTool.describeMeasurement(ToolResult.success(),
+            Future<String> rename = worker.submit(() -> StopProfiling.describeMeasurement(ToolResult.success(),
                 service, Set.of(), result.getUuid(), "After", 0).toJson()); //$NON-NLS-1$
             String output = rename.get(5, TimeUnit.SECONDS);
             assertTrue(output, output.contains("\"name\":\"After\"")); //$NON-NLS-1$

@@ -4,6 +4,8 @@ Concrete, runnable test cases for **every** MCP tool the server exposes, against
 live EDT workbench. Built so a test agent (e.g. a Sonnet sub‑agent) can execute the
 whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAIL.
 
+> The list follows the original project of June 2026; tools removed or merged by this fork are dropped or renamed.
+>
 > Status: **first pass complete (2026‑06‑01)** — all 9 groups / 58 tools documented and
 > exercised live against EDT 2026.1.1 + IRP (56 tools called; 2 pending a fresh MCP
 > connection — see Findings). Each tool section ends with a `Validated:` line stating when
@@ -27,7 +29,7 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
      the happy path against IRP; it edits BSL, metadata, or the database. A throw‑away
      sandbox project is required for happy‑path coverage (note it as `SKIPPED (needs sandbox)`).
    - `debug`/`app` — require an infobase + launch configuration. IRP currently has
-     **none** (`get_applications` → 0, `list_configurations` → 0), so only the
+     **none** (`get_applications` → 0, `list_launch_configs` → 0), so only the
      error/validation paths are runnable here; full flow is `SKIPPED (needs infobase)`.
 5. **Error‑shape note.** JSON‑returning tools emit `{"success":false,"error":"…"}`.
    Markdown/text tools emit a leading `**Error:** …`. Gson HTML‑escapes `> < &` in JSON
@@ -43,19 +45,11 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 | Common module FQN | `CommonModule.AccountingServer`, `CommonModule.AccountingClientServer` |
 | Subsystem FQNs | `Subsystem.Retail`, `Subsystem.Retail.Subsystem.Sales`, `Subsystem.Inventory.Subsystem.Items` |
 | Counts (baseline) | catalogs 108 · documents 99 · common modules 360 · subsystems 93 · problems 976 (24 ERROR) |
-| Tags | none defined |
 | Applications / launch configs | none |
 
 ---
 
 ## Group: Core / Project
-
-### get_edt_version
-- **Type:** read · **Runnable on IRP:** full
-- **Cases:**
-  - `{}` → returns the EDT version string.
-- **Assert:** non‑empty version matching `\d+\.\d+\.\d+`.
-- **Validated 2026‑06‑01:** PASS — `2026.1.1.1`.
 
 ### list_projects
 - **Type:** read · **Runnable on IRP:** full
@@ -73,13 +67,10 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 - **Validated 2026‑06‑01:** PASS.
 
 ### get_check_description
-- **Type:** read (config‑dependent) · **Runnable on IRP:** needs prefs
-- **Cases:**
-  - `{checkId:"ql-temp-table-index"}` → check doc markdown **iff** the descriptions
-    folder is set in *Preferences → MCP Server*; otherwise a not‑configured message.
-  - missing `checkId` → validation error (`checkId` is required).
-- **Assert:** either valid markdown, or `**Error:** Check descriptions folder is not configured.`
-- **Validated 2026‑06‑01:** PASS (folder not configured → returned the not‑configured message).
+- **Type** · read · bundled checks work without a configured folder.
+- Compare `{checkId:"common-module-type"}` and `{checkId:"common-module-type", projectName:"TestConfiguration"}` with `project_checks(projectName="TestConfiguration", action="list", checkIds=["common-module-type"])`. Expect `Type` to match `type` in both. Expect `Severity` to match `defaultSeverity` in the first answer and `severity` in the second.
+- Repeat with the short UID and project. Unavailable settings yield `Unavailable` in both rows and a note pointing to `project_checks`. Operator overrides keep their own text.
+- A missing `checkId` is a validation error.
 
 ### revalidate_objects
 - **Type:** write (marker state; reversible) · **Runnable on IRP:** full (light)
@@ -95,7 +86,7 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 - **Cases (do not run happy path on IRP):**
   - `{projectName:"IRP"}` → clears markers, waits for full revalidation (minutes on a 976‑problem project).
   - `{}` → cleans **all** EDT projects (even heavier).
-- **Assert (sandbox only):** `success==true`; afterwards `get_problem_summary` repopulates.
+- **Assert (sandbox only):** `success==true`; afterwards `get_project_errors` repopulates.
 - **Validated 2026‑06‑01:** not run live (would trigger full revalidation). Schema/contract confirmed.
 
 ### export_configuration_to_xml
@@ -106,22 +97,23 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 - **Assert:** bad project → `success==false`, error contains `does not exist`.
 - **Validated 2026‑06‑01:** PASS (error path) — `"Export failed: Workspace project with name NoSuchProj_e2e does not exist"`.
 
-### import_configuration_from_xml
+### import_project
 - **Type:** destructive (creates a new workspace project) · **Runnable on IRP:** error‑only here
 - **Cases:**
-  - `{importPath:"D:/tmp/e2e-does-not-exist-dir", projectName:"ImpTest_e2e"}` → error, path validated first.
+  - `{path:"D:/tmp/e2e-does-not-exist-dir", projectName:"ImpTest_e2e"}` → error, path validated first.
   - (sandbox) valid XML dir + fresh project name → creates project.
-- **Assert:** bad path → `success==false`, error contains `importPath does not exist`.
-- **Validated 2026‑06‑01:** PASS (error path) — `"importPath does not exist: D:\tmp\e2e-does-not-exist-dir"`.
+- **Assert:** bad path → `success==false`, error contains `path does not exist`.
+- **Validated 2026‑06‑01:** PASS (error path) — `"path does not exist: D:\tmp\e2e-does-not-exist-dir"`.
 
 ---
 
 ## Group: Errors & Problems
 
-### get_problem_summary
+### get_project_errors (`groupBy`)
 - **Type:** read · **Runnable on IRP:** full
 - **Cases:**
   - `{projectName:"IRP"}` → markdown with overall totals + per‑project table by severity.
+  - `{projectName:"IRP", groupBy:"check"}` → compare `Fix registered` with `get_project_errors`. Expect `interactive` for IDE-only fixes and `yes` for a potentially automated fix.
   - `{}` → all projects.
 - **Assert:** table has rows ERRORS/BLOCKER/CRITICAL/MAJOR/MINOR/TRIVIAL + TOTAL; IRP TOTAL > 0.
 - **Validated 2026‑06‑01:** PASS — IRP TOTAL 976 (24 ERROR / 69 BLOCKER / 14 CRITICAL / 158 MAJOR / 711 MINOR).
@@ -129,7 +121,7 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 ### get_project_errors
 - **Type:** read · **Runnable on IRP:** full
 - **Cases:**
-  - `{projectName:"IRP", severity:"ERRORS", limit:3}` → table (Description/Location/Check code/Has docs).
+  - `{projectName:"IRP", severity:"ERRORS", limit:3}` → table with `Description`, `Location`, `fqn`, `moduleType`, `Line`, `Check code` and `Fix registered`. Use `responseFormat:"detailed"` for `Has docs`.
   - `{projectName:"IRP", checkId:"undefined-variable"}` → only that check.
   - `{projectName:"IRP", objects:["Catalog.Agreements"]}` → only that object's problems.
 - **Assert:** rows carry a `Check code`; severity filter narrows results; `limit` honoured.
@@ -138,7 +130,7 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 ### get_markers
 - **Type:** read · **Runnable on IRP:** full (empty result is valid) · consolidation of the former `get_bookmarks` + `get_tasks`
 - **Cases:**
-  - `{projectName:"IRP"}` → both families (Kind/Type/Priority/Message/Path/Line). IRP has no bookmarks.
+  - `{projectName:"IRP"}` → both families (Kind/Type/Priority/Message/Project/fqn/moduleType/Line). IRP has no bookmarks.
   - `{projectName:"IRP", markerKind:"bookmark"}` → bookmarks only (IRP has none → empty report).
   - `{projectName:"IRP", markerKind:"task", limit:5}` → TODO/FIXME rows.
   - `{projectName:"IRP", priority:"high"}` → task priority filter (bookmarks unaffected).
@@ -161,6 +153,7 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 ### get_platform_documentation
 - **Type:** read · **Runnable on IRP:** full (no project needed)
 - **Cases:**
+  - `{typeName:"ValueTable", projectName:"NoSuchProject"}` → project error pointing to `list_projects`.
   - `{typeName:"ValueTable", memberType:"method", limit:4}` → methods, bilingual headers.
   - `{typeName:"ТаблицаЗначений"}` → same type via Russian name.
   - `{typeName:"FindFiles", category:"builtin"}` → built‑in function.
@@ -188,7 +181,7 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 - **Validated 2026‑06‑01:** PASS — Agreements (31 attrs, AddAttributes TS, 3 forms); BankPayment (4 TS incl. PaymentList).
 - **Automated (bilingual):** the per-tool e2e files (`tests/e2e/tools/test_get_metadata_details.py`, `test_find_references.py`, `test_go_to_definition.py`, `test_get_project_errors.py`) assert the EN/RU type token (`Catalog.X` vs `Справочник.X`) resolves to the same object, and that the synonym map is keyed by language code (`| en | … |`). Closes card aR's read‑tool resolve criterion.
 
-### list_subsystems
+### get_subsystems
 - **Type:** read · **Runnable on IRP:** full
 - **Cases:**
   - `{projectName:"IRP"}` → recursive flat table (93 rows).
@@ -196,7 +189,7 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 - **Assert:** FQNs use nested form `Subsystem.X.Subsystem.Y`; columns incl. Content/Children counts.
 - **Validated 2026‑06‑01:** PASS — 93 subsystems; e.g. `Subsystem.Retail` (Content 11, Children 2).
 
-### get_subsystem_content
+### get_subsystems (`subsystemFqn`)
 - **Type:** read · **Runnable on IRP:** full
 - **Cases:**
   - `{projectName:"IRP", subsystemFqn:"Subsystem.Retail.Subsystem.Sales"}` → properties + content table.
@@ -211,27 +204,6 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
   - Russian token `objectFqn:"Справочник.Agreements"`; sub‑object FQN → descriptive "top‑level only" error.
 - **Assert:** "Total references found: N" (N large for Agreements); entries across metadata/forms/BSL.
 - **Validated 2026‑06‑01:** PASS — 150 references across registers, forms, documents, subsystems.
-
----
-
-## Group: Tags
-
-> IRP has **no tags defined**, so only the empty/not‑found paths are runnable here.
-> Happy‑path coverage needs a project with tags (assign one via the Navigator first).
-
-### get_tags
-- **Type:** read · **Runnable on IRP:** empty result
-- **Cases:** `{projectName:"IRP"}` → tag table, or "No tags defined" message.
-- **Assert:** when tags exist → table Name/Color/Description/Count; IRP → `No tags defined in project: IRP`.
-- **Validated 2026‑06‑01:** PASS — "No tags defined".
-
-### get_objects_by_tags
-- **Type:** read · **Runnable on IRP:** not‑found path
-- **Cases:**
-  - `{projectName:"IRP", tags:["Important"]}` → "Tags not found" + 0 objects.
-  - (sandbox) existing tag → per‑tag sections with object FQNs.
-- **Assert:** unknown tag → `⚠️ Tags not found` listing the tag, `Found 0 objects across 0 tags`.
-- **Validated 2026‑06‑01:** PASS — Important not found, 0 objects.
 
 ---
 
@@ -256,9 +228,9 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 - **Assert:** YAML frontmatter (projectName/module/startLine/endLine/totalLines) + fenced `bsl`; `truncated:true` when clamped by maxLines.
 - **Validated 2026‑06‑01:** PASS — lines 82‑98 of GetDocumentMainTable, totalLines 99.
 
-### read_method_source
+### read_module_source (`methodNames`)
 - **Type:** read · **Runnable on IRP:** full
-- **Cases:** `{…, fqn:"CommonModule.AccountingClientServer", methodName:"GetDocumentMainTable"}`; unknown method → lists available methods.
+- **Cases:** `{…, fqn:"CommonModule.AccountingClientServer", methodNames:["GetDocumentMainTable"]}`; unknown method → lists available methods.
 - **Assert:** frontmatter incl. `method/type/export/startLine/endLine`; body is the method only.
 - **Validated 2026‑06‑01:** PASS — Function GetDocumentMainTable, export, 82‑98.
 
@@ -288,12 +260,13 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 ### get_symbol_info
 - **Type:** read · **Runnable on IRP:** full
 - **Cases:** `{…, fqn:"CommonModule.AccountingClientServer", line:82, column:12}` (over a function name/param).
-- **Assert:** returns signature + inferred types (e.g. `String | Undefined`) and availability contexts.
+- Check `source: editor` for a windowed hover, including the localized types and availability contexts. Headless reads return `source: savedFile` with a symbol table. Compare `CommonModule.Calc` and `ОбщийМодуль.Вычисление` at line 1, column 2 with the host pins.
 - **Validated 2026‑06‑01:** PASS — GetDocumentMainTable signature with inferred return type.
 
 ### get_method_call_hierarchy
 - **Type:** read · **Runnable on IRP:** full
 - **Cases:**
+  - `{projectName:"TestConfiguration", fqn:"CommonModule.Calc", direction:"outgoing"}` → `**Complete:** yes` and `**Total distinct targets:** 1`. A failed walk reports `**Complete:** no` and `**Distinct targets seen:**`.
   - `{…, methodName:"UpdateAccountingTables", direction:"callees"}` → lists called methods.
   - `{…, methodName:"UpdateAccountingTables", direction:"callers"}` → caller sites (Module/Method/Line/Call Code).
   - `{…, fqn:"CommonModule.DocumentsServer", methodName:"GetAgreementByPartner", direction:"callers"}`.
@@ -308,7 +281,7 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
   - semantic error: `"SELECT Description FROM Catalog.Agreements"` → `valid:false`, "Field 'Description' not found" (IRP's Agreements has no Description field).
   - syntax error: `"SELECT FROM WHERE"` → `valid:false`, "Syntax error. Wrong token …".
   - **Russian dialect:** `{queryText:"ВЫБРАТЬ Ссылка ИЗ Справочник.Agreements ГДЕ НЕ ПометкаУдаления"}` → `valid:true` (RU keywords + RU field `Ссылка` + RU type token `Справочник` all parse; covers card `tests-validate-query-ru-keywords` / a8).
-  - `dcsMode:true` for DCS queries.
+  - `SELECT T.Ref FROM Catalog.Catalog AS T {WHERE T.Code AS Code}` in TestConfiguration → `validationState:"INVALID"` with `dcs-braces` at `{` in plain mode, valid with `dcsMode:true`.
 - **Assert:** `success:true` always; `valid` + `issues[]` (severity/message/line/column) reflect query.
 - **Validated 2026‑06‑01:** PASS — EN valid→true; bad field & bad syntax→correct errors; **RU query valid→true**. *Note:* issues sometimes duplicated (same error with/without `offset`).
 - **Automated:** `tests/e2e/tools/test_validate_query.py` (EN valid / RU valid / broken‑field) asserts this against `TestConfiguration` — closes card a8.
@@ -329,9 +302,9 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 
 ## Group: Applications
 
-> IRP has **no infobase / launch configuration** (`get_applications`→0, `list_configurations`→0),
+> IRP has **no infobase / launch configuration** (`get_applications`→0, `list_launch_configs`→0),
 > so only error/validation paths are runnable here. Full flow needs a project with an
-> infobase + a runtime‑client launch config (and YAXUnit installed for the test tools).
+> infobase + a runtime‑client launch config.
 
 ### get_applications
 - **Type:** read · **Runnable on IRP:** full (empty result valid)
@@ -339,9 +312,10 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 - **Assert:** `success:true`; IRP → `count:0`, `"No applications found"`.
 - **Validated 2026‑06‑01:** PASS — count 0.
 
-### list_configurations
+### list_launch_configs
 - **Type:** read · **Runnable on IRP:** full (empty result valid)
 - **Cases:** `{}`; `{type:"attach"}`; `{type:"client"}`; `{projectName:"IRP"}`.
+- An unknown `projectName` returns an error pointing to `list_projects`.
 - **Assert:** `success:true`, `configurations:[]` for IRP; each entry (when present) carries name/type/applicationId/running.
 - **Validated 2026‑06‑01:** PASS — 0 configurations.
 
@@ -363,32 +337,24 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 - **Assert:** `all:true` without `confirm` → guard error; no live launch → `not_found` success body. (Validate when the server tool list is refreshed — it was absent here because the server was down at session start.)
 - **Validated 2026‑06‑01:** not callable (stale tool registry). Re‑validate with a fresh connection.
 
-### run_yaxunit_tests
-- **Type:** app/test · **Runnable on IRP:** error‑only here
-- **Cases:** `{projectName:"IRP"}` → error (no app); (sandbox) with config + YAXUnit → JUnit Markdown; `Pending` when `waitSeconds` ends (poll `get_job_status` with the returned `jobId`); `modules`/`tests`/`extensions` filters; `updateBeforeLaunch`.
-- **Debug case (sandbox):** Set a breakpoint and pass `debug:true` with `tests:"Module.Method"` and a valid launch configuration. If the start returns **Pending**, poll `get_job_status` with the same `jobId`. Once the launch handle arrives, call `wait_for_break`.
-- **Assert:** missing app → `**Error:** applicationId is required …`.
-- **Validated 2026‑06‑01:** PASS (error path).
-
----
-
 ## Group: Testing & Debugging
 
 > Breakpoints (set/list/remove) and `debug_status` work without a running session.
 > The suspend/inspect/step family needs a live debug target → here only the
-> stale/empty paths are validated. Full cycle: `set_breakpoint` → `run_yaxunit_tests(debug=true)` → `wait_for_break`
-> → `get_variables`/`evaluate_expression` → `step` → `resume` (needs infobase + YAXUnit).
+> stale/empty paths are validated. Full cycle: `set_breakpoint` → `launch(mode=debug)` → `wait_for_break`
+> → `get_variables`/`evaluate_expression` → `step` → `resume` (needs an infobase).
 
 ### set_breakpoint
 - **Type:** write (marker; reversible) · **Runnable on IRP:** full
 - **Cases:** `{projectName:"IRP", fqn:"CommonModule.AccountingClientServer", lineNumber:3}`; unknown owner or moduleType → refused; bad line → error.
+- A line past the saved module end returns an error with `totalLines` and leaves the breakpoint list unchanged.
 - **Assert:** `success:true`, returns numeric `breakpointId` and the module `fqn` + `moduleType`.
 - **Validated 2026‑06‑01:** PASS — breakpointId 1793.
 
 ### list_breakpoints
 - **Type:** read · **Runnable on IRP:** full
 - **Cases:** `{projectName:"IRP"}`; `{}` (all).
-- **Assert:** array of {breakpointId, project, file, lineNumber, enabled, modelId}.
+- Check metadata line entries for `kind: "line"`, `breakpointId`, `project`, `fqn`, `moduleType`, `lineNumber`, `enabled` and `modelId`. An unknown `projectName` returns an error pointing to `list_projects`.
 - **Validated 2026‑06‑01:** PASS — showed bp 1793 at line 3.
 
 ### remove_breakpoint
@@ -433,7 +399,7 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 - **Assert:** stale → `"stale frameRef …"`.
 - **Validated 2026‑06‑01:** PASS (error path).
 
-### start_profiling
+### profiling
 - **Type:** debug (needs session) · **Runnable on IRP:** error path
 - **Cases:** `{applicationId:"bogus"}` → no‑target error; (sandbox) live target → toggles measurement.
 - **Assert:** `success:false`, `"No active debug target for applicationId …"`.
@@ -441,7 +407,7 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 
 ### get_profiling_results
 - **Type:** debug (needs prior profiling) · **Runnable on IRP:** empty path
-- **Cases:** `{}` with no data → empty + guidance; (sandbox) after start_profiling+run → per‑line data; `moduleFilter`, `minFrequency`.
+- **Cases:** `{}` with no data → empty + guidance; (sandbox) after profiling+run → per‑line data; `moduleFilter`, `minFrequency`.
 - **Assert:** `success:true`, `count:0`, `"No profiling results available …"`.
 - **Validated 2026‑06‑01:** PASS (empty path).
 
@@ -483,32 +449,6 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 
 ---
 
-## Group: Translation (LanguageTool)
-
-> **LanguageTool is not installed** in this EDT → all three error out. Install LanguageTool
-> + attach a dictionary storage project to exercise happy paths. Read `get_translation_project_info`
-> first to discover storages/providers.
-
-### get_translation_project_info
-- **Type:** read (diagnostics) · **Runnable on IRP:** error here (LanguageTool missing)
-- **Cases:** `{projectName:"IRP"}` → storages + provider IDs (when LanguageTool present).
-- **Assert:** with LanguageTool → `success:true` + storages/providers; without → `"IProjectInformationApi is not available. Install LanguageTool"`.
-- **Validated 2026‑06‑01:** PASS (LanguageTool‑missing error).
-
-### generate_translation_strings
-- **Type:** write (writes .lstr/.trans/.dict) · **Runnable on IRP:** error‑only here
-- **Cases:** bogus project → `Project not found`; (LanguageTool sandbox) `{projectName, targetLanguages:["en"], collectInterface, collectModel, fillUpType, storageId}`.
-- **Assert:** bad project → `success:false`, "Project not found".
-- **Validated 2026‑06‑01:** PASS (error path).
-
-### translate_configuration
-- **Type:** write (regenerates translated artifacts) · **Runnable on IRP:** error‑only here
-- **Cases:** bogus project → `Project not found`; (LanguageTool sandbox) `{projectName, targetLanguages:["en"]}`.
-- **Assert:** bad project → `success:false`, "Project not found".
-- **Validated 2026‑06‑01:** PASS (error path).
-
----
-
 ## Findings & follow‑ups (2026‑06‑01 e2e pass)
 
 | # | Finding | Kind | Action |
@@ -519,13 +459,12 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 | 4 | `update_database` blocked by safety classifier even on error path | expected | document as approval‑gated |
 | 5 | `rename`/`delete` preview on real objects classifier‑gated | expected | document as approval‑gated |
 | 6 | `create_metadata` + `terminate_launch` absent from session tool registry (stale cached tools/list; server was down at start) | harness | re‑validate with a fresh MCP connection |
-| 7 | LanguageTool not installed → 3 translation tools unusable | env | install LanguageTool for happy paths |
-| 8 | IRP has no infobase/launch config → app/debug full flow not exercised | env | needs a project with an infobase + YAXUnit |
+| 8 | IRP has no infobase/launch config → app/debug full flow not exercised | env | needs a project with an infobase |
 | 9 | `get_module_structure` reported every region ending at EOF (and methods between sibling regions mis-assigned to the previous region) | **bug → FIXED** | card `b2` closed; region end matched in source by `#Region/#EndRegion` depth (validated live on AccountingServer) |
 | 10 | `validate_query` + `get_content_assist` results built via raw Gson, bypassing `ToolResult` | **refactor → DONE** | card `aQ` closed — both migrated to `ToolResult` (+3 / +5 unit tests), output preserved (validated live) |
 | 11 | `get_content_assist` returns `totalProposals:0` on rapid repeat / parallel calls on the same file | bug (low) | card `b3` filed — EDT content-assist readiness, not the tool's formatting; call serially, retry once on 0 |
 
-**Coverage:** 56 of 58 tools exercised live (read happy‑paths + write/destructive error‑paths). 2 (`create_metadata`, `terminate_launch`) pending a fresh connection. Happy paths for write/destructive/app/debug/translation tools require a sandbox project (+infobase / +LanguageTool / +approval) as noted per tool.
+**Coverage:** 56 of 58 tools exercised live (read happy‑paths + write/destructive error‑paths). 2 (`create_metadata`, `terminate_launch`) pending a fresh connection. Happy paths for write/destructive/app/debug tools require a sandbox project (+infobase / +approval) as noted per tool.
 
 
 

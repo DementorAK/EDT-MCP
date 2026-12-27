@@ -65,7 +65,41 @@ final class PlatformBuiltinLookup
                     + "name and memberName instead."); //$NON-NLS-1$
         }
 
-        // Build documentation for the found method
+        return render(foundMethod, version, useRussian, detailed);
+    }
+
+    /**
+     * The answer for a type lookup whose name is that of a global function: its documentation, or a banner when
+     * members of it are asked for.
+     *
+     * @param name the looked-up name, English or Russian
+     * @param version the platform version of the type lookup
+     * @param members whether the caller filtered by member name or kind
+     * @return the answer, or {@code null} when no global function has the name
+     */
+    static String documentationInsteadOfType(String name, Version version, boolean members, boolean useRussian,
+        boolean detailed)
+    {
+        IEObjectProvider provider = IEObjectProvider.Registry.INSTANCE.get(McorePackage.Literals.METHOD, version);
+        return provider == null ? null : documentationInsteadOfType(provider,
+            PlatformProjectContext.findAnyProjectResourceSet(), name, version, members, useRussian, detailed);
+    }
+
+    static String documentationInsteadOfType(IEObjectProvider provider, ResourceSet resourceSet, String name, // NOSONAR the lookup inputs of the overload above plus its two platform reads
+        Version version, boolean members, boolean useRussian, boolean detailed)
+    {
+        Method function = findBuiltinMethod(provider, name, resourceSet, new PlatformNameIndex(name));
+        if (function == null)
+        {
+            return null;
+        }
+        return members ? "Error: '" + PlatformNameIndex.oneLine(name) + "' is a global built-in function, not a type, " //$NON-NLS-1$ //$NON-NLS-2$
+            + "so it has no members. Repeat with category='builtin' and without memberName and memberType." //$NON-NLS-1$
+            : render(function, version, useRussian, detailed);
+    }
+
+    private static String render(Method function, Version version, boolean useRussian, boolean detailed)
+    {
         PlatformHelpService help;
         if (detailed)
         {
@@ -75,7 +109,7 @@ final class PlatformBuiltinLookup
         {
             help = PlatformHelpService.disabled();
         }
-        return PlatformBuiltinMarkdown.buildBuiltinMethodDocumentation(foundMethod, useRussian, help);
+        return PlatformBuiltinMarkdown.buildBuiltinMethodDocumentation(function, useRussian, help);
     }
 
     /**
@@ -96,13 +130,14 @@ final class PlatformBuiltinLookup
     /**
      * Iterates the provider's descriptions looking for a global method named {@code functionName}
      * (case-insensitive, by last segment), feeding the names it sees into {@code index} for the
-     * not-found banner.
+     * not-found banner. The model may keep a deprecated twin of a function, without its parameters; the current one
+     * wins.
      *
      * @param resourceSet resource set used to resolve a matched proxy (may be {@code null})
      * @param index collects the names seen, for the not-found banner
      * @return the resolved (non-proxy) {@link Method}, or {@code null} when not found
      */
-    private static Method findBuiltinMethod(IEObjectProvider methodProvider, String functionName,
+    static Method findBuiltinMethod(IEObjectProvider methodProvider, String functionName,
                                      ResourceSet resourceSet, PlatformNameIndex index)
     {
         Iterable<IEObjectDescription> descriptions = methodProvider.getEObjectDescriptions(null);
@@ -110,6 +145,7 @@ final class PlatformBuiltinLookup
         {
             return null;
         }
+        Method deprecated = null;
         for (IEObjectDescription desc : descriptions)
         {
             String methodName = desc.getName().getLastSegment();
@@ -122,16 +158,17 @@ final class PlatformBuiltinLookup
             if (methodName.equalsIgnoreCase(functionName))
             {
                 Method resolvedMethod = resolveDescriptionAsMethod(desc, resourceSet);
-                if (resolvedMethod != null)
+                if (resolvedMethod != null && resolvedMethod.getDeprecatedSince() == null)
                 {
                     return resolvedMethod;
                 }
+                deprecated = deprecated == null ? resolvedMethod : deprecated;
                 // Matched and resolved nothing: never offer the caller its own query back.
                 continue;
             }
             index.accept(methodName);
         }
-        return null;
+        return deprecated;
     }
 
     /**

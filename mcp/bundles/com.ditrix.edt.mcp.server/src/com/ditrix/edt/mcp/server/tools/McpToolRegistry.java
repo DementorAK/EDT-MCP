@@ -12,14 +12,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.ditrix.edt.mcp.server.host.HostKind;
 import com.ditrix.edt.mcp.server.host.Log;
 import com.ditrix.edt.mcp.server.settings.ToolPolicy;
-import com.ditrix.edt.mcp.server.tools.WorkmateTools.Forwarded;
-import com.ditrix.edt.mcp.server.utils.WorkmateGateway;
 
 /**
  * Registry for MCP tools.
@@ -32,47 +29,17 @@ public class McpToolRegistry // NOSONAR intentional singleton (Eclipse service /
     /**
      * The live catalogue, REPLACED as a whole rather than emptied and refilled.
      * <p>
-     * Readers - {@code tools/list}, {@code tools/call} and the in-process bridge - run
+     * Readers - {@code tools/list} and {@code tools/call} - run
      * concurrently with a server restart, which re-registers every tool. Refilling in place
      * would let them observe an empty or half-populated catalogue and report an existing tool
      * as unknown, so a bulk update publishes a finished map instead: every reader sees either
      * the whole previous catalogue or the whole new one.
      */
-    private record Publication(Map<String, IMcpTool> builtIns,
-        Function<Set<String>, WorkmateTools> discovery) {}
-
-    private final AtomicReference<Publication> tools =
-        new AtomicReference<>(new Publication(new ConcurrentHashMap<>(), null));
-
-    public WorkmateTools workmate()
-    {
-        return workmate(tools.get());
-    }
-
-    private WorkmateTools workmate(Publication publication)
-    {
-        if (!policy().workmateEnabled())
-        {
-            return WorkmateTools.empty("Disabled. Enable Workmate in MCP Server > Tools.");
-        }
-        return discoverWorkmate(publication);
-    }
-
-    /** Preview the available checkboxes before opt-in. Does not publish or enable any tool. */
-    public WorkmateTools workmateForPreferences()
-    {
-        return discoverWorkmate(tools.get());
-    }
-
-    private static WorkmateTools discoverWorkmate(Publication publication)
-    {
-        return publication.discovery() == null
-            ? WorkmateTools.empty("Workmate registry unavailable. Start the server and reopen preferences.")
-            : publication.discovery().apply(publication.builtIns().keySet());
-    }
+    private final AtomicReference<Map<String, IMcpTool>> tools =
+        new AtomicReference<>(new ConcurrentHashMap<>());
 
     // A bare registry has no preference store. The registrar binds the live policy before
-    // publishing the built-ins, including when the bridge starts without an HTTP listener.
+    // publishing the built-ins.
     private final AtomicReference<ToolPolicy> currentPolicy = new AtomicReference<>(new ToolPolicy()
     {
         @Override public Set<String> getDisabledTools() { return Set.copyOf(DEFAULT_DISABLED); }
@@ -116,7 +83,7 @@ public class McpToolRegistry // NOSONAR intentional singleton (Eclipse service /
         {
             return;
         }
-        tools.get().builtIns().put(tool.getName(), tool);
+        tools.get().put(tool.getName(), tool);
         Log.info("Registered MCP tool: " + tool.getName()); //$NON-NLS-1$
     }
 
@@ -133,12 +100,6 @@ public class McpToolRegistry // NOSONAR intentional singleton (Eclipse service /
      */
     public void replaceAll(Collection<IMcpTool> replacement)
     {
-        replaceAll(replacement, null);
-    }
-
-    public void replaceAll(Collection<IMcpTool> replacement,
-        Function<Set<String>, WorkmateTools> discovery)
-    {
         Map<String, IMcpTool> published = new ConcurrentHashMap<>();
         if (replacement != null)
         {
@@ -153,7 +114,7 @@ public class McpToolRegistry // NOSONAR intentional singleton (Eclipse service /
             }
         }
         // The single point where readers switch over, and they switch over completely.
-        tools.set(new Publication(published, discovery));
+        tools.set(published);
     }
 
     /**
@@ -164,9 +125,7 @@ public class McpToolRegistry // NOSONAR intentional singleton (Eclipse service /
      */
     public IMcpTool getTool(String name)
     {
-        Publication current = tools.get();
-        IMcpTool builtIn = name == null ? null : current.builtIns().get(name);
-        return builtIn == null && WorkmateGateway.forwarded(name) ? workmate(current).tools().get(name) : builtIn;
+        return name == null ? null : tools.get().get(name);
     }
     
     /**
@@ -178,7 +137,7 @@ public class McpToolRegistry // NOSONAR intentional singleton (Eclipse service /
     {
         if (name != null)
         {
-            tools.get().builtIns().remove(name);
+            tools.get().remove(name);
         }
     }
 
@@ -189,9 +148,7 @@ public class McpToolRegistry // NOSONAR intentional singleton (Eclipse service /
      */
     public Collection<IMcpTool> getAllTools()
     {
-        Publication current = tools.get();
-        return java.util.stream.Stream.concat(current.builtIns().values().stream(),
-            workmate(current).tools().values().stream())
+        return tools.get().values().stream()
             .sorted(Comparator.comparing(IMcpTool::getName))
             .collect(Collectors.toUnmodifiableList());
     }
@@ -206,11 +163,8 @@ public class McpToolRegistry // NOSONAR intentional singleton (Eclipse service /
     public Collection<IMcpTool> getEnabledTools()
     {
         Set<String> disabled = HostKind.current() == HostKind.HEADLESS ? Set.of() : policy().getDisabledTools();
-        var all = getAllTools();
-        Set<String> excluded = all.stream().anyMatch(Forwarded.class::isInstance)
-            ? policy().workmateDisabledTools() : Set.of();
-        return all.stream()
-            .filter(tool -> !(tool instanceof Forwarded ? excluded : disabled).contains(tool.getName()))
+        return getAllTools().stream()
+            .filter(tool -> !disabled.contains(tool.getName()))
             .collect(Collectors.toUnmodifiableList());
     }
 
@@ -220,7 +174,7 @@ public class McpToolRegistry // NOSONAR intentional singleton (Eclipse service /
      * When progressive tool disclosure is off (the default) this is exactly
      * {@link #getEnabledTools()} — no behavior change. When it is on, the result is
      * further narrowed to tools whose {@link Toolsets toolset} is currently visible
-     * ({@link Toolsets#CORE} plus the toolsets the calling client revealed via {@code enable_toolset},
+     * ({@link Toolsets#ALWAYS_VISIBLE} plus the toolsets the calling client revealed via {@code toolsets},
      * see {@link ToolsetState}), shrinking the always-loaded surface. Visibility
      * never affects callability: a hidden tool is still registered and can be called
      * by name (the protocol handler gates calls on {@link #isToolEnabled} only).
@@ -259,10 +213,6 @@ public class McpToolRegistry // NOSONAR intentional singleton (Eclipse service /
 
     public boolean enabled(IMcpTool tool)
     {
-        if (tool instanceof Forwarded)
-        {
-            return policy().workmateEnabled() && !policy().workmateDisabledTools().contains(tool.getName());
-        }
         return tool != null
             && (HostKind.current() == HostKind.HEADLESS
                 || !policy().getDisabledTools().contains(tool.getName()));
@@ -286,6 +236,6 @@ public class McpToolRegistry // NOSONAR intentional singleton (Eclipse service /
      */
     public void clear()
     {
-        tools.set(new Publication(new ConcurrentHashMap<>(), null));
+        tools.set(new ConcurrentHashMap<>());
     }
 }

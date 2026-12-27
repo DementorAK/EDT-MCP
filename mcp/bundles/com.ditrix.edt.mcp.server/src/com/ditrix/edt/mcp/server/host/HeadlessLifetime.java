@@ -443,7 +443,7 @@ public final class HeadlessLifetime implements AutoCloseable
             reportDrainFailure("Cannot schedule worker stop grace", e);
             try { lease.release(true); }
             catch (RuntimeException | Error failure) { // NOSONAR a failed release must not strand the drain
-                reportDrainFailure("Cannot release semantic worker", failure);
+                reportDrainFailure("Cannot release the worker lease", failure);
             }
         }
     }
@@ -470,7 +470,7 @@ public final class HeadlessLifetime implements AutoCloseable
         }
     }
 
-    /** Stop semantic work before disposing the services it uses. */
+    /** Stop the outstanding work before disposing the services it uses. */
     public void quiesce()
     {
         CompletableFuture<Void> phase;

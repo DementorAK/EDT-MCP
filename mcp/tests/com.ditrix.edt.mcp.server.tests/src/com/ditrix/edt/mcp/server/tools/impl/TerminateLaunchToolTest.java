@@ -8,6 +8,7 @@ package com.ditrix.edt.mcp.server.tools.impl;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertFalse;
 
@@ -18,6 +19,8 @@ import java.util.Map;
 
 import org.eclipse.debug.core.ILaunch;
 import org.junit.Test;
+
+import com.ditrix.edt.mcp.server.utils.ClientClose;
 
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
 
@@ -388,4 +391,14 @@ public class TerminateLaunchToolTest
         assertFalse(rendered.toString().contains("\r"));
     }
 
+
+    /** Only a killed client leaves a session behind, so only then does the answer say what to do about it. */
+    @Test
+    public void onlyAKilledClientIsNoted()
+    {
+        assertNull(TerminateLaunchTool.killedNote(ClientClose.Outcome.CLOSED));
+        assertNull(TerminateLaunchTool.killedNote(ClientClose.Outcome.NOT_ASKED));
+        assertTrue(TerminateLaunchTool.killedNote(ClientClose.Outcome.PAUSED).contains("resume")); //$NON-NLS-1$
+        assertTrue(TerminateLaunchTool.killedNote(ClientClose.Outcome.STILL_RUNNING).contains("restart EDT")); //$NON-NLS-1$
+    }
 }

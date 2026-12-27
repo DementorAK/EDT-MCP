@@ -139,7 +139,7 @@ public final class ToolParameterSettings // NOSONAR intentional singleton (Eclip
             new ParameterDef(LIMIT, RESULT_LIMIT,
                 "Default number of metadata objects to return", 100, 1, 1000))); //$NON-NLS-1$
 
-        map.put("list_subsystems", Collections.singletonList( //$NON-NLS-1$
+        map.put("get_subsystems", Collections.singletonList( //$NON-NLS-1$
             new ParameterDef(LIMIT, RESULT_LIMIT,
                 "Default number of subsystems to return", 100, 1, 1000))); //$NON-NLS-1$
 
@@ -148,7 +148,7 @@ public final class ToolParameterSettings // NOSONAR intentional singleton (Eclip
                 "Default number of content assist proposals to return", 100, 1, 1000))); //$NON-NLS-1$
 
         map.put("search_in_code", Arrays.asList( //$NON-NLS-1$
-            new ParameterDef("maxResults", "Max results", //$NON-NLS-1$ //$NON-NLS-2$
+            new ParameterDef(LIMIT, RESULT_LIMIT,
                 "Maximum number of search matches to return", 100, 1, 500), //$NON-NLS-1$
             new ParameterDef("contextLines", "Context lines", //$NON-NLS-1$ //$NON-NLS-2$
                 "Lines of context around each match", 2, 0, 5))); //$NON-NLS-1$

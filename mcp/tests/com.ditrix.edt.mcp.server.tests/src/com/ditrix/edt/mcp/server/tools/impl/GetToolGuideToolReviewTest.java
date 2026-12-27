@@ -21,7 +21,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import com.ditrix.edt.mcp.server.tools.launch.RunYaxunitTestsTool;
 import com.ditrix.edt.mcp.server.protocol.InputSchemaCompactor;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
 import com.ditrix.edt.mcp.server.tools.McpToolRegistry;
@@ -152,38 +151,38 @@ public class GetToolGuideToolReviewTest
     }
 
     @Test
-    public void testBodyH1IntroductionCanBeSelectedAndQueriedInRunGuide()
+    public void testBodyH1IntroductionCanBeSelectedAndQueried()
     {
-        RunYaxunitTestsTool target = new RunYaxunitTestsTool()
+        DebugStatusTool target = new DebugStatusTool()
         {
             @Override
             public String getGuide()
             {
-                return "# Running tests\n" + super.getGuide();
+                return "# Inspecting\nIntroductory sentence\n" + super.getGuide();
             }
         };
-        assertFalse(GuideLoader.load("run_yaxunit_tests").isEmpty());
+        assertFalse(GuideLoader.load("debug_status").isEmpty());
         String full = GuideRenderer.render(target);
-        String result = execute(target, "query", "Starts a named background job");
-        assertTrue(result.startsWith("1 matching line in 1 section;"));
-        assertTrue(result.contains("Running tests (#running-tests)"));
+        String result = execute(target, "query", "Introductory sentence");
+        assertTrue(result, result.startsWith("1 matching line in 1 section;"));
+        assertTrue(result, result.contains("Inspecting (#inspecting)"));
         assertFalse(result.contains("## Parameter details"));
         assertEquals("## Guide\n", execute(target, "section", "Guide"));
-        int start = full.indexOf("# Running tests\n");
+        int start = full.indexOf("# Inspecting\n");
         assertTrue(start >= 0);
-        assertEquals(full.substring(start), execute(target, "section", "Running tests"));
+        assertEquals(full.substring(start), execute(target, "section", "Inspecting"));
     }
 
     @Test
-    public void testRunGuideDebugSectionCanBeSelectedByAnchor()
+    public void testGuideSectionCanBeSelectedByAnchor()
     {
-        RunYaxunitTestsTool target = new RunYaxunitTestsTool();
+        DebugStatusTool target = new DebugStatusTool();
         String full = GuideRenderer.render(target);
-        int start = full.indexOf("## Debug mode (debug=true)\n");
+        int start = full.indexOf("## Notes & gotchas\n");
         assertTrue(start >= 0);
-        String section = execute(target, "section", "#debug-mode-debugtrue");
-        assertEquals(full.substring(start, full.indexOf("\n## ", start + 1) + 1), section);
-        assertTrue(section.contains("wait_for_break"));
+        int end = full.indexOf("\n## ", start + 1);
+        assertEquals(end < 0 ? full.substring(start) : full.substring(start, end + 1),
+            execute(target, "section", "#notes--gotchas"));
     }
 
     @Test

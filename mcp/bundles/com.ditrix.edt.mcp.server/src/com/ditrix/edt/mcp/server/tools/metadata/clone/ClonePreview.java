@@ -44,6 +44,11 @@ public final class ClonePreview
     public static String previewError(String fqn, RuntimeException e)
     {
         MetadataClonePlan.Refusal refusal = MetadataClonePlan.Refusal.in(e);
+        if (refusal instanceof CloneSetProblems.SetMissingReferences missing)
+        {
+            return ToolResult.error("Cannot clone '" + fqn + "': " + missing.getMessage())
+                .put("missingReferences", missing.references).put("addToSet", missing.addToSet).toJson();
+        }
         if (refusal instanceof MetadataCloneDestination.MissingReferences)
         {
             return ToolResult.error("Cannot clone '" + fqn + "': " + refusal.getMessage())
@@ -123,7 +128,7 @@ public final class ClonePreview
 
     public static String drift()
     {
-        return ToolResult.error("expectedHash does not match the preview scope. Run clone_metadata_object without "
+        return ToolResult.error("expectedHash does not match the preview scope. Run clone_metadata without "
             + "confirm again, with the intended newName and transfer selection, then use its contentHash.").toJson();
     }
 }

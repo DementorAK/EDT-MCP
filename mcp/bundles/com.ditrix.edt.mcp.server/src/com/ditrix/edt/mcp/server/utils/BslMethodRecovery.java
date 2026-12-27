@@ -6,6 +6,8 @@
 
 package com.ditrix.edt.mcp.server.utils;
 
+import static com.ditrix.edt.mcp.server.utils.BslModuleUtils.BSL_SPACE;
+
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
@@ -117,7 +119,7 @@ public final class BslMethodRecovery
 
     /** {@code &Name} with an optional parenthesised argument, read on masked text. */
     private static final Pattern ANNOTATION = Pattern.compile(
-        "&\\s*([\\p{L}_][\\p{L}\\p{N}_]*)(?:\\s*\\(([^)]*)\\))?", //$NON-NLS-1$
+        "&" + BSL_SPACE + "*([\\p{L}_][\\p{L}\\p{N}_]*)(?:" + BSL_SPACE + "*\\(([^)]*)\\))?", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         Pattern.UNICODE_CASE);
 
     /** @param unaddressable {@link BslModuleUtils#unaddressable} of the text: when set, no span's bounds hold */
@@ -253,7 +255,7 @@ public final class BslMethodRecovery
         {
             for (int line = span.startLine; line < span.declarationLine; line++)
             {
-                if (!masked.get(line).isBlank())
+                if (!BslLiteralScanner.trim(masked.get(line)).isEmpty())
                 {
                     return line;
                 }
@@ -271,7 +273,8 @@ public final class BslMethodRecovery
                 while (matcher.find())
                 {
                     String value = matcher.group(2) == null ? null
-                        : lines.get(line).substring(matcher.start(2), matcher.end(2)).replace("\"", "").trim(); //$NON-NLS-1$ //$NON-NLS-2$
+                        : BslLiteralScanner.trim(lines.get(line).substring(matcher.start(2), matcher.end(2))
+                            .replace("\"", "")); //$NON-NLS-1$ //$NON-NLS-2$
                     annotations.add(new Annotation(matcher.group(1), value,
                         BslMethodTransfer.INTERCEPTION_ANNOTATION.matcher(matcher.group()).lookingAt()));
                 }
@@ -293,7 +296,7 @@ public final class BslMethodRecovery
                 return null;
             }
             int first = firstCodeLine(span);
-            while (first < span.declarationLine && masked.get(first).trim().startsWith("&")) //$NON-NLS-1$
+            while (first < span.declarationLine && BslLiteralScanner.trim(masked.get(first)).startsWith("&")) //$NON-NLS-1$
             {
                 first++;
             }
@@ -461,7 +464,7 @@ public final class BslMethodRecovery
         StringBuilder message = new StringBuilder("Method '").append(name).append("' in ").append(modulePath) //$NON-NLS-1$ //$NON-NLS-2$
             .append(" was found in saved source at lines ").append(span.startLine + 1).append('-') //$NON-NLS-1$
             .append(span.endLine + 1).append(". ").append(recoveredSpanNotice(span)) //$NON-NLS-1$
-            .append(" Use read_method_source to inspect it, then fix or refresh the EDT parse and retry the analysis.\n\n"); //$NON-NLS-1$
+            .append(" Use read_module_source to inspect it, then fix or refresh the EDT parse and retry the analysis.\n\n"); //$NON-NLS-1$
         BslMethodDescription.appendAvailableMethods(message, available);
         return message.toString();
     }

@@ -50,14 +50,13 @@ public class McpToolRegistryVisibilityTest
     }
 
     @Test
-    public void metaToolsAreRegisteredAndVisible()
+    public void theToolsetToolIsRegisteredAndVisible()
     {
         McpToolRegistry registry = McpToolRegistry.getInstance();
         BuiltInToolRegistrar.registerAll(registry);
 
         Set<String> visible = names(registry.getVisibleTools());
-        assertTrue("list_toolsets must be visible", visible.contains("list_toolsets")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("enable_toolset must be visible", visible.contains("enable_toolset")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue("toolsets must be visible", visible.contains("toolsets")); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     private static Set<String> names(Iterable<IMcpTool> tools)

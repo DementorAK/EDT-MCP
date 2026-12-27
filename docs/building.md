@@ -34,16 +34,6 @@ source/dist/MCP-EDT.v<VERSION>.zip
 
 This is a valid p2 update site — install via EDT → *Help → Install New Software → Add → Archive…*.
 
-The default reactor builds and tests the main feature (core + semantic API) and the separate
-optional semantic-search feature. To build and test only the core and API:
-
-```bash
-bash source/compile.sh --core-only
-```
-
-The core-only archive is named `MCP-EDT-core-only.v<VERSION>.zip` and has no Lucene 10 dependency. The optional feature requires EDT's
-Lucene core and analysis-common bundles in the range `[10.3,11)`.
-
 ## Script options
 
 `source/compile.sh` accepts every path as a flag (with matching environment-variable fallback) so it can be driven from CI or run against an out-of-tree checkout:
@@ -51,7 +41,6 @@ Lucene core and analysis-common bundles in the range `[10.3,11)`.
 | Flag | ENV fallback | Default | Meaning |
 |---|---|---|---|
 | `--skip-tests` | — | off | Skip Maven Surefire tests |
-| `--core-only` | — | off | Build core + API without the optional semantic-search feature |
 | `--version X.Y.Z` | — | parsed from `README.md`, falls back to `dev` | Version label used in the output zip name |
 | `--archive-prefix PREFIX` | — | `MCP-EDT.v` | Archive name prefix (final name: `<prefix><version>.zip`) |
 | `--project-root PATH` | `EDT_MCP_PROJECT_ROOT` | parent of script dir | Repo root containing `mcp/` |
@@ -91,9 +80,9 @@ mvn -f tools/arch-check/pom.xml test      # ArchUnit layering rules
 mvn -f tools/arch-check/pom.xml pmd:pmd   # PMD coupling/complexity report -> tools/arch-check/target/pmd.xml
 ```
 
-- **Strict rules** fail on any violation. The `tools.impl` package and its subpackages hold only concrete `IMcpTool` classes. The `ipc` package must stay independent of Eclipse, OSGi, EDT, `tags` and `groups`. Only `ProjectContext`, the write gate and the create/import helpers may call or reference `IWorkspaceRoot.getProject(String)`.
+- **Strict rules** fail on any violation. The `tools.impl` package and its subpackages hold only concrete `IMcpTool` classes. The `ipc` package must stay independent of Eclipse, OSGi and EDT. Only `ProjectContext`, the write gate and the create/import helpers may call or reference `IWorkspaceRoot.getProject(String)`.
 - Within the server, wire types may depend only on other wire types. Shared helpers stay independent of tools, UI, preferences, dispatch and transport. Tool contracts cannot reach the registrar, concrete tools or preferences. Execution state stays independent of transport, dispatch, tools and UI.
-- Package cycles are forbidden. ArchUnit reports every edge in each strongly connected component. Only the composition root may depend on classes in the root package. The navigator features `tags` and `groups` must remain independent in both directions.
+- Package cycles are forbidden. ArchUnit reports every edge in each strongly connected component. Only the composition root may depend on classes in the root package.
 - PMD remains advisory. CI attaches `pmd.xml` and publishes per-rule counts. A per-file baseline would reward moving code between files. Compare findings across the complete group of related classes, including extracted helpers, before introducing a blocking threshold.
 
 ## Notes

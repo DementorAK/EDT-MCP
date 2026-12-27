@@ -20,5 +20,5 @@ Returns a **PNG of one window of a running 1C client** that EDT launched. The re
 - The client must be started by `launch`, on the normal desktop or with `windowMode: "isolated"`. An Attach launch has no client process of its own.
 - A minimized window paints nothing, so it is refused; this includes a client started with `windowMode: "minimized"`.
 - A client stopped at a breakpoint may not repaint. The call then ends with an error after a few seconds; `resume` and retry.
-- **The picture shows live infobase data.** Redaction cannot mask text inside a picture, so with PII redaction on the tool refuses.
+- **The picture shows live infobase data.**
 - A window over 9 megapixels, or a PNG over 2 MiB, is refused: make the client window smaller.

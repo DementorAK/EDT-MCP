@@ -29,7 +29,7 @@ public class ProjectChecksMigrationTest
             Set<String> expected = preset.equals("analysis-only")
                 ? Set.of("owner_disabled_tool", "project_checks", "infobase_extensions", "clone_metadata_object", "sort_metadata", "open_editor", "edt_dialog", "standalone_server", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes")
                 : Set.of("owner_disabled_tool", "project_checks", "infobase_extensions", "clone_metadata_object", "sort_metadata", "edt_dialog", "standalone_server", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes");
-            assertEquals(ToolMigrationTestSupport.withSemanticV31(preset, expected), disabled(store));
+            assertEquals(ToolMigrationTestSupport.withReadOnlyUpdates(preset, expected), disabled(store));
             assertEquals(preset, store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
             assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
                 store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
@@ -40,9 +40,9 @@ public class ProjectChecksMigrationTest
     public void testBothCurrentReadOnlyPresetsExcludeProjectChecksByName()
     {
         assertTrue(ToolPreset.ReadOnlyPolicy.READ_ONLY_EXCLUDED_BY_NAME.contains("project_checks"));
-        assertTrue(ToolPreset.ANALYSIS_ONLY.getDisabledTools().contains("project_checks"));
-        assertTrue(ToolPreset.CODE_REVIEW.getDisabledTools().contains("project_checks"));
-        assertFalse(ToolPreset.DEVELOPMENT.getDisabledTools().contains("project_checks"));
+        assertTrue(LegacyPreset.ANALYSIS_ONLY.getDisabledTools().contains("project_checks"));
+        assertTrue(LegacyPreset.CODE_REVIEW.getDisabledTools().contains("project_checks"));
+        assertFalse(LegacyPreset.DEVELOPMENT.getDisabledTools().contains("project_checks"));
     }
 
     @Test
@@ -62,7 +62,7 @@ public class ProjectChecksMigrationTest
         {
             PreferenceStore store = stored(preset, 16);
             ToolSettingsService.ensureMigratedForTest(store);
-            assertEquals(ToolMigrationTestSupport.withSemanticV31(preset, Set.of("owner_disabled_tool")), disabled(store));
+            assertEquals(ToolMigrationTestSupport.withReadOnlyUpdates(preset, Set.of("owner_disabled_tool")), disabled(store));
         }
     }
 

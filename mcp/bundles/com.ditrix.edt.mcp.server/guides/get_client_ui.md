@@ -41,4 +41,4 @@ The first call starts a **test manager**: a second 1C client of the same platfor
 - A client that computes or is stopped at a breakpoint does not answer. The call then ends with an error after less than a minute; use `resume` and retry.
 - The thick client of the same platform version must be installed: it creates the service infobase.
 - Web clients and Attach launches are not supported: they have no client process of their own. On Linux the manager needs the same virtual display programs as `launch` with `windowMode: "isolated"`.
-- **The answer contains live infobase data.** PII redaction masks it when it is turned on.
+- **The answer contains live infobase data.** It is not masked: treat it as sensitive.

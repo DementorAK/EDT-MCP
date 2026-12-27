@@ -96,7 +96,7 @@ def test_screenshot_is_disabled_by_default_and_refused():
 
     # Reveal the forms toolset first, so an absence below is the disabled set and not
     # progressive disclosure hiding the tool.
-    assert_ok(call("enable_toolset", {"toolsets": ["forms"]}), "reveal forms before listing")
+    assert_ok(call("toolsets", {"action": "enable", "toolsets": ["forms"]}), "reveal forms before listing")
     if "get_form_screenshot" in _advertised_tools():
         raise AssertionError(
             "get_form_screenshot must be DISABLED by default: it appeared in tools/list.")
@@ -131,7 +131,7 @@ def test_screenshot_is_explicitly_enabled_and_advertises_the_session_warning():
     if SCREENSHOT_DEFAULT_SERVER:
         raise E2ESkip("EDT_MCP_FORM_SCREENSHOT_DEFAULT_E2E is set: this server keeps the default "
                       "Tools preferences, so get_form_screenshot is off by design")
-    assert_ok(call("enable_toolset", {"toolsets": ["forms"]}), "reveal forms for screenshot checks")
+    assert_ok(call("toolsets", {"action": "enable", "toolsets": ["forms"]}), "reveal forms for screenshot checks")
     raw = _post("tools/list", {})
     tools = (raw.get("result") or {}).get("tools") or []
     entry = next((tool for tool in tools if tool.get("name") == "get_form_screenshot"), None)

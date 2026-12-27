@@ -1,7 +1,7 @@
 """Offline checks for the stand-profile helpers of two e2e tests (issue #935).
 
 - tools/list golden: a tool-SET mismatch names the CI tool profile the golden is taken in;
-- import_project_from_file: the no-platform refusal test reads the platform precondition from the
+- import_project: the no-platform refusal test reads the platform precondition from the
   tool's own first answer instead of assuming a platform-free EDT.
 """
 
@@ -26,7 +26,7 @@ def _load(name, relative):
 HARNESS = _load("edt_mcp_stand_profile_harness", "harness.py")
 with mock.patch.dict("sys.modules", {"harness": HARNESS}):
     GOLDEN = _load("edt_mcp_stand_profile_golden", "tools/test_tools_list_golden.py")
-    IMPORT = _load("edt_mcp_stand_profile_import", "tools/test_import_project_from_file.py")
+    IMPORT = _load("edt_mcp_stand_profile_import", "tools/test_import_project_file.py")
 
 
 def _listing(*names):
@@ -42,7 +42,7 @@ class ToolSetHintTest(unittest.TestCase):
                                     _listing("list_projects"))
         self.assertIn("only in the golden: ['get_form_screenshot']", hint)
         self.assertIn("only live: -", hint)
-        self.assertIn("mcpDisabledTools=git,ask_workmate", hint)
+        self.assertIn("mcpDisabledTools=git", hint)
         self.assertIn("mcpToolPrefsMigration=15", hint)
         self.assertIn("tests/TESTING.md", hint)
 

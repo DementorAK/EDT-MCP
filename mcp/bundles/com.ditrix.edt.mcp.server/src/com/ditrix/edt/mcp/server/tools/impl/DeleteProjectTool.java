@@ -6,6 +6,7 @@
 
 package com.ditrix.edt.mcp.server.tools.impl;
 
+import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -53,7 +54,7 @@ import com.ditrix.edt.mcp.server.utils.WriteStartGate;
  * resolves the project and reports what would be removed WITHOUT changing
  * anything; only {@code confirm:true} performs the deletion.
  *
- * <p>It is the inverse of {@link ImportConfigurationFromXmlTool} (which creates a
+ * <p>It is the inverse of {@link XmlConfigurationImport} (which creates a
  * project) and the cleanup step for an import round-trip.
  */
 public class DeleteProjectTool implements IMcpTool
@@ -386,7 +387,7 @@ public class DeleteProjectTool implements IMcpTool
     /**
      * Describes the folder a content delete would erase and warns whenever it is not the project's
      * default place ({@code <workspace>/<name>}): a project imported from a git clone
-     * ({@code import_existing_project}) or created at a custom location keeps its files there, and
+     * ({@code import_project}) or created at a custom location keeps its files there, and
      * {@code deleteContent=true} would wipe that whole folder.
      *
      * @param project the project about to be deleted

@@ -2,8 +2,6 @@
 
 Each tool declares a response type (`IMcpTool.getResponseType()`), with some selecting a format per call. **The default is Markdown**: a tool without a response-type override returns an EmbeddedResource with `mimeType: text/markdown`. The non-default types and per-call variants are enumerated below; everything else is Markdown.
 
-Forwarded [`workmate_*` tools](workmate-tools.md) follow Workmate's own rules instead: a successful answer is plain text, arguments are checked by Workmate, and the annotations are destructive and open-world.
-
 ## Response format policy (Markdown vs JSON)
 
 `structuredContent`/JSON exists for clients to consume, not for the agent to read: it is justified only by verbatim round-trip of identifiers, machine-structured positions, a declared `outputSchema`, or UI-rendered data. **Markdown is the default** because it is more token-efficient and directly readable.
@@ -17,23 +15,23 @@ A tool returns **JSON** only when its result carries at least one of:
 - **(c) a declared `outputSchema`**;
 - **(d) UI-rendered data**.
 
-An action/confirmation/status result with **none** of these returns **Markdown**. `write_module_source` is the reference Markdown action tool; `revalidate_objects`, `export_configuration_to_xml`, and `import_configuration_from_xml` follow it (status + paths/counts, no round-trip data).
+An action/confirmation/status result with **none** of these returns **Markdown**. `write_module_source` is the reference Markdown action tool; `revalidate_objects`, `export_configuration_to_xml`, and `import_project` follow it (status + paths/counts, no round-trip data).
 
 Which tool families stay JSON, and why:
 
 - **metadata-writes** (`create_metadata`, `sort_metadata`, `modify_metadata`, `delete_metadata`, via `AbstractMetadataWriteTool`) — return the edited object's round-trip **FQN** *(a)*. `delete_metadata` also accepts `operations: [{action: "delete", fqn: "..."}]` instead of `fqn` for 1..100 members of one form: preview, then `confirm:true`. Its batch mode uses one model transaction/export, aggregates preflight errors with zero applied writes, and preserves committed operation indexes on export refusals. `atomic` defaults to true; false is refused. Attributes/columns, multiple containers, create/modify actions, `force:true`, `timeout` and unknown fields are unsupported. Disk-export state and written-object markers remain separate from model atomicity. See the [batch contract](../mcp/bundles/com.ditrix.edt.mcp.server/guides/delete_metadata.md#atomic-single-form-batch).
 - **debug / profiling tools** — return launch / application / breakpoint IDs and live session state consumed by follow-up calls *(a)*;
 - **`validate_query`** — returns the error **line/column** *(b)*; complete native DBView validation reports `VALID`, `INVALID`, or `PARTIAL`; query-bearing DCS/DynamicList writes share this validator and refuse proven errors before mutation.
-- **`list_configurations`** — returns config **identities** consumed by other tools *(a)*;
+- **`list_launch_configs`** — returns config **identities** consumed by other tools *(a)*;
 - **`clean_project`** / **`update_database`** / **`infobase_sessions`** — return machine-readable status whose JSON shape is asserted by e2e *(d-like contract)*.
 
 Errors are reported the same way regardless of a tool's normal format — see the **Error contract** below.
 
-- **Markdown tools** (the default): tools without another response type below, delivered as an EmbeddedResource with `mimeType: text/markdown`. Examples include module/source reads, metadata details, code search, reference navigation, comparison, profiling results, job polling, YAXUnit reports, XML import/export and translation tools.
+- **Markdown tools** (the default): tools without another response type below, delivered as an EmbeddedResource with `mimeType: text/markdown`. Examples include module/source reads, metadata details, code search, reference navigation, comparison, profiling results, job polling and project import/export.
 - **YAML tools**: `get_configuration_properties` — returns a human-readable YAML body as an EmbeddedResource (resource named `*.yaml`, `mimeType: text/yaml`).
-- **JSON tools** (return JSON with `structuredContent`): `adopt_metadata_object`, `apply_quick_fix`, `build_external_objects`, `business_process_route_map`, `clean_project`, `client_ui_action`, `clone_metadata_object`, `clone_metadata_set`, `create_git_branch`, `create_infobase`, `create_launch_config`, `create_metadata`, `create_project`, `debug_pause`, `debug_status`, `delete_infobase`, `delete_launch_config`, `delete_metadata`, `delete_project`, `enable_toolset`, `evaluate_expression`, `export_common_picture`, `get_applications`, `get_bm_activity`, `get_client_ui`, `get_content_assist`, `get_event_log`, `get_mcp_history`, `get_outgoing_structures`, `get_server_status`, `get_variables`, `git`, `infobase_extensions`, `infobase_sessions`, `launch`, `list_breakpoints`, `list_configurations`, `list_toolsets`, `modify_metadata`, `project_checks`, `remove_breakpoint`, `resume`, `resync_to_disk`, `set_branch_infobase`, `set_breakpoint`, `set_error_breakpoint`, `set_infobase_credentials`, `set_variable`, `sort_metadata`, `start_profiling`, `step`, `stop_profiling`, `switch_git_branch`, `update_database`, `validate_form_model`, `validate_query`, `wait_for_break`.
-- **Per-call formats**: `list_projects` defaults to Markdown and returns JSON for `format=json`; `get_project_errors` returns JSON for nonempty `objectFqns` and Markdown otherwise; `dcs` defaults to Markdown and returns a JSON page envelope for bare-schema `get` with `format=xml`. Inspect the result mode before assuming one uniform envelope.
-- **Text tools** (plain text): `get_edt_version`, `get_form_layout_snapshot`.
+- **JSON tools** (return JSON with `structuredContent`): `adopt_metadata_object`, `apply_quick_fix`, `build_external_objects`, `business_process_route_map`, `clean_project`, `client_ui_action`, `clone_metadata`, `create_git_branch`, `create_infobase`, `create_launch_config`, `create_metadata`, `create_project`, `debug_pause`, `debug_status`, `delete_infobase`, `delete_launch_config`, `delete_metadata`, `delete_project`, `evaluate_expression`, `get_applications`, `get_bm_activity`, `get_client_ui`, `get_content_assist`, `get_event_log`, `get_mcp_history`, `get_server_status`, `get_variables`, `git`, `infobase_extensions`, `infobase_sessions`, `launch`, `list_breakpoints`, `list_launch_configs`, `modify_metadata`, `profiling`, `project_checks`, `remove_breakpoint`, `resume`, `resync_to_disk`, `set_branch_infobase`, `set_breakpoint`, `set_error_breakpoint`, `set_infobase_credentials`, `set_variable`, `sort_metadata`, `step`, `switch_git_branch`, `toolsets`, `update_database`, `validate_form_model`, `validate_query`, `wait_for_break`.
+- **Per-call formats**: `list_projects` defaults to Markdown and returns JSON for `format=json`; `get_project_errors` returns JSON for nonempty `objectFqns` and Markdown otherwise; `get_common_pictures` returns JSON with an image for `fqn` and a Markdown list without it; `dcs` defaults to Markdown and returns a JSON page envelope for bare-schema `get` with `format=xml`. Inspect the result mode before assuming one uniform envelope.
+- **Text tools** (plain text): `get_form_layout_snapshot`.
 - **Image tools**: `get_client_screenshot`, `get_form_screenshot` and `get_template_screenshot` return rendered PNG images as EmbeddedResources with an `image/*` `mimeType`.
 
 ## Saved-module query validation
@@ -110,7 +108,7 @@ Every tool in the `tools/list` response carries an `annotations` object with the
 | `readOnlyHint` | The tool does not modify the workspace | `true` for `get_*` / `list_*` / `read_*` / `search_*` / `find_*` / `validate_*` and for `go_to_definition`, `debug_status`, `wait_for_break`; `false` for write and destructive tools |
 | `idempotentHint` | Repeating the call has no additional effect | `true` for the read-only tools above |
 | `destructiveHint` | The tool may perform a destructive or irreversible update | `true` for tools such as `delete_metadata`, `update_database`, `infobase_sessions`, `rename_metadata_object`, `delete_project`, and `cancel_job` |
-| `openWorldHint` | The tool interacts with an external/open world | `true` for `git` (`push` / `pull` / `fetch` reach a remote), `ask_workmate` and every `workmate_*` tool; `false` for the others |
+| `openWorldHint` | The tool interacts with an external/open world | `true` for `git` (`push` / `pull` / `fetch` reach a remote); `false` for the others |
 
 Only hints that apply are emitted; unset hints are omitted from the JSON. Tools that write but are not destructive (for example `write_module_source`, `create_metadata`) carry `readOnlyHint: false` and `destructiveHint: false`.
 

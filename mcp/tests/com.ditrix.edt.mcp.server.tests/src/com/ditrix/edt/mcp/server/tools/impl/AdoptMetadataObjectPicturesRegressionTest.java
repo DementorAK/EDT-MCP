@@ -1231,7 +1231,7 @@ public class AdoptMetadataObjectPicturesRegressionTest extends AdoptMetadataObje
         JsonObject result = run(FORM_FQN);
         assertRefusal(result, "missing:/base/Form.form", "clean_project"); //$NON-NLS-1$ //$NON-NLS-2$
         assertTrue(result.get("error").getAsString().contains("get_metadata_details")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertFalse(result.get("error").getAsString().contains("list_common_pictures")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertFalse(result.get("error").getAsString().contains("get_common_pictures")); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     @Test

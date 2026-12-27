@@ -131,7 +131,6 @@ tests/tests/src/Catalogs/Catalog/Forms/ItemForm/Form.form:FormCommandBar
 tests/tests/src/Catalogs/tests_ExtOnly/tests_ExtOnly.mdo:ExtValue
 tests/tests/src/Catalogs/tests_ExtOnly/tests_ExtOnly.mdo:tests_ExtOnly
 tests/tests/src/CommonModules/Calc/Calc.mdo:Calc
-tests/tests/src/CommonModules/tests_FailureDemo/tests_FailureDemo.mdo:tests_FailureDemo
 tests/tests/src/CommonModules/tests_MathHelper/tests_MathHelper.mdo:tests_MathHelper
 tests/tests/src/CommonModules/tests_SampleTests/tests_SampleTests.mdo:tests_SampleTests
 tests/tests/src/Configuration/Configuration.mdo:English

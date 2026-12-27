@@ -70,7 +70,7 @@ public final class McpConstants
     public static final String PROXY_CLIENT_NAME = "edt-mcp-proxy"; //$NON-NLS-1$
 
     /** Who maintains and supplies this build (a fork). */
-    public static final String AUTHOR = "Kinash Dmitry <dv.kinash@gmail.com>"; //$NON-NLS-1$
+    public static final String AUTHOR = "Kinash Dmitry"; //$NON-NLS-1$
 
     /** Authors of the original project this fork is based on. */
     public static final String ORIGINAL_AUTHORS = "DitriX, Diversus23, Jimmo910"; //$NON-NLS-1$

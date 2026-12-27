@@ -20,12 +20,15 @@ from harness import (
     assert_error,
     assert_error_quality,
     assert_no_diff,
+    assert_not_contains,
+    assert_tree_unchanged,
     assert_ok,
     call,
     e2e_test,
     poll_disk_contains,
     read_disk,
     settle_or_fail,
+    tree_snapshot,
     wait_for_project_ready,
 )
 
@@ -95,6 +98,27 @@ def test_apply_metadata_changes_two_typos_both_named_zero_writes():
 
 
 @e2e_test(tool="apply_metadata_changes", kind="write-metadata")
+def test_apply_metadata_changes_unknown_kinds_in_later_steps_refused_before_mutation():
+    settle_or_fail("apply_metadata_changes unknown kinds")
+    r = call("apply_metadata_changes", {"projectName": PROJECT, "operations": [
+        {"action": "create", "fqn": "Catalog.E2EBatchKind"},
+        {"action": "create", "fqn": "Catalog.E2EBatchKind.Attribute.Weight"},
+        {"action": "create", "fqn": "Catalogue.E2EBatchKind2"},
+        {"action": "create", "fqn": "Catalog.E2EBatchKind.Atribute.Height"},
+    ], "confirm": True})
+    data = r.structured
+    assert data.get("success") is False and data.get("reason") == "invalidBatch", data
+    assert [(e["operationIndex"], e["reason"]) for e in data["errors"]] == [
+        (2, "invalidArgument"), (3, "invalidArgument")], data
+    assert_contains(data["errors"][0]["error"], "Unknown metadata type 'Catalogue'", "the unknown type is named")
+    assert_contains(data["errors"][1]["error"], "has no 'Atribute' members. It accepts: Attribute", "and the kind")
+    assert data["completedSteps"] == [] and data["notExecutedSteps"] == [0, 1], data
+    assert data["persistenceState"] == "unchanged" and data["retry"]["safe"] is True, data
+    assert "E2EBatchKind" not in _catalogs(), "nothing of a refused batch may be written"
+    assert_no_diff("a refused batch writes nothing")
+
+
+@e2e_test(tool="apply_metadata_changes", kind="write-metadata")
 def test_apply_metadata_changes_unknown_field_inside_operation_refused_before_mutation():
     settle_or_fail("apply_metadata_changes unknown field")
     r = call("apply_metadata_changes", {"projectName": PROJECT, "operations": [
@@ -158,6 +182,33 @@ def test_apply_metadata_changes_failure_at_step_three_reports_completed_failed_a
     poll_disk_contains(_mdo(top), "<name>Weight</name>", ctx="steps 0-1 stay applied on disk")
     text = _catalogs()
     assert top in text and "E2EBatchNeverRuns" not in text, text
+
+
+@e2e_test(tool="apply_metadata_changes", kind="write-metadata")
+def test_apply_metadata_changes_predefined_hierarchy_refusal_stops_before_writing():
+    owner = "Catalog.Catalog"
+    plain = owner + ".Predefined.E2EPlain"
+    assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": plain}), "seed plain item")
+    assert_contains(read_disk(_mdo("Catalog")), "<name>E2EPlain</name>")
+    before = tree_snapshot()
+    for action, fqn in (("create", owner + ".Predefined.E2EGroup"), ("modify", plain)):
+        steps = [{"action": action, "fqn": fqn, "properties": [{"name": "description", "value": "Changed"},
+                                                              {"name": "isFolder", "value": True}]},
+                 {"action": "create", "fqn": owner + ".Predefined.E2ESkipped"}]
+        data = _apply(steps, "refuse a folder in a flat catalog")
+        assert data["success"] is False and data["action"] == "stopped", data
+        assert data["completedSteps"] == [] and data["notExecutedSteps"] == [1], data
+        assert "mutationCommitted" not in data and "mutationOutcomeUnknown" not in data, data
+        failed = data["failedStep"]
+        assert failed["index"] == 0 and failed["reason"] == "stepFailed" and failed["fqn"] == fqn, data
+        assert_error_quality(failed["message"], names=[owner, "is not hierarchical"],
+                             suggests=["plain item at the top level"])
+        assert_tree_unchanged(before, "refused " + action + " step")
+        details = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [owner]})
+        assert_ok(details, "read back the flat catalog")
+        assert_contains(details.text, "| E2EPlain | - | E2EPlain | - | No | - |")
+        assert_not_contains(details.text, "E2EGroup")
+        assert_not_contains(details.text, "E2ESkipped")
 
 
 @e2e_test(tool="apply_metadata_changes", kind="write-metadata")

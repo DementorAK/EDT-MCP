@@ -72,21 +72,15 @@ public class ReadOnlyPresetVisibilityTest
     }
 
     @Test
-    public void testAnalysisOnlyHidesTheWritersAndKeepsTheAnalysisTools()
+    public void testReadOnlyHidesTheWritersAndKeepsTheAnalysisTools()
     {
-        assertReadOnlyVisibility(ToolPreset.ANALYSIS_ONLY);
+        assertReadOnlyVisibility(ToolPreset.READ_ONLY);
     }
 
     @Test
-    public void testCodeReviewHidesTheWritersAndKeepsTheAnalysisTools()
+    public void testStandardStillAdvertisesAllSixWriters()
     {
-        assertReadOnlyVisibility(ToolPreset.CODE_REVIEW);
-    }
-
-    @Test
-    public void testDevelopmentStillAdvertisesAllSixWriters()
-    {
-        service.applyPreset(ToolPreset.DEVELOPMENT);
+        service.applyPreset(ToolPreset.STANDARD);
         assertTrue(visibleNames().containsAll(WRITERS));
         assertTrue(registry.isToolEnabled("switch_git_branch"));
         assertFalse("the default-off git command stays off", visibleNames().contains("git"));
@@ -104,7 +98,7 @@ public class ReadOnlyPresetVisibilityTest
         }
         assertTrue(preset + " must keep the analysis and visibility tools",
             visible.containsAll(Set.of("revalidate_objects", "list_git_branches",
-                "compare_configurations", "enable_toolset", "get_comparison_node")));
+                "compare_configurations", "toolsets", "get_comparison_node")));
     }
 
     private Set<String> visibleNames()

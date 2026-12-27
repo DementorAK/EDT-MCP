@@ -6,7 +6,6 @@
 
 package com.ditrix.edt.mcp.server.settings;
 
-import com.ditrix.edt.mcp.server.utils.privacy.PiiRuleCodec;
 
 /**
  * Plugin preference constants.
@@ -45,40 +44,7 @@ public final class PreferenceConstants
     /** Default plain text mode (disabled - use embedded resources by default) */
     public static final boolean DEFAULT_PLAIN_TEXT_MODE = false;
 
-    // === Navigator preferences ===
-
-    /** Enable this plugin's Navigator tree-structure contributions. */
-    public static final String PREF_ENHANCE_NAVIGATOR = "navigator.enhance"; //$NON-NLS-1$
-
-    /** Default: preserve the current enhanced Navigator behavior. */
-    public static final boolean DEFAULT_ENHANCE_NAVIGATOR = true;
-    
-    // === Tag decoration preferences ===
-    
-    /** Show tags in navigator tree */
-    public static final String PREF_TAGS_SHOW_IN_NAVIGATOR = "tags.showInNavigator"; //$NON-NLS-1$
-    
-    /** Tag decoration style */
-    public static final String PREF_TAGS_DECORATION_STYLE = "tags.decorationStyle"; //$NON-NLS-1$
-    
-    /** Decoration style: show all tags as suffix */
-    public static final String TAGS_STYLE_SUFFIX = "suffix"; //$NON-NLS-1$
-    
-    /** Decoration style: show only first tag */
-    public static final String TAGS_STYLE_FIRST_TAG = "firstTag"; //$NON-NLS-1$
-    
-    /** Decoration style: show tag count */
-    public static final String TAGS_STYLE_COUNT = "count"; //$NON-NLS-1$
-    
-    /** Default: show tags in navigator */
-    public static final boolean DEFAULT_TAGS_SHOW_IN_NAVIGATOR = true;
-    
-    /** Default decoration style */
-    public static final String DEFAULT_TAGS_DECORATION_STYLE = TAGS_STYLE_SUFFIX;
-
     // === Tool enablement preferences ===
-
-    public static final String PREF_WORKMATE_TOOLS = "mcpWorkmateTools";
 
     /** Comma-separated list of disabled tool names */
     public static final String PREF_DISABLED_TOOLS = "mcpDisabledTools"; //$NON-NLS-1$
@@ -129,17 +95,22 @@ public final class PreferenceConstants
      * 30 = recorded read-only profiles gain {@code apply_metadata_changes}.
      * 31 = recorded read-only profiles exclude semantic indexing; Analysis Only also excludes semantic search.
      * 32 = recorded read-only profiles disable the client tools ({@code get_client_ui} and others).
+     * 33 = recorded read-only profiles disable {@code move_methods}, and the client tools once more: the original
+     * project numbers its {@code move_methods} step 32, so its profiles never ran step 32 of this fork.
      */
-    public static final int TOOL_PREFS_MIGRATION_VERSION = 32;
+    public static final int TOOL_PREFS_MIGRATION_VERSION = 33;
 
-    /** Explicit opt-ins: raw git commands, the external Workmate agent and buffered form screenshots. */
+    /** Set once the stored tool settings are carried over to the merged tools and presets of fork version 1.2.0. */
+    public static final String PREF_TOOL_SECTIONS_MIGRATED = "mcpToolSectionsMigrated"; //$NON-NLS-1$
+
+    /** Explicit opt-ins: raw git commands and buffered form screenshots. */
     public static final String DEFAULT_DISABLED_TOOLS = String.join(",", ToolPolicy.DEFAULT_DISABLED); //$NON-NLS-1$
 
     // === Progressive tool disclosure (dynamic toolsets) ===
 
     /**
      * Progressive tool disclosure: when on, {@code tools/list} exposes only the
-     * core toolset (plus toolsets enabled at runtime via {@code enable_toolset}),
+     * core toolset (plus toolsets enabled at runtime via {@code toolsets}),
      * shrinking the always-loaded surface. When off (default), every enabled tool
      * is listed exactly as before.
      */
@@ -161,54 +132,6 @@ public final class PreferenceConstants
 
     /** Default auth token (empty = authentication disabled) */
     public static final String DEFAULT_AUTH_TOKEN = ""; //$NON-NLS-1$
-
-    // === PII redaction preferences ===
-
-    /**
-     * Master toggle for the PII redactor: when on, the result of every tool
-     * flagged {@code returnsInfobaseData()} is passed through the redactor before it
-     * leaves the server. The env kill-switch {@code EDT_MCP_PII_REDACTION}
-     * (on/off) overrides this store value (see {@code PiiRedactionSettings}).
-     */
-    public static final String PREF_PII_REDACTION_ENABLED = "mcpPiiRedactionEnabled"; //$NON-NLS-1$
-
-    /**
-     * Default: PII redaction OFF, so infobase tool output is byte-identical to a
-     * build without this feature until the user (or the env switch) turns it on.
-     */
-    public static final boolean DEFAULT_PII_REDACTION_ENABLED = false;
-
-    /**
-     * The user-configurable PII rule table, serialized as JSON. It replaces the old
-     * hard-coded detection: the attribute-name dictionary and the content-regex
-     * backstop are now driven by this table so an operator can add, remove or retune
-     * rules from the Privacy preferences panel without a rebuild. The value is parsed
-     * by {@code PiiRuleCodec}; {@link PiiRuleSettings} resolves it (with caching and a
-     * headless default fallback) for the redactor.
-     */
-    public static final String PREF_PII_RULES_JSON = "mcpPiiRules"; //$NON-NLS-1$
-
-    /**
-     * Default rule table: the bundled default rules serialized to JSON
-     * ({@link PiiRuleCodec#loadBundledDefaults()} re-encoded via {@code PiiRuleCodec.encode}),
-     * which reproduce the previous hard-coded
-     * PII detection. The packaged {@code pii-defaults.json} is the single source of
-     * truth; this constant is its serialized form so an untouched store, and a headless
-     * context with no store, both resolve to the same bundled rule set.
-     */
-    public static final String DEFAULT_PII_RULES_JSON =
-        PiiRuleCodec.encode(PiiRuleCodec.loadBundledDefaults());
-
-    /**
-     * Salt for the PII pseudonymiser HMAC. When non-empty, the pseudonym tokens become
-     * stable across server runs (deterministic key); the empty default keeps the
-     * per-run random key, so tokens are stable within a run but NOT linkable across
-     * runs. Resolved by {@link PiiRuleSettings#currentSalt()}.
-     */
-    public static final String PREF_PII_SALT = "mcpPiiSalt"; //$NON-NLS-1$
-
-    /** Default salt (empty): keep the per-run random pseudonymiser key. */
-    public static final String DEFAULT_PII_SALT = ""; //$NON-NLS-1$
 
     private PreferenceConstants()
     {

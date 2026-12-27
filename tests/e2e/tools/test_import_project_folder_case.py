@@ -41,11 +41,11 @@ def _assert_case_refusal(result, requested):
                             "no shared default folder is claimed for a project outside it")
 
 
-@e2e_test(tool="import_configuration_from_xml", kind="action")
+@e2e_test(tool="import_project", kind="action")
 def test_a_name_differing_only_by_case_from_an_existing_project_is_refused_on_a_case_insensitive_fs():
     requested = PROJECT.lower() if PROJECT.lower() != PROJECT else PROJECT.upper()
     result = import_xml_call({
-        "importPath": rooted(REPO_ROOT),
+        "path": rooted(REPO_ROOT),
         "projectName": requested,
         # REPO_ROOT has no Configuration.xml. This assertion forces a harmless dump-kind refusal
         # on a case-sensitive host, even when the EDT CLI API is installed.
@@ -60,14 +60,14 @@ def test_a_name_differing_only_by_case_from_an_existing_project_is_refused_on_a_
     assert_no_diff("a refused XML import changes no fixture")
 
 
-@e2e_test(tool="import_project_from_file", kind="action")
+@e2e_test(tool="import_project", kind="action")
 def test_a_taken_name_differing_only_by_case_is_refused_at_once():
     requested = PROJECT.lower() if PROJECT.lower() != PROJECT else PROJECT.upper()
-    result = call("import_project_from_file", {
-        "filePath": rooted(os.path.join(REPO_ROOT, "tests", "ImportFiles", "TestConfiguration.cf")),
+    result = call("import_project", {
+        "path": rooted(os.path.join(REPO_ROOT, "tests", "ImportFiles", "TestConfiguration.cf")),
         "projectName": requested,
         # Keep the case-sensitive positive control non-mutating on stands with a platform too.
-        "platformVersion": "0.0.1",
+        "converterVersion": "0.0.1",
     })
     if os.path.isdir(PROJECT_DIR.swapcase()):
         _assert_case_refusal(result, requested)

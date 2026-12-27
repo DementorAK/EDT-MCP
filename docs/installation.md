@@ -125,20 +125,26 @@ The stdio bootstrap starts EDT when needed on Windows; on Linux it attaches only
 
 ## Configuration
 
-Go to **Window → Preferences → MCP Server**. The settings page has General, Tools, History and Privacy tabs:
+Go to **Window → Preferences → MCP Server**. The settings page has General, Tools, History and Skills tabs:
 
 > [!NOTE]
-> **Display language.** The settings page and the tag dialogs are bilingual (Russian / English) and follow the Eclipse/EDT display language — the same `-nl` launch argument (or OS locale) that localizes the rest of EDT. Launch EDT with `-nl ru` for Russian or `-nl en` for English; any other locale falls back to English. The MCP tool surface itself (tool names, descriptions and errors) stays English regardless, as it is the AI wire contract.
+> **Display language.** The settings page is bilingual (Russian / English) and follows the Eclipse/EDT display language — the same `-nl` launch argument (or OS locale) that localizes the rest of EDT. Launch EDT with `-nl ru` for Russian or `-nl en` for English; any other locale falls back to English. The MCP tool surface itself (tool names, descriptions and errors) stays English regardless, as it is the AI wire contract.
 
 ### General Tab
+
+The tab has four groups:
+
+- **Connection**: MCP over HTTP, transport status and the connection configuration button.
+- **Safety**: UI navigation, allowed roots, the consent level of destructive operations and the confirmation wait. See [Security](security.md).
+- **Updates**: how often to check for a new release, and **Check now**.
+- **Advanced**: plain text mode and the check descriptions folder.
+
+The settings in detail:
 
 - **Enable MCP over HTTP**: On by default. The **MCP over HTTP** group contains the port (default: 8765), auto-start, remote access, auth token, HTTP status, Start/Stop/Restart, endpoint and **Copy URL**. Clearing the checkbox hides these controls; Apply stops HTTP. Enabling it and applying starts HTTP only when auto-start is selected; otherwise use Start. No EDT restart is needed. IPC remains independent.
 - **Check descriptions folder**: Optional override for the check descriptions that ship with the plugin. Leave it empty to use the bundled ones; point it at a folder to replace or translate individual checks (a file found there wins, per check)
 - **Auto-start** (HTTP group): Off by default. Start HTTP on EDT launch when HTTP is enabled. `EDT_MCP_AUTO_START=true` overrides both saved switches for CI; a launch with `-Dedt.mcp.stdioOnly=true` still suppresses HTTP auto-start without changing preferences.
 - **Plain text mode (Cursor compatibility)**: Default delivery for HTTP and stdio; stays visible when HTTP is off. `/mcp/plaintext` overrides it for that HTTP client. Stdio launcher arguments `-resultMode plaintext` or `-resultMode structured` override it for that bridge. Plaintext puts the complete payload in `content[0].text`; JSON results also retain `structuredContent`. No override changes the preference or another client.
-- **Enhance Navigator**: Controls this plugin’s contributions to the Navigator tree (groups and their filter). Turn it off to resolve conflicts with another plugin that patches the same panel
-- **Show tags in Navigator**: Display tags as decorations in the Navigator tree
-- **Tag decoration style**: How tags are displayed — all tags as suffix, first tag only, or tag count
 - **Connection configuration**: One button outside the HTTP group reads **Copy HTTP config** or **Copy stdio .mcp.json**. It switches immediately with the checkbox: HTTP off selects stdio; a stdio-only launch also selects stdio while HTTP is stopped; otherwise it selects HTTP. The HTTP entry uses the running port (or the pending port when stopped) and the saved auth token, never an unsaved token. It uses the `mcpServers` + `type`/`url` shape (Cursor, VS Code, Claude Code); **Cline** and **Antigravity** need the shapes in [client setup](clients.md). A saved token is included as an `Authorization` header, so treat the copied text as a secret.
 - **Transport status**: An always-visible **stdio: ready/unavailable** line reports the local IPC listener, matching `get_server_status.transports.ipc`. HTTP status stays inside its group. A stdio-only launch shows a note there while HTTP is stopped. The status-bar indicator is green when either listener is serving, and its tooltip reports both transports. Restore Defaults re-enables and reveals HTTP without saving until Apply.
 
@@ -146,9 +152,9 @@ Go to **Window → Preferences → MCP Server**. The settings page has General, 
 
 ### Tools Tab
 
-Manage which tools are available to AI assistants. Tools are organized into groups that can be enabled or disabled together. See [Tool Management](tool-management.md#tool-management) for details.
+Manage which tools are available to AI assistants. Tools are organized into ten sections that can be enabled or disabled together. See [Tool Management](tool-management.md#tool-management) for details.
 
-The **Progressive disclosure** checkbox below the tool tree (off by default) lists only the core toolset until the client reveals more. See [Progressive Tool Disclosure](tool-management.md#progressive-tool-disclosure-dynamic-toolsets) for which clients gain from it.
+The **Progressive disclosure** checkbox below the tool tree (off by default) lists only the **Projects & Server** section until the client reveals more. See [Progressive Tool Disclosure](tool-management.md#progressive-tool-disclosure-dynamic-toolsets) for which clients gain from it.
 
 ![MCP Server Tools tab](../img/SettingsTools.png)
 

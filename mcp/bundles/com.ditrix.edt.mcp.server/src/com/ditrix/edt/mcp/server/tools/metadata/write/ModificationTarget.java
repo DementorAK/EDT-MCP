@@ -113,7 +113,7 @@ public final class ModificationTarget
             normFqn = resolved.fqn;
         }
         // A nested subsystem goes on under its canonical chain, whatever language the tokens were
-        // typed in: the reply and the routing downstream name it the way EDT and list_subsystems do.
+        // typed in: the reply and the routing downstream name it the way EDT and get_subsystems do.
         return ResolvedTarget.of(node, nested ? resolved.fqn : normFqn);
     }
 

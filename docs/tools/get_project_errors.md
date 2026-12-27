@@ -1,6 +1,6 @@
 # get_project_errors
 
-Find detailed validation errors and warnings in an EDT project. Parameters and examples: get_tool_guide('get_project_errors').
+Find validation errors and warnings in an EDT project, or count them with groupBy. Parameters and examples: get_tool_guide('get_project_errors').
 
 Skill: `edt-work-through-tools`: load it by name, or resources/read `skill://edt-work-through-tools/SKILL.md`.
 
@@ -15,18 +15,20 @@ Skill: `edt-work-through-tools`: load it by name, or resources/read `skill://edt
 | limit | — | integer | Max problems per page; default 100, max 1000 (optional) |
 | offset | — | integer | Skip this many matching problems - the next page; default 0 (optional) |
 | responseFormat | — | string (one of: concise, detailed) | Output verbosity (optional): concise (default) = leaner table; detailed = adds stored Offset/Length and 'Has docs' |
+| groupBy | — | string (one of: project, check, module, object) | Count instead of listing (optional): 'project' = totals by project and severity; 'check', 'module' or 'object' = one table of groups. Not with objects, objectFqns, limit, offset or responseFormat |
+| top | — | integer | Groups shown with groupBy check, module or object; default 25, max 1000 (optional) |
 | modules | — | array | Modules as {fqn, moduleType} items; omit moduleType when the object has only one module. moduleType: One of Module, ObjectModule, ManagerModule, RecordSetModule, ValueManagerModule, CommandModule, ManagedApplicationModule, OrdinaryApplicationModule, SessionModule, ExternalConnectionModule; Russian names accepted. |
 
 ## Guide
-Lists EDT configuration problems (validation markers: the same set EDT shows in its *Configuration Problems* view) as a Markdown table, with optional filters. All parameters are optional; with none, every problem across every project is listed, one page of `limit` rows at a time: the report always says how many problems match in total and which `offset` fetches the next page.
+Lists EDT configuration problems (validation markers: the same set EDT shows in its *Configuration Problems* view) as a Markdown table, with optional filters, or counts them with `groupBy`. All parameters are optional; with none, every problem across every project is listed, one page of `limit` rows at a time: the report always says how many problems match in total and which `offset` fetches the next page.
 
 ## When to use
 - Triage validation errors/warnings after editing code or metadata.
 - Get a structural locator (`fqn` + `moduleType` + `Line`) for a BSL problem to feed straight into `read_module_source` or `set_breakpoint`.
 - Narrow to one object (`objects` for a loose fragment, `objectFqns` for an exact address), one check (`checkId`) or one severity band (`severity`) while iterating on a fix.
 - Verify that the objects you are about to filter on actually exist: `objectFqns` reports every address that resolves to nothing.
-- For just the totals (counts per severity, no detail) prefer `get_problem_summary`; it also counts by check, module or object (`groupBy`).
-- On a large project, start from the overview and then ask precisely: `get_problem_summary` with `groupBy: "check"` lists every check code with its count and how many modules it hits; `groupBy: "module"` lists the modules with their counts and top checks (add `checkId` to see the modules of ONE check, `modules` to see the checks of chosen modules); then call this tool with that `checkId` and `modules`.
+- "Is this project clean?", "did the count go down?", "which checks fire most?", "which modules are worst?": count with [`groupBy`](#counting-groupby) instead of paging through rows.
+- On a large project, start from the overview and then ask precisely: `groupBy: "check"` lists every check code with its count and how many modules it hits; `groupBy: "module"` lists the modules with their counts and top checks (add `checkId` to see the modules of ONE check, `modules` to see the checks of chosen modules); then list the problems with that `checkId` and `modules`, without `groupBy`.
 
 ## Parameter details
 - `projectName` - EDT project name. Omit to scan all projects. An unknown project returns an error; a closed one is refused (`Project is closed`); a project still indexing returns a not-ready error.
@@ -40,7 +42,7 @@ Lists EDT configuration problems (validation markers: the same set EDT shows in 
 - `responseFormat` - `concise` (default) or `detailed`. `concise` trims tokens by dropping the secondary `Has docs` column; every actionable column (`Description`, `Location`, `fqn`, `moduleType`, `Line`, `Check code`, `Fix registered`) and the unresolved-marker warnings are kept. `detailed` adds `Has docs` (true when `get_check_description` has detail for that check). An absent/unrecognized value defaults to `concise`.
 
 ## Output columns
-`Description` | `Location` | `fqn` | `moduleType` | `Line` | `Check code` | `Fix registered` | (`Has docs`, detailed only). `fqn` + `moduleType` + `Line` are filled for a problem in a BSL module (empty for metadata-only problems). A file outside the metadata tree (`.project`, `DT-INF/PROJECT.PMF`, a base form's module) shows its project-relative name in `fqn` and `outsideMetadata` in `moduleType`; the `objectFqns` payload rows carry `file` + `outsideMetadata: true` instead. `Check code` shows the symbolic id when known, else the short UID. `Fix registered=yes` means the check's TYPE has an official EDT auto-fix registered — it is NOT a promise that this exact marker will produce an applicable fix (context-specific filtering inside `apply_quick_fix` can still yield none for a particular occurrence even when its check type is registered here). Pass that row's `Check code` (+ `fqn`, `moduleType`, `Line` to narrow) to **`apply_quick_fix`** to try applying it (EDT markers have no opaque per-marker id); read its error if it turns out not to be applicable. `Has docs=true` means `get_check_description` has detail for that check (`Has docs` appears only with `responseFormat: detailed`).
+`Description` | `Location` | `fqn` | `moduleType` | `Line` | `Check code` | `Fix registered` | (`Has docs`, detailed only). `fqn` + `moduleType` + `Line` are filled for a problem in a BSL module (empty for metadata-only problems). A file outside the metadata tree (`.project`, `DT-INF/PROJECT.PMF`, a base form's module) shows its project-relative name in `fqn` and `outsideMetadata` in `moduleType`; the `objectFqns` payload rows carry `file` + `outsideMetadata: true` instead. `Check code` shows the symbolic id when known, else the short UID. `Fix registered=interactive` means all registered fixes require the IDE. `Fix registered=yes` means the check has a potentially automated fix registered — it is NOT a promise that this exact marker will produce an applicable fix (context-specific filtering inside `apply_quick_fix` can still yield none for a particular occurrence even when its check type is registered here). Pass that row's `Check code` (+ `fqn`, `moduleType`, `Line` to narrow) to **`apply_quick_fix`** to try applying it (EDT markers have no opaque per-marker id); read its error if it turns out not to be applicable. `Has docs=true` means `get_check_description` has detail for that check (`Has docs` appears only with `responseFormat: detailed`).
 
 ## Exact addressing (`objectFqns`)
 Use this when the address is something you believe exists and a wrong answer would mislead you. Each entry must be the FULL address of ONE model node; the tool resolves it with the same resolvers the write tools use, and only the addresses that resolved scope the marker scan.
@@ -57,7 +59,7 @@ The response carries, next to the Markdown `report`:
 - `objectsResolved` - the addresses that resolved and therefore scoped the scan;
 - `objectsNotFound` - the addresses that resolve to nothing. A partial miss is normal and is reported next to the results: two addresses, one good and one misspelt, return the good one's problems AND name the misspelt one.
 - `problemsFound` / `problemsTotal` / `hasMore` / `nextOffset` - the rows of this page, the matches over every page, whether more remain, and the `offset` that fetches them;
-- `objectsUnsupported` - `{fqn, reason}` for an address this filter cannot scope at all. Today that is exactly the XDTO MEMBER shapes (`XDTOPackage.P.ObjectType.T`, `XDTOPackage.P.Property.N`, `XDTOPackage.P.ObjectType.T.Property.N`): EDT reports every problem of a package on the package itself (`XDTOPackage.P.Package`), so a member address can never match a marker. That is a different fact from "this member does not exist", so it is never reported as `objectsNotFound` - scope to `XDTOPackage.P`, or call `validate_xdto_package`.
+- `objectsUnsupported` - `{fqn, reason}` for an address this filter cannot scope at all. Today that is exactly the XDTO MEMBER shapes (`XDTOPackage.P.ObjectType.T`, `XDTOPackage.P.Property.N`, `XDTOPackage.P.ObjectType.T.Property.N`): EDT reports every problem of a package on the package itself (`XDTOPackage.P.Package`), so a member address can never match a marker. That is a different fact from "this member does not exist", so it is never reported as `objectsNotFound` - scope to `XDTOPackage.P`.
 
 Matching is segment-boundary scoped: a problem belongs to a resolved address when its location IS that address or something strictly under it (so `CommonModule.Calc` also catches the `CommonModule.Calc.Module` problems, and a form catches its whole content).
 
@@ -80,7 +82,22 @@ For an EXACT `objectFqns` address the offset is known, so the structural segment
 
 For a LOOSE `objects` fragment the offset is NOT known - the entry may start on a type, on a nested kind, or on a name - so the fragment is expanded at BOTH segment offsets. One of those readings treats the odd segments as structural, which means a name that happens to spell a kind token can be translated: filtering by `Catalog.Form` will also select a sibling catalog named `Форма`. That is the over-match any substring filter risks, never a claim about existence. When you need the exact object, use `objectFqns`.
 
+## Counting (`groupBy`)
+With `groupBy` the answer is Markdown with counts only, never single problems. `projectName`, `severity`, `checkId` and `modules` narrow it the same way (`modules` needs `projectName`); `objects`, `objectFqns`, `limit`, `offset` and `responseFormat` are refused.
+
+- `project` - an **Overall Totals** table (one row per severity plus TOTAL) and, when more than one project is included, a **By Project** table with the same severity columns. Without problems: "No problems found."
+- `check` - one row per check with its most severe severity, `Fix registered` (`interactive` for IDE-only fixes, `yes` for a potentially automated fix) and how many modules it hits.
+- `module` - one row per module, named by `fqn` + `moduleType`, with its top 3 checks. Every problem without a BSL module goes into one `-` row.
+- `object` - one row per top object in canonical English, with its top 3 checks: `Справочник.X.Форма.Y.Форма` and `Catalog.X.Form.Y.Form` both count under `Catalog.X`, so the key can be passed to `objects`. Markers with an unresolvable location form one `<unresolved>` row.
+
+`top` - how many groups of `check`, `module` or `object` to show (default 25, max 1000), sorted by count, then by key. The rest is folded into ONE `*(N other groups)*` row, so the Count column always adds up to the Total line.
+
+There is no "new since" filter: EDT re-creates every marker of a module each time it checks it again. To see what an edit changed, compare the counts taken before and after it.
+
 ## Examples
+- Health check of one project: `{projectName: "MyConfig", groupBy: "project"}`; of all projects: `{groupBy: "project"}`.
+- Worst modules, then the checks of one: `{projectName: "MyConfig", groupBy: "module", top: 10}`, then `{projectName: "MyConfig", groupBy: "check", modules: [{fqn: "CommonModule.Sales"}]}`.
+- Every check with its count, then the modules of one: `{projectName: "MyConfig", groupBy: "check", top: 1000}`, then `{projectName: "MyConfig", groupBy: "module", checkId: "ql-temp-table-index"}`.
 - All problems in one project: `{projectName: "MyConfig"}`.
 - Errors only: `{projectName: "MyConfig", severity: "ERRORS"}`.
 - One check across all projects: `{checkId: "ql-temp-table-index"}`.

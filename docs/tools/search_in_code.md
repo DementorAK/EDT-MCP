@@ -1,6 +1,6 @@
 # search_in_code
 
-Literal/regex full-text search across BSL modules. Matching is textual and NOT ru/en dialect-aware, so a query in one BSL language will not find the other spelling - for a symbol's usages use find_references, for where it is defined use go_to_definition. Parameters and examples: get_tool_guide('search_in_code').
+Literal/regex full-text search across BSL modules or data composition schemas. Matching is textual and NOT ru/en dialect-aware, so a query in one BSL language will not find the other spelling - for a symbol's usages use find_references, for where it is defined use go_to_definition. Parameters and examples: get_tool_guide('search_in_code').
 
 Skill: `edt-bsl-code`: load it by name, or resources/read `skill://edt-bsl-code/SKILL.md`.
 
@@ -9,12 +9,13 @@ Skill: `edt-bsl-code`: load it by name, or resources/read `skill://edt-bsl-code/
 | --- | --- | --- | --- |
 | projectName | yes | string | EDT project name (required) |
 | query | yes | string | Search string or regex pattern (required); matched literally unless isRegex=true |
+| where | — | string (one of: modules, dcs) | 'modules' (default): BSL modules; 'dcs': data composition schemas, each hit names the template FQN to pass to dcs. allOf, includeTextTemplates, metadataType, moduleTypes and waitSeconds are for modules only |
+| allOf | — | array | Keep files containing every extra pattern (up to 16, same flags). Only query hits count. |
 | caseSensitive | — | boolean | Case-sensitive search. Default: false |
 | isRegex | — | boolean | Treat query as a regular expression. Default: false |
 | includeTextTemplates | — | boolean | Include saved Template.txt text templates (default: false); requires isRegex=false. Required for metadataType=commonTemplates. Limits: 256 KiB/template, 4 MiB total; skipped templates make results incomplete. |
 | limit | — | integer | Max matches (full/lines) or file rows (files). Default: 100, max: 500 |
-| maxResults | — | integer | Deprecated alias for 'limit'. Default: 100, max: 500 |
-| offset | — | integer | Skip this many matched files in path order (files mode only, default: 0) |
+| offset | — | integer | Skip matching lines (full/lines) or files (files) in path order. Default: 0 |
 | contextLines | — | integer | Lines of context before/after each match. Default: 2, max: 5 |
 | metadataType | — | string | Filter by metadata type (e.g. 'documents', 'catalogs', 'commonModules'). See guide for the full list. |
 | objects | — | array | Loose case-insensitive SUBSTRING match against each hit's FQN ('Catalog.Goods', 'CommonModule.Calc'); mutually exclusive with objectFqns. |
@@ -24,20 +25,22 @@ Skill: `edt-bsl-code`: load it by name, or resources/read `skill://edt-bsl-code/
 | outputMode | — | string (one of: full, lines, count, files) | Output mode: 'full' (matches with context, default), 'lines' (one 'name:line [method]: text' row per match, no context), 'count', or 'files' |
 
 ## Guide
-Literal or regex full-text search across every BSL module (`*.bsl`) under `src/`. Opt in to saved text templates with `includeTextTemplates=true` (literal search only). Returns context, compact locations, counts or file pages. Every hit is named by its module address: the owner `fqn` plus the `moduleType` (`CommonModule.Calc Module`, `Document.SalesOrder.Form.Main Module`).
+Literal or regex full-text search across every BSL module (`*.bsl`) under `src/`. With `where=dcs` it searches the data composition schemas instead ([below](#data-composition-schemas-wheredcs)). Opt in to saved text templates with `includeTextTemplates=true` (literal search only). Returns context, compact locations, counts or file pages. Every hit is named by its module address: the owner `fqn` plus the `moduleType` (`CommonModule.Calc Module`, `Document.SalesOrder.Form.Main Module`).
 
 ## When to use
 - Find a literal string, comment, message, or regex pattern in BSL source.
 - Scope a query to objects (`objects`, `objectFqns`), module kinds (`moduleTypes`) or one metadata family (`metadataType`).
 - Use `outputMode='count'` or `'files'` first for a cheap overview before pulling full context; `'lines'` lists hits as one `name:line [method]: text` row when you need locations, not context.
-- Open a hit with `read_module_source` / `read_method_source`, passing its `fqn` and `moduleType`.
-- Finding where a method is defined when its module is unknown: try `semantic_search` with the method name first, it lists exact-name matches first. A regex over method headers here is the route when semantic search is unavailable, the method is outside its indexed scope, or it finds no exact-name match.
+- Open a hit with `read_module_source`, passing its `fqn` and `moduleType`.
+- Finding where a method is defined when its module is unknown: search for its declaration with a regex, `(Процедура|Функция|Procedure|Function)\s+CalcPrice` with `isRegex=true`.
 
 ## When NOT to use (ru/en dialect trap)
 Matching is **purely textual and NOT dialect-aware**. A query in one BSL language will not match its other-language spelling: searching the English `Procedure` will NOT find a module written with the Russian keyword `Процедура`, and vice versa. To locate an identifier (method, variable, object) regardless of ru/en spelling, use `get_symbol_info`, `find_references` or `get_method_call_hierarchy` instead.
 
 ## Parameter details
 - `projectName` (required) - EDT project name.
+- `where` - `modules` (default) or `dcs`. With `dcs` the parameters that only concern modules are refused: `allOf`, `includeTextTemplates`, `moduleTypes`, `metadataType`, `waitSeconds`.
+- `allOf` - up to 16 nonblank extra patterns. Each must match some line in the same file, possibly in different methods. For example, `{"query":"ExchangeRate","allOf":["Discount"]}` returns only ExchangeRate hits in files also containing Discount. All patterns share `isRegex` and `caseSensitive`. An empty array adds no filter.
 - `query` (required) - search string or regex; matched literally unless `isRegex=true`.
 - `caseSensitive` - default `false`.
 - `isRegex` - treat `query` as a Java regular expression; default `false`. An invalid pattern returns an error.
@@ -48,13 +51,13 @@ Matching is **purely textual and NOT dialect-aware**. A query in one BSL languag
 - `metadataType` - restrict to one family. Allowed: catalogs, documents, commonModules, informationRegisters, accumulationRegisters, enums, reports, dataProcessors, exchangePlans, businessProcesses, tasks, commonCommands, commonForms, webServices, httpServices, constants, chartsOfCharacteristicTypes, chartsOfAccounts, chartsOfCalculationTypes, accountingRegisters, calculationRegisters, documentJournals, sequences, filterCriteria, settingsStorages, externalDataSources, commonTemplates, integrationServices, bots, webSocketClients. The singular type name (`Document`) and the Russian names (`Документы`) are accepted too, in any case. An unknown value returns an error. `commonTemplates` requires `includeTextTemplates=true`.
 - All filters combine (each must match). When they select no file, the result says so instead of a bare zero.
 - `limit` - maximum matches (`full`/`lines`) or file rows (`files`); default 100, clamped to 1–500. Ignored in `count` mode. Totals are independent of `limit` and `offset`.
-- `offset` - number of matched files to skip; default 0. Negative values act as 0. Used only in `files` mode.
-- `maxResults` - deprecated alias for `limit` (used only when `limit` is absent).
+- `offset` - skip matching lines in `lines` and `full` or matching files in `files`, in path then line order. Default 0, negative values act as 0. Follow `next page: offset=N` with the same filters. Ignored in `count`.
 - `contextLines` - lines before/after each BSL match; default 2, max 5 (`full` mode only). Templates always return a single snippet of at most 300 characters.
 - `waitSeconds` - seconds to wait for the search inside this call, 0-25; default 20 (0 returns at once). The first search after EDT starts reads every module from a cold disk and can take tens of seconds on a large configuration. A search that finishes in time answers as usual. Otherwise the call returns `**Pending:**` followed by `# Background job: running` and a `jobId`: poll `get_job_status` until it is done (its `Result` is the usual answer), do not repeat the search; `cancel_job` stops it and changes nothing. At most 2 searches scan at once; a new search is queued and still returns its `jobId` within `waitSeconds`. A search unfinished after 10 minutes ends `failed` with a hint to narrow it. Input errors are always returned at once.
 
 ## Output modes (`outputMode`)
 - `full` (default) - matches grouped under a `### <fqn> <moduleType>` heading, each as `**Line <line> [<method>]:**` with `contextLines` of context, capped at `limit`.
+  If the first block is too large, the page shows just that match in `lines` format with a context omission note. If even the matching line cannot fit, both modes give its location and stop without advancing the offset. Inspect that line in the module before continuing.
 - `lines` - the `full` totals, then ONE fenced block with a `<fqn> <moduleType>:<line> [<method>]: <matched line>` row per match (the line exactly as in the file), capped at `limit`.
 - `count` - only the total match and file counts.
 - `files` - a page of `| fqn | moduleType | Matching lines | Methods |` rows; `Methods` names the distinct methods that hold the hits, at most 10 `and N more`.
@@ -84,6 +87,20 @@ Matching is **purely textual and NOT dialect-aware**. A query in one BSL languag
 - Without `includeTextTemplates`, only `.bsl` files are scanned. Other `.txt`, form, DCS and XML files are excluded.
 - Each match is a single line; a pattern spanning multiple lines won't match.
 - Unreadable files or an interrupted scan produce a warning. Totals then cover only the files scanned successfully.
+
+## Data composition schemas (`where=dcs`)
+Searches every `*.dcs` file under `src/`: the `Template.dcs` of reports, data processors and other owners, and of common templates. Use it to find which reports use a field, a parameter, a resource, a query table or any other text of their schema (`КоличествоОстаток`, `&Period`, `AccumulationRegister.Stock`). Every hit is named by the template FQN to pass to `dcs(fqn=<FQN>, action='get', type='schema')`.
+
+- NOT searched: settings variant files (`*.dcss`), dynamic lists and conditional appearance of forms.
+- `query` is matched against each source line with XML entities decoded, so use `&Period` or `A > 0`. A pattern spanning lines will not match. The answer shows the original XML and its line numbers.
+- `objects` matches a substring of the template FQN (`Stock`, `Report.Stock`, `CommonTemplate.`); `objectFqns` matches the FQN of the template's owner (`Report.Stock`, `Отчет.Остатки`) or of a common template.
+- `caseSensitive`, `isRegex`, `limit`, `contextLines` and `outputMode` work as for modules; `offset` works only in `files` mode. Rows name the template FQN instead of a module: `<template FQN>:<line>: <source line>` in `lines`, `| fqn | Matching lines |` in `files`.
+- `Reports/Stock/Templates/MainSchema/Template.dcs` is `Report.Stock.Template.MainSchema`; `CommonTemplates/Analytics/Template.dcs` is `CommonTemplate.Analytics`. A file in any other layout is named by its path marked `(outsideMetadata)`: `dcs` cannot open it and it passes no object filter.
+- A file that cannot be read is skipped with a warning. In `full`, `lines` and `files` modes, when nothing matched but a file was skipped or the search was interrupted, the result says the scan is INCOMPLETE; `count` mode prints the warnings with the totals. An incomplete scan is not proof that the text is absent.
+
+Examples:
+- `{projectName, where: "dcs", query: "КоличествоОстаток"}` -> `### Report.Stock.Template.MainSchema` -> `dcs({projectName, fqn: "Report.Stock.Template.MainSchema", action: "get", type: "schema"})`.
+- Overview by file: `{projectName, where: "dcs", query: "AccumulationRegister.Stock", outputMode: "files", limit: 3}`; if it reports `next page: offset=3`, repeat with `offset: 3`.
 
 ---
 *Generated from the live MCP server (`get_tool_guide`) by `docs/generate_tool_docs.py`. Do not edit this file. Edit the tool's description/schema in its Java source and its guide body in `mcp/bundles/com.ditrix.edt.mcp.server/guides/<tool>.md`.*

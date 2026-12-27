@@ -6,8 +6,8 @@
 package com.ditrix.edt.mcp.server.tools.metadata.clone;
 
 import static com.ditrix.edt.mcp.server.tools.base.AbstractMetadataWriteTool.unwrapCauseMessage;
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataSetTool.NAME;
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataSetTool.TARGET_PROJECT_NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.TARGET_PROJECT_NAME;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -35,7 +35,9 @@ import com.ditrix.edt.mcp.server.tools.metadata.clone.CloneTemplateSet.Member;
 import com.ditrix.edt.mcp.server.utils.BmTransactions;
 import com.ditrix.edt.mcp.server.utils.CloneCallEvidence;
 import com.ditrix.edt.mcp.server.utils.ContentHash;
+import com.ditrix.edt.mcp.server.utils.MetadataAutoSort;
 import com.ditrix.edt.mcp.server.utils.MetadataClonePlan;
+import com.ditrix.edt.mcp.server.utils.MetadataOrdering;
 import com.ditrix.edt.mcp.server.utils.NativeMetadataClone;
 import com.ditrix.edt.mcp.server.utils.WorkspaceModelWrite;
 import com.ditrix.edt.mcp.server.utils.WriteScope;
@@ -143,7 +145,7 @@ final class CloneTemplateWrite
         Captured current = CloneTemplateSet.capture(tx, s, projectName, targetName, request.fqns());
         if (!ContentHash.matches(current.fingerprint.toString(), request.expectedHash()))
         {
-            throw new IllegalArgumentException("Preview scope changed. Run clone_metadata_set without confirm "
+            throw new IllegalArgumentException("Preview scope changed. Run clone_metadata without confirm "
                 + "again with the same arguments, then use its new contentHash.");
         }
         WriteScope.recordUndeterminable("native copy may write external files before failure", List.of(targetName));
@@ -214,6 +216,7 @@ final class CloneTemplateWrite
         }
         created.add(member.fqn);
         NativeMetadataClone.restoreSynonyms(member.source, clone);
+        MetadataOrdering.keepAutosorted(member.owner, member.feature, MetadataAutoSort.forAdditions(s.target()));
         addContent(resources, member, clone);
         owners.add(member.ownerFqn);
         exports.add(member.ownerFqn);

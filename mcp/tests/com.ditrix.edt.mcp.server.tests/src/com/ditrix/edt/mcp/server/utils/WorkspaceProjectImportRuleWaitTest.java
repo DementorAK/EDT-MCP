@@ -33,7 +33,7 @@ import org.junit.rules.TemporaryFolder;
 import com.ditrix.edt.mcp.server.protocol.McpConstants;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 
-/** import_existing_project bounds its wait for the workspace root rule (#1352). */
+/** import_project bounds its wait for the workspace root rule (#1352). */
 public class WorkspaceProjectImportRuleWaitTest
 {
     private static final long BOUND_MS = 30_000L;
@@ -114,7 +114,7 @@ public class WorkspaceProjectImportRuleWaitTest
         {
             assertNothingImported(e);
             assertTrue(e.answer(), e.answer().contains("\"reason\":\"workspaceBusy\"")); //$NON-NLS-1$
-            assertTrue(e.answer(), e.answer().contains("import_existing_project")); //$NON-NLS-1$
+            assertTrue(e.answer(), e.answer().contains("import_project")); //$NON-NLS-1$
         }
         polls[0] = 0;
         assertFalse(gate.enter());

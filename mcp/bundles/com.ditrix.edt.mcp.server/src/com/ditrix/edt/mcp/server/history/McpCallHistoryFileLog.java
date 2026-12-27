@@ -47,7 +47,7 @@ import com.ditrix.edt.mcp.server.protocol.GsonProvider;
  * <p>
  * The file is <a href="https://jsonlines.org/">JSON Lines</a>: every line is a
  * standalone JSON object. The very first line of a fresh file is a warning header
- * noting that the records below are <b>raw, pre-redaction</b> payloads that may
+ * noting that the records below are <b>raw</b> payloads that may
  * contain sensitive infobase data.
  */
 public final class McpCallHistoryFileLog implements McpCallHistory.HistoryListener, AutoCloseable
@@ -69,12 +69,12 @@ public final class McpCallHistoryFileLog implements McpCallHistory.HistoryListen
 
     /**
      * Human-readable warning emitted as the first line of a fresh log file. The
-     * records that follow are the raw, pre-redaction request/response payloads, so
+     * records that follow are the raw request/response payloads, so
      * they may carry sensitive infobase data (variable values, query results,
      * credentials). Kept ASCII/English-only.
      */
     static final String WARNING_HEADER_TEXT =
-        "This log contains RAW, PRE-REDACTION MCP request/response records that may include " //$NON-NLS-1$
+        "This log contains RAW MCP request/response records that may include " //$NON-NLS-1$
             + "sensitive infobase data (variable values, query results, credentials). " //$NON-NLS-1$
             + "Handle this file as confidential."; //$NON-NLS-1$
 
@@ -355,7 +355,7 @@ public final class McpCallHistoryFileLog implements McpCallHistory.HistoryListen
 
     /**
      * Returns the warning header line written first to a fresh log file: a single
-     * JSON object noting that the records that follow are raw, pre-redaction data.
+     * JSON object noting that the records that follow are raw data.
      *
      * @return the header line as compact JSON (no trailing newline)
      */

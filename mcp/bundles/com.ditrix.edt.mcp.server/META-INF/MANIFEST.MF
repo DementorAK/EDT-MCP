@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: %pluginName
 Bundle-Vendor: %providerName
-Bundle-Version: 1.1.1.qualifier
+Bundle-Version: 1.2.5.qualifier
 Bundle-SymbolicName: com.ditrix.edt.mcp.server;singleton:=true
 Bundle-Activator: com.ditrix.edt.mcp.server.Activator
 Bundle-ActivationPolicy: lazy
@@ -14,8 +14,7 @@ Bundle-ClassPath: .,
  lib/copy-down-1.1.jar,
  lib/jsoup-1.17.2.jar,
  lib/snakeyaml-2.2.jar
-Require-Bundle: com.ditrix.edt.mcp.server.semantic.api,
- org.eclipse.equinox.app,
+Require-Bundle: org.eclipse.equinox.app,
  org.eclipse.core.runtime;bundle-version="[3.30.0,4.0.0)",
  org.eclipse.core.resources;bundle-version="[3.18.0,4.0.0)",
  org.eclipse.ui;bundle-version="[3.201.0,4.0.0)",
@@ -119,7 +118,6 @@ Import-Package: com.sun.jna,
  com._1c.g5.v8.dt.md.pictures,
  com._1c.g5.v8.dt.md.resource,
  com._1c.g5.v8.dt.md.sort,
- com._1c.g5.v8.dt.md.ui.shared,
  com._1c.g5.v8.dt.metadata.common;version="3.0.0",
  com._1c.g5.v8.dt.metadata.dbview,
  com._1c.g5.v8.dt.metadata.dbview.util,
@@ -129,7 +127,6 @@ Import-Package: com.sun.jna,
  com._1c.g5.v8.dt.metadata.mdclass.extension.type,
  com._1c.g5.v8.dt.metadata.mdclass.util;version="5.18.0",
  com._1c.g5.v8.dt.metadata.mdtype;version="2.5.0",
- com._1c.g5.v8.dt.navigator.providers,
  com._1c.g5.v8.dt.navigator.util,
  com._1c.g5.v8.dt.platform,
  com._1c.g5.v8.dt.platform.core.typeinfo,
@@ -165,6 +162,7 @@ Import-Package: com.sun.jna,
  com._1c.g5.v8.dt.ui.util,
  com._1c.g5.v8.dt.textdocument.model,
  com._1c.g5.v8.dt.validation.marker,
+ com._1c.g5.v8.dt.xml,
  com._1c.g5.wiring,
  com.e1c.g5.dt.applications,
  com.e1c.g5.dt.applications.infobases,
@@ -190,7 +188,7 @@ Import-Package: com.sun.jna,
  org.eclipse.emf.ecore.xmi,
  org.eclipse.equinox.security.storage,
  org.eclipse.equinox.security.storage.provider,
- org.eclipse.ui.navigator,
+ org.eclipse.handly.xtext.ui.editor,
  org.eclipse.ui.texteditor,
  org.eclipse.xtext.parser,
  org.eclipse.xtext.resource,

@@ -109,42 +109,22 @@ python tests/e2e/run_all.py --filter modify_metadata
 python tests/e2e/run_all.py --junit-xml results.xml
 ```
 
-#### Optional Workmate registry checks
-
-Use a disposable EDT 2027.1 workspace with the repository fixture imported in place. Enable
-the [Workmate group](../docs/workmate-tools.md#the-switch) itself on the host, not the checkbox that replaces the
-duplicates: the tests read the result back with `get_metadata_objects`. Leave progressive
-disclosure off, review consent prompts, and enable every function in that group. On the runner,
-set `EDT_MCP_WORKMATE_E2E=1` and run
-
-```sh
-python tests/e2e/run_all.py --project TestConfiguration --filter test_workmate_
-```
-
-The tests check the filtered inventory, read fixture source and create a real catalog. Check the fixture cleanup verdict.
-For the individual switch check, uncheck only `workmate_Glob` in the group, apply, set
-`EDT_MCP_WORKMATE_DISABLED=workmate_Glob` on the runner and repeat. This compares the remaining
-names against the full runtime inventory and checks a direct call is refused. Clear both runner
-variables and restore the stand profile afterwards. The same opt-in also activates separate
-`ask_workmate` tests in unfiltered runs.
-
 #### The stand profile the suite expects
 
 CI (`.github/workflows/e2e-tests.yml`) runs the suite against one stand profile. A local stand that
 differs fails or skips a few tests for reasons unrelated to the code:
 
 - **Tool profile - `tools/list` golden.** `tools/list` advertises only the enabled tools, and
-  `tools_list.golden.json` is taken in the CI profile: `git` and `ask_workmate` disabled,
+  `tools_list.golden.json` is taken in the CI profile: `git` disabled,
   `get_form_screenshot` enabled (the shipped defaults also disable `get_form_screenshot`). Before the first start of
   EDT, write `<workspace>/.metadata/.plugins/org.eclipse.core.runtime/.settings/com.ditrix.edt.mcp.server.prefs`:
   ```
   eclipse.preferences.version=1
-  mcpDisabledTools=git,ask_workmate
+  mcpDisabledTools=git
   mcpToolPrefsMigration=15
   ```
   The migration stamp keeps the one-shot migration that disables `get_form_screenshot` from
-  undoing the choice. Leaving `git` or `ask_workmate` enabled also fails the tests that expect them
-  off. When the golden test fails on a different tool SET, its message names the tools on each side.
+  undoing the choice. Leaving `git` enabled also fails the tests that expect it off. When the golden test fails on a different tool SET, its message names the tools on each side.
 - **Destructive consent and the workspace.** Start EDT with `EDT_MCP_DESTRUCTIVE_CONSENT=allow`, or
   the confirming calls wait for a consent dialog and time out. Set `EDT_MCP_EDT_WORKSPACE` for the
   test process to the directory EDT got through `-data`: the fixture projects live in the checkout,
@@ -152,11 +132,14 @@ differs fails or skips a few tests for reasons unrelated to the code:
 - **EDT UI language.** The windowed `get_symbol_info` contract pins EDT's editor hover byte for byte,
   and EDT renders the hover in its UI language (`-nl`, or the OS locale). Both EDT UI languages are
   pinned: English in `tests/e2e/resources/stdio-read-windowed.json`, Russian in
-  `stdio-read-windowed-ru.json`. The language is read from the hover's own type links (an English
+  `stdio-read-windowed-ru.json`. Both include `source: editor`. The headless EMF tables in
+  `stdio-read-headless.json` use `source: savedFile` in either language. `SymbolInfoServiceTest`
+  checks the full rendered text against all six pins without a running EDT.
+  The language is read from the hover's own type links (an English
   hover links `[Number](...def_Number)`, a Russian one `[Число](...def_Number)`). Where a test meets
   a message EDT localizes, it checks a stable field instead (e.g. `validate_query` checks the error
   `code`, not the message text).
-- **1C:Enterprise platform.** CI has no platform. `import_project_from_file`'s
+- **1C:Enterprise platform.** CI has no platform. `import_project`'s
   `test_without_a_platform_the_call_is_refused_at_once` pins the refusal without one; on an EDT with an
   installed platform its damaged probe file is admitted to the conversion, the test checks that
   nothing was created and skips, naming the reason. The real conversions, and the other
@@ -174,12 +157,11 @@ tools are covered by `test_create_metadata.py`, `test_modify_metadata.py`,
 
 ### Launch-preset wire checks
 
-Set `EDT_MCP_TOOL_PRESET=analysis-only` or `EDT_MCP_TOOL_PRESET=code-review` on the **EDT
-process before startup**, alongside the other `EDT_MCP_*` launch overrides. Set
+Set `EDT_MCP_TOOL_PRESET=read-only` on the **EDT process before startup**, alongside the other `EDT_MCP_*` launch overrides. Set
 `EDT_MCP_PROGRESSIVE_DISCLOSURE=false` there to expose the complete preset. The preset is
 session-only: stored Tools preferences are untouched by launch-preset resolution and registry
-reads, including migration state. Predefined override IDs are `all-tools`, `analysis-only`,
-`code-review`, and `development`. IDs are case-insensitive and trimmed.
+reads, including migration state. Predefined override IDs are `all-tools`, `standard`
+and `read-only`. IDs are case-insensitive and trimmed.
 Resolution happens once on first use, including bridge calls and manual starts without early
 startup. An unset variable, a blank value or `custom` uses the stored selection; explicit
 `custom` logs one INFO line explaining that there is no launch override. An unknown ID is
@@ -191,25 +173,23 @@ intentional edits are saved for a launch without the override and do not change 
 Use a fresh workspace for each CI preset launch: these wire checks prove the advertised
 catalogue, while the unit tests prove that a session override is not persisted.
 
-Launch EDT separately for each read-only preset, and pass the **same** preset to the test
+Launch EDT with the read-only preset, and pass the **same** preset to the test
 process. With clean fixtures, run from `tests/e2e`:
 
 ```bash
-EDT_MCP_TOOL_PRESET=analysis-only python -m tools.test_preset_launch
-# Restart EDT with EDT_MCP_TOOL_PRESET=code-review, then:
-EDT_MCP_TOOL_PRESET=code-review python -m tools.test_preset_launch
+EDT_MCP_TOOL_PRESET=read-only python -m tools.test_preset_launch
 ```
 
 Use `MCP_HOST`, `MCP_PORT`, and `MCP_PROJECT` for non-default harness settings. The module
 uses the shared MCP handshake and HTTP client to check `tools/list`: every tool lacking
-`readOnlyHint=true` is absent except `compare_configurations`, `enable_toolset`, and
-`revalidate_objects`; all six #641 writers are absent. Read-tool controls distinguish the
-two presets and reject an empty or narrowed catalogue. It never calls a writer and checks
+`readOnlyHint=true` is absent except `compare_configurations`, `toolsets`, and
+`revalidate_objects`; all six #641 writers are absent. Read-tool controls reject an empty
+or narrowed catalogue. It never calls a writer and checks
 fixture cleanliness before and after. Without the preset variable it reports a clear skip;
 other presets skip this read-only policy check.
 
 Run this module directly for preset launches: `run_all.py` always invokes `clean_project`
-during model setup/cleanup, and the read-only presets disable that tool. A normal default
+during model setup/cleanup, and the read-only preset disables that tool. A normal default
 suite discovers these tests and skips them when `EDT_MCP_TOOL_PRESET` is unset. Presets cannot
 be switched by the test; each wire check requires an EDT restart.
 
@@ -235,16 +215,6 @@ The plugin is built once against the 2027.1 target platform and tested on both r
 GitHub-hosted runner it installs a headless EDT of its version, imports the four fixture projects through
 `EDT_MCP_IMPORT_PROJECTS`, writes the tool profile above and runs the suite in four shards. No 1C
 platform is installed, so the live-infobase tests skip.
-
-### e2e-2027.1-languagetool.yml → e2e-tests.yml (master, weekly, manual, translation paths)
-The same suite on an EDT that also has 1C:LanguageTool installed (`variant`, `extra-p2`, `extra-ius`
-inputs of `e2e-tests.yml`), as a workflow of its own with its own check,
-`E2E Test Results (EDT 2027.1, languagetool)`. It runs on master pushes, weekly, by hand, and on a pull
-request only when one of its listed paths changes. There the translation tools reach
-LanguageTool's code; `EDT_MCP_LANGUAGETOOL_E2E=1` makes the translation tests fail if LanguageTool did
-not load, take only LanguageTool 1.12's exact refusal of the fixture for each action (never a success
-answer), and makes `_edt_log_ratchet` count LanguageTool's own ERROR entries too. `e2e-2027.1.yml`
-stays the run without LanguageTool, and Coverage still follows it alone.
 
 ### Future: Full CI Pipeline
 For fully automated E2E on GitHub Actions, the plan is:
@@ -282,6 +252,5 @@ EDT-MCP/
     ├── build.yml                               # CI with unit tests
     ├── e2e-2027.1.yml                          # E2E caller (EDT 2027.1)
     ├── e2e-2026.2.yml                          # E2E caller (EDT 2026.2)
-    ├── e2e-2027.1-languagetool.yml             # E2E caller (EDT 2027.1 + LanguageTool)
     └── e2e-tests.yml                           # Reusable E2E workflow
 ```

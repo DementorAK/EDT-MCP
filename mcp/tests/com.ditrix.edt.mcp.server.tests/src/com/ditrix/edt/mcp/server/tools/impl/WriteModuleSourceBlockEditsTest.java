@@ -59,6 +59,7 @@ import com._1c.g5.v8.dt.metadata.mdclass.MdClassFactory;
 import com.ditrix.edt.mcp.server.Activator;
 import com.ditrix.edt.mcp.server.utils.VendorSupportGuard;
 import com.ditrix.edt.mcp.server.utils.MockLocations;
+import com.ditrix.edt.mcp.server.utils.MockWorkspace;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -83,7 +84,7 @@ public class WriteModuleSourceBlockEditsTest
     @Before
     public void setUp() throws Exception
     {
-        IWorkspace workspace = (IWorkspace) mock(Class.forName("org.eclipse.core.internal.resources.Workspace")); //$NON-NLS-1$
+        IWorkspace workspace = MockWorkspace.create();
         tree = new Tree(workspace);
         IWorkspaceRoot root = mock(IWorkspaceRoot.class);
         when(workspace.getRoot()).thenReturn(root);
@@ -461,6 +462,59 @@ public class WriteModuleSourceBlockEditsTest
             + "Procedure B()\nEndProcedure\n", tree.text(file)); //$NON-NLS-1$
     }
 
+    /** An appended method keeps one blank line from the method above it, as insertAfter does; other text is not moved. */
+    @Test
+    public void anAppendedMethodKeepsOneBlankLineAboveIt() throws Exception
+    {
+        IFile file = tree.module("src/" + MODULE, "Function F() Export\n\tReturn 1;\nEndFunction\n"); //$NON-NLS-1$ //$NON-NLS-2$
+        hashOf(write(Map.of("mode", "append", "source", "Procedure B()\nEndProcedure"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        assertEquals("Function F() Export\n\tReturn 1;\nEndFunction\n\nProcedure B()\nEndProcedure\n", tree.text(file)); //$NON-NLS-1$
+        hashOf(write(Map.of("edits", "[{\"mode\":\"append\",\"source\":\"// Doc\\nProcedure C()\\nEndProcedure\"}]", //$NON-NLS-1$ //$NON-NLS-2$
+            "expectedHash", readHash()))); //$NON-NLS-1$
+        assertEquals("Function F() Export\n\tReturn 1;\nEndFunction\n\nProcedure B()\nEndProcedure\n\n// Doc\n" //$NON-NLS-1$
+            + "Procedure C()\nEndProcedure\n", tree.text(file)); //$NON-NLS-1$
+        // A comment or code of the module body is appended as it was.
+        hashOf(write(Map.of("mode", "append", "source", "// The end.", "expectedHash", readHash()))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+        assertTrue(tree.text(file), tree.text(file).endsWith("EndProcedure\n// The end.\n")); //$NON-NLS-1$
+    }
+
+    /** A module that already ends with blank lines, or a source that starts with them, gets one blank line, not more. */
+    @Test
+    public void anAppendedMethodAfterBlankLinesGetsOnlyOne() throws Exception
+    {
+        IFile file = tree.module("src/" + MODULE, "Procedure A()\nEndProcedure\n\n\n"); //$NON-NLS-1$ //$NON-NLS-2$
+        hashOf(write(Map.of("mode", "append", "source", "\n&AtServer\nProcedure B()\nEndProcedure\n"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        assertEquals("Procedure A()\nEndProcedure\n\n&AtServer\nProcedure B()\nEndProcedure\n", tree.text(file)); //$NON-NLS-1$
+    }
+
+    /** Async on a line of its own above the declaration belongs to the method, so the blank line goes above it. */
+    @Test
+    public void anAppendedMethodWithAsyncOnItsOwnLineKeepsTheBlankLine() throws Exception
+    {
+        for (String method : List.of("Async\nProcedure B()\nEndProcedure\n", //$NON-NLS-1$
+            "// Doc\n&AtClient\nAsync // why\nProcedure B()\nEndProcedure\n", //$NON-NLS-1$
+            "\u0410\u0441\u0438\u043D\u0445\n\u041F\u0440\u043E\u0446\u0435\u0434\u0443\u0440\u0430 B()\n\u041A\u043E\u043D\u0435\u0446\u041F\u0440\u043E\u0446\u0435\u0434\u0443\u0440\u044B\n")) //$NON-NLS-1$
+        {
+            IFile file = tree.module("src/" + MODULE, "Procedure A()\nEndProcedure\n"); //$NON-NLS-1$ //$NON-NLS-2$
+            hashOf(write(Map.of("mode", "append", "source", method))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            assertEquals("Procedure A()\nEndProcedure\n\n" + method, tree.text(file)); //$NON-NLS-1$
+        }
+    }
+
+    /** A directive on the declaration line: the append takes it only in a module that already holds such a line. */
+    @Test
+    public void anAppendedMethodWithItsDirectiveOnTheDeclarationLineKeepsTheBlankLine() throws Exception
+    {
+        for (String method : List.of("&AtServer Procedure B()\nEndProcedure\n", //$NON-NLS-1$
+            "&\u041D\u0430\u0421\u0435\u0440\u0432\u0435\u0440\u0435 \u0410\u0441\u0438\u043D\u0445 \u041F\u0440\u043E\u0446\u0435\u0434\u0443\u0440\u0430 B()\n\u041A\u043E\u043D\u0435\u0446\u041F\u0440\u043E\u0446\u0435\u0434\u0443\u0440\u044B\n")) //$NON-NLS-1$
+        {
+            String module = "&AtServer Procedure A()\nEndProcedure\n"; //$NON-NLS-1$
+            IFile file = tree.module("src/" + MODULE, module); //$NON-NLS-1$
+            hashOf(write(Map.of("mode", "append", "source", method))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            assertEquals(module + "\n" + method, tree.text(file)); //$NON-NLS-1$
+        }
+    }
+
     /**
      * A method written with its terminator on the declaration line is valid BSL the method scan cannot read: the
      * append is refused, so the next line edit is still judged by the boundary rule.
@@ -496,6 +550,21 @@ public class WriteModuleSourceBlockEditsTest
             + "\"source\":\"Procedure\u00a0A()\\n\\tX = 3;\\nEndProcedure\"}]", "expectedHash", readHash())); //$NON-NLS-1$ //$NON-NLS-2$
         hashOf(batch);
         assertEquals("Procedure A()\n\tX = 3;\nEndProcedure\n", tree.text(file)); //$NON-NLS-1$
+    }
+
+    /** The method modes address a method the module itself writes with no-break spaces, its directive included. */
+    @Test
+    public void aMethodWrittenWithNoBreakSpacesIsAddressed() throws Exception
+    {
+        IFile file = tree.module("src/" + MODULE, //$NON-NLS-1$
+            "\u00A0&AtServer\n\u00A0Procedure\u00A0A()\n\tX = 1;\n\u00A0EndProcedure\u00A0\n"); //$NON-NLS-1$
+        hashOf(write(Map.of("mode", "insertBefore", "methodName", "A", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            "source", "Procedure B()\nEndProcedure", "expectedHash", readHash()))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertEquals("Procedure B()\nEndProcedure\n\n" //$NON-NLS-1$
+            + "\u00A0&AtServer\n\u00A0Procedure\u00A0A()\n\tX = 1;\n\u00A0EndProcedure\u00A0\n", tree.text(file)); //$NON-NLS-1$
+        hashOf(write(Map.of("mode", "replaceMethod", "methodName", "A", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            "source", "Procedure A()\nEndProcedure", "expectedHash", readHash()))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        assertEquals("Procedure B()\nEndProcedure\n\nProcedure A()\nEndProcedure\n", tree.text(file)); //$NON-NLS-1$
     }
 
     /** In a module separated by bare carriage returns, a searchReplace lands on the line the reader counts. */

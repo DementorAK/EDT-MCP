@@ -16,9 +16,9 @@ import com.ditrix.edt.mcp.server.utils.CurrentSession;
 /**
  * Which toolsets one client revealed for progressive tool disclosure: a view of its
  * {@link McpSession}, so it starts from the core set and goes away with the session. The
- * client drives it through {@code enable_toolset}.
+ * client drives it through {@code toolsets}.
  * <p>
- * The {@link Toolsets#CORE} toolset is ALWAYS visible and is not stored here; this
+ * The {@link Toolsets#ALWAYS_VISIBLE} toolset is ALWAYS visible and is not stored here; this
  * set holds only the non-core toolsets the client has revealed. When progressive
  * disclosure is off the whole mechanism is bypassed (see
  * {@code McpToolRegistry.getVisibleTools}), so this state is irrelevant then.
@@ -40,7 +40,7 @@ public final class ToolsetState
     }
 
     /**
-     * Reveals a toolset. {@link Toolsets#CORE} is always visible, so enabling it is a
+     * Reveals a toolset. {@link Toolsets#ALWAYS_VISIBLE} is always visible, so enabling it is a
      * no-op. Unknown ids are ignored (the caller validates and reports them).
      *
      * @param toolsetId the toolset id to reveal
@@ -48,7 +48,7 @@ public final class ToolsetState
      */
     public boolean enable(String toolsetId)
     {
-        if (toolsetId == null || Toolsets.CORE.equals(toolsetId) || !Toolsets.exists(toolsetId))
+        if (toolsetId == null || Toolsets.ALWAYS_VISIBLE.equals(toolsetId) || !Toolsets.exists(toolsetId))
         {
             return false;
         }
@@ -56,14 +56,14 @@ public final class ToolsetState
     }
 
     /**
-     * Hides a previously revealed toolset. {@link Toolsets#CORE} cannot be hidden.
+     * Hides a previously revealed toolset. {@link Toolsets#ALWAYS_VISIBLE} cannot be hidden.
      *
      * @param toolsetId the toolset id to hide
      * @return {@code true} if this changed the visible set
      */
     public boolean disable(String toolsetId)
     {
-        if (toolsetId == null || Toolsets.CORE.equals(toolsetId))
+        if (toolsetId == null || Toolsets.ALWAYS_VISIBLE.equals(toolsetId))
         {
             return false;
         }
@@ -71,7 +71,7 @@ public final class ToolsetState
     }
 
     /**
-     * Whether a toolset is currently visible: {@link Toolsets#CORE} always is; any
+     * Whether a toolset is currently visible: {@link Toolsets#ALWAYS_VISIBLE} always is; any
      * other toolset only after it has been enabled.
      *
      * @param toolsetId the toolset id
@@ -79,7 +79,7 @@ public final class ToolsetState
      */
     public boolean isVisible(String toolsetId)
     {
-        return Toolsets.CORE.equals(toolsetId) || enabled.contains(toolsetId);
+        return Toolsets.ALWAYS_VISIBLE.equals(toolsetId) || enabled.contains(toolsetId);
     }
 
     /**

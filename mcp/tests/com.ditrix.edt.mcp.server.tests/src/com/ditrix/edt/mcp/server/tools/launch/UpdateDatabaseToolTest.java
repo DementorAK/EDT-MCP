@@ -99,7 +99,7 @@ import com.google.gson.JsonParser;
  * fallback for a configuration with no application binding вЂ” substitute only when the
  * project has EXACTLY ONE application, refuse otherwise) and
  * {@link UpdateDatabaseTool#describeLaunchIdentifierHint} (the diagnosis for the synthetic
- * {@code launch:}/{@code attach:} identifiers {@code list_configurations} publishes under
+ * {@code launch:}/{@code attach:} identifiers {@code list_launch_configs} publishes under
  * its own {@code applicationId} key).
  * <p>
  * <b>What these seams do NOT pin</b>, deliberately: the two lines of {@code execute} that look
@@ -636,12 +636,6 @@ public class UpdateDatabaseToolTest
         String success = "{\"success\":true,\"message\":\"updated\"}"; //$NON-NLS-1$
 
         assertEquals(success, UpdateDatabaseTool.appendAccessSettingsDialogFailure(success, 4, 5));
-    }
-
-    @Test
-    public void testReturnsInfobaseDataIsFalseWithoutSuccessfulPersonalData()
-    {
-        assertFalse(new UpdateDatabaseTool().returnsInfobaseData());
     }
 
     @Test
@@ -2478,7 +2472,7 @@ public class UpdateDatabaseToolTest
             guide.contains("exactly one")); //$NON-NLS-1$
         assertTrue("guide must document the ambiguity refusal", //$NON-NLS-1$
             guide.contains("REFUSED")); //$NON-NLS-1$
-        assertTrue("guide must warn that list_configurations can report a launch: identifier", //$NON-NLS-1$
+        assertTrue("guide must warn that list_launch_configs can report a launch: identifier", //$NON-NLS-1$
             guide.contains("launch:<name>")); //$NON-NLS-1$
     }
     /**

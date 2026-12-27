@@ -264,7 +264,7 @@ public final class MetadataCloneDestination
         return "CommonTemplate." + source.getName() + " is a data composition schema: references inside a data "
             + "composition schema (field and parameter types) are not checked yet for a clone into another project, "
             + "so the clone is refused to avoid dangling references. Clone it within the same project (omit "
-            + "targetProjectName), or move it with export_configuration_to_xml and import_configuration_from_xml.";
+            + "targetProjectName), or move it with export_configuration_to_xml and import_project.";
     }
 
     /** Whether the destination already has the clone's object folder (relative to the destination project). */
@@ -432,7 +432,7 @@ public final class MetadataCloneDestination
         else
         {
             text.append("Create them in project '").append(projectName).append("' first (create_metadata or "
-                + "clone_metadata_object), or remove the references from the source, then preview again.");
+                + "clone_metadata), or remove the references from the source, then preview again.");
         }
         return new MissingReferences(text.toString(), references);
     }

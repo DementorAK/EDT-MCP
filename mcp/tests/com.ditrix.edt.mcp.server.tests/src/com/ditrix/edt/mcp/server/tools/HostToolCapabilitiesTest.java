@@ -31,12 +31,12 @@ public class HostToolCapabilitiesTest
             store.setValue(com.ditrix.edt.mcp.server.settings.PreferenceConstants.PREF_TOOL_PREFS_MIGRATION,
                 com.ditrix.edt.mcp.server.settings.PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION);
             org.mockito.Mockito.when(com.ditrix.edt.mcp.server.Activator.getDefault().getPreferenceStore()).thenReturn(store);
-            for (String name : List.of("semantic_search", "semantic_index", "read_method_source", "get_module_structure", "get_symbol_info",
+            for (String name : List.of("read_module_source", "get_module_structure", "get_symbol_info",
                 "go_to_definition", "find_references", "get_method_call_hierarchy", "validate_query",
-                "get_configuration_properties", "get_outgoing_structures", "list_subsystems", "get_subsystem_content",
+                "get_configuration_properties", "get_subsystems",
                 "get_platform_documentation", "create_metadata", "modify_metadata", "template_content", "sort_metadata", "resync_to_disk",
-                "clone_metadata_object", "clone_metadata_set", "rename_metadata_object", "delete_metadata", "dcs", "business_process_route_map",
-                "adopt_metadata_object", "apply_quick_fix", "git", "project_checks", "merge_rules", "delete_project", "delete_infobase", "update_database", "evaluate_expression", "ask_workmate")) {
+                "clone_metadata", "rename_metadata_object", "delete_metadata", "dcs", "business_process_route_map",
+                "adopt_metadata_object", "apply_quick_fix", "git", "project_checks", "merge_rules", "delete_project", "delete_infobase", "update_database", "evaluate_expression")) {
                 AtomicInteger calls = new AtomicInteger();
                 McpToolRegistry.getInstance().replaceAll(List.of(tool(name, calls)));
                 assertTrue(name, HostToolCapabilities.available(name));
@@ -76,7 +76,7 @@ public class HostToolCapabilitiesTest
         Set<String> registered = McpToolRegistry.getInstance().getAllTools().stream().map(IMcpTool::getName).collect(Collectors.toSet());
         assertEquals(registered, HostToolCapabilities.entries().keySet());
         assertTrue(registered.size() > 100);
-        assertTrue(registered.contains("run_yaxunit_tests"));
+        assertFalse(registered.contains("run_yaxunit_tests"));
         assertFalse(registered.contains("debug_yaxunit_tests"));
         HostToolCapabilities.entries().forEach((name, entry) -> {
             assertNotNull(name, entry.capability()); assertFalse(name, entry.reason().isBlank());

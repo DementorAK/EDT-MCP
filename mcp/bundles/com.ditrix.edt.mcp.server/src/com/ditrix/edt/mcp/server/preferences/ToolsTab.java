@@ -13,8 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.eclipse.core.runtime.jobs.Job;
-import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.jface.action.LegacyActionTools;
 import org.eclipse.jface.resource.ImageDescriptor;
 import org.eclipse.jface.resource.JFaceResources;
 import org.eclipse.jface.viewers.CheckStateChangedEvent;
@@ -35,26 +34,22 @@ import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
-import org.eclipse.swt.program.Program;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.Link;
 import org.eclipse.swt.widgets.Spinner;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.plugin.AbstractUIPlugin;
 
 import com.ditrix.edt.mcp.server.host.PluginContext;
-import com.ditrix.edt.mcp.server.settings.EnvSwitch;
 import com.ditrix.edt.mcp.server.settings.PreferenceConstants;
 import com.ditrix.edt.mcp.server.settings.WholeModuleOverwrite;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
 import com.ditrix.edt.mcp.server.tools.McpToolRegistry;
 import com.ditrix.edt.mcp.server.tools.Toolsets;
-import com.ditrix.edt.mcp.server.tools.WorkmateTools;
 import com.ditrix.edt.mcp.server.utils.ConsentSettingsService;
 import com.ditrix.edt.mcp.server.utils.DestructiveConsentGate;
 import com.ditrix.edt.mcp.server.utils.ToolParameterSettings.ParameterDef;
@@ -67,9 +62,6 @@ import com.ditrix.edt.mcp.server.utils.ToolParameterSettings;
  */
 public class ToolsTab
 {
-    private static final String WORKMATE_COMPARISON_URL =
-        "https://github.com/DementorAK/EDT-MCP/blob/master/docs/workmate-tools.md";
-
     private Composite composite;
     private CheckboxTreeViewer treeViewer;
     private Combo presetCombo;
@@ -87,10 +79,6 @@ public class ToolsTab
 
     /** Pending progressive-disclosure choice (committed on performOk) */
     private boolean progressiveDisclosure;
-    private WorkmateTools snapshot = WorkmateTools.empty("Checking Workmate availability...");
-    private WorkmateSelection workmate;
-    private Button useWorkmate;
-    private Button unavailableGroup;
 
     private Button progressiveDisclosureCheck;
 
@@ -119,7 +107,6 @@ public class ToolsTab
     ToolsTab()
     {
         disabledTools = new HashSet<>(ToolSettingsService.getInstance().getStoredDisabledTools());
-        workmate = new WorkmateSelection(snapshot, disabledTools, ToolSettingsService.getInstance().storedWorkmateEnabled());
         selectedPreset = ToolPreset.fromId(ToolSettingsService.getInstance().getStoredPresetId());
         destructiveAllowedTools = new HashSet<>(ConsentSettingsService.getInstance().getAllowedTools());
         progressiveDisclosure = ToolSettingsService.getInstance().getStoredProgressiveDisclosure();
@@ -135,7 +122,6 @@ public class ToolsTab
         layout.marginHeight = 0;
         composite.setLayout(layout);
         createSessionPresetNote();
-        createWorkmateControls();
 
         SashForm sash = new SashForm(composite, SWT.HORIZONTAL);
         GridData sashGd = new GridData(SWT.FILL, SWT.FILL, true, true);
@@ -188,84 +174,12 @@ public class ToolsTab
     private void createSessionPresetNote()
     {
         String text = getSessionPresetNote();
-        String override = System.getenv("EDT_MCP_WORKMATE_TOOLS");
-        if (EnvSwitch.forcesOn(override) || EnvSwitch.forcesOff(override))
-        {
-            text = (text == null ? "" : text + " ")
-                + "EDT_MCP_WORKMATE_TOOLS overrides the saved Workmate group switch.";
-        }
         if (text != null)
         {
             Label note = new Label(composite, SWT.WRAP);
             note.setText(text);
             note.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
         }
-    }
-
-    private void createWorkmateControls()
-    {
-        useWorkmate = new Button(composite, SWT.CHECK);
-        useWorkmate.setText("Use Workmate tools instead of this server's duplicates");
-        useWorkmate.setToolTipText("Checked: every Workmate tool on, these built-in tools off. Unchecked: the reverse.\n"
-            + String.join("\n", WorkmateSelection.DUPLICATES.stream().sorted().toList()));
-        useWorkmate.addListener(SWT.Selection, event -> {
-            workmate.useWorkmate(workmate.position() != WorkmateSelection.Position.ON);
-            selectedPreset = ToolPreset.CUSTOM;
-            refreshCheckStates();
-            selectSelectedPreset();
-            updateCountLabel();
-        });
-
-        Link comparison = new Link(composite, SWT.WRAP);
-        comparison.setText("Forwarded tools run as Workmate defines them, outside this server's guarantees. "
-            + "<a>What differs</a>");
-        comparison.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-        comparison.addListener(SWT.Selection, event -> {
-            if (!Program.launch(WORKMATE_COMPARISON_URL))
-            {
-                MessageDialog.openError(composite.getShell(), "Workmate tools",
-                    "Could not open the system browser. Open " + WORKMATE_COMPARISON_URL);
-            }
-        });
-
-        // SWT tree items cannot be disabled individually. Show a disabled group in place
-        // of the tree entry until the registry supplies at least one selectable function.
-        unavailableGroup = new Button(composite, SWT.CHECK);
-        unavailableGroup.setEnabled(false);
-        unavailableGroup.setText(ToolGroup.WORKMATE.getDisplayName() + " — " + snapshot.status());
-        unavailableGroup.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-
-        var display = composite.getDisplay();
-        Job.create("Check Workmate tools", monitor -> {
-            WorkmateTools result = McpToolRegistry.getInstance().workmateForPreferences();
-            if (display.isDisposed()) { return; }
-            display.asyncExec(() -> showWorkmateTools(result));
-        }).schedule();
-    }
-
-    void showWorkmateTools(WorkmateTools result)
-    {
-        if (composite.isDisposed()) { return; }
-        snapshot = result;
-        workmate = new WorkmateSelection(result, disabledTools, workmate.enabled());
-        GridData layout = (GridData) unavailableGroup.getLayoutData();
-        layout.exclude = !workmate.names().isEmpty();
-        unavailableGroup.setVisible(!layout.exclude);
-        unavailableGroup.setText(ToolGroup.WORKMATE.getDisplayName() + " — " + result.status());
-        treeViewer.refresh();
-        refreshCheckStates();
-        updateCountLabel();
-        composite.layout(true, true);
-    }
-
-    private List<String> namesOf(ToolGroup group)
-    {
-        return group == ToolGroup.WORKMATE ? workmate.names() : group.getToolNames();
-    }
-
-    private boolean checked(ToolGroup group, String name)
-    {
-        return group == ToolGroup.WORKMATE ? workmate.checked(name) : !disabledTools.contains(name);
     }
 
     private void createPresetBar(Composite parent)
@@ -357,7 +271,6 @@ public class ToolsTab
     /** Enable all is an explicit All Tools choice, pending until the page is saved. */
     void enableAllTools()
     {
-        workmate.optOut();
         selectedPreset = ToolPreset.ALL_TOOLS;
         disabledTools.clear();
         refreshCheckStates();
@@ -368,12 +281,11 @@ public class ToolsTab
     /** Disable all opts out of preset-owed additions. */
     void disableAllTools()
     {
-        workmate.optOut();
         selectedPreset = ToolPreset.CUSTOM;
         disabledTools.clear();
         for (ToolGroup group : ToolGroup.values())
         {
-            disabledTools.addAll(namesOf(group));
+            disabledTools.addAll(group.getToolNames());
         }
         refreshCheckStates();
         selectSelectedPreset();
@@ -386,7 +298,6 @@ public class ToolsTab
         selectedPreset = preset;
         if (preset != ToolPreset.CUSTOM && preset.getDisabledTools() != null)
         {
-            workmate.optOut();
             disabledTools.clear();
             disabledTools.addAll(preset.getDisabledTools());
             refreshCheckStates();
@@ -439,9 +350,9 @@ public class ToolsTab
                     updatingChecks = true;
                     try
                     {
-                        for (String toolName : namesOf(group))
+                        for (String toolName : group.getToolNames())
                         {
-                            treeViewer.setChecked(toolName, checked(group, toolName));
+                            treeViewer.setChecked(toolName, !disabledTools.contains(toolName));
                         }
                     }
                     finally
@@ -474,14 +385,9 @@ public class ToolsTab
      */
     private void applyCheckChange(Object element, boolean checked)
     {
-        if (element == ToolGroup.WORKMATE)
+        if (element instanceof ToolGroup group)
         {
-            workmate.selectGroup(checked);
-            selectedPreset = ToolPreset.CUSTOM;
-        }
-        else if (element instanceof ToolGroup group)
-        {
-            for (String toolName : namesOf(group))
+            for (String toolName : group.getToolNames())
             {
                 if (checked)
                 {
@@ -495,12 +401,7 @@ public class ToolsTab
         }
         else if (element instanceof String toolName)
         {
-            if (workmate.names().contains(toolName))
-            {
-                workmate.select(toolName, checked);
-                selectedPreset = ToolPreset.CUSTOM;
-            }
-            else if (checked)
+            if (checked)
             {
                 disabledTools.remove(toolName);
             }
@@ -586,7 +487,7 @@ public class ToolsTab
     private void showGroupDetails(ToolGroup group)
     {
         Label nameLabel = new Label(detailPanel, SWT.NONE);
-        nameLabel.setText(group.getDisplayName());
+        nameLabel.setText(LegacyActionTools.escapeMnemonics(group.getDisplayName()));
         nameLabel.setFont(JFaceResources.getBannerFont());
         nameLabel.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
@@ -597,8 +498,7 @@ public class ToolsTab
 
     private void showToolDetails(String toolName)
     {
-        IMcpTool tool = snapshot.tools().get(toolName);
-        if (tool == null) { tool = McpToolRegistry.getInstance().getTool(toolName); }
+        IMcpTool tool = McpToolRegistry.getInstance().getTool(toolName);
 
         Label nameLabel = new Label(detailPanel, SWT.NONE);
         nameLabel.setText(toolName);
@@ -678,8 +578,7 @@ public class ToolsTab
     }
 
     /**
-     * Renders the per-tool "allow destructive without consent" checkbox for gated built-in
-     * and forwarded tools. The checkbox is enabled only at the
+     * Renders the per-tool "allow destructive without consent" checkbox for gated tools. The checkbox is enabled only at the
      * {@code PER_TOOL} consent level (it is the per-tool allow-set for that level); at any
      * other level it is shown disabled with an explanatory tooltip. The selection is held
      * in {@link #destructiveAllowedTools} and committed on {@link #performOk()}.
@@ -688,7 +587,7 @@ public class ToolsTab
      */
     private void createDestructiveConsentControl(String toolName)
     {
-        if (!DestructiveConsentGate.isGated(toolName, snapshot.tools().keySet()))
+        if (!DestructiveConsentGate.isGated(toolName))
         {
             return;
         }
@@ -747,19 +646,14 @@ public class ToolsTab
         updatingChecks = true;
         try
         {
-            var position = workmate.position();
-            useWorkmate.setEnabled(position != WorkmateSelection.Position.UNAVAILABLE);
-            useWorkmate.setGrayed(position == WorkmateSelection.Position.MIXED);
-            useWorkmate.setSelection(position == WorkmateSelection.Position.ON || position == WorkmateSelection.Position.MIXED);
             for (ToolGroup group : ToolGroup.values())
             {
-                if (namesOf(group).isEmpty()) { continue; }
                 boolean allEnabled = true;
                 boolean anyEnabled = false;
 
-                for (String toolName : namesOf(group))
+                for (String toolName : group.getToolNames())
                 {
-                    boolean enabled = checked(group, toolName);
+                    boolean enabled = !disabledTools.contains(toolName);
                     // Only update tool widget if group is already expanded (avoids forcing expansion)
                     if (treeViewer.getExpandedState(group))
                     {
@@ -806,10 +700,10 @@ public class ToolsTab
         int enabled = 0;
         for (ToolGroup group : ToolGroup.values())
         {
-            for (String toolName : namesOf(group))
+            for (String toolName : group.getToolNames())
             {
                 total++;
-                if (checked(group, toolName))
+                if (!disabledTools.contains(toolName))
                 {
                     enabled++;
                 }
@@ -885,9 +779,7 @@ public class ToolsTab
     public void performOk()
     {
         savePendingSpinnerValues();
-        if (!workmate.enabled()) { ToolSettingsService.getInstance().setWorkmateEnabled(false); }
         ToolSettingsService.getInstance().setDisabledTools(disabledTools, selectedPreset);
-        if (workmate.enabled()) { ToolSettingsService.getInstance().setWorkmateEnabled(true); }
         ConsentSettingsService.getInstance().setAllowedTools(destructiveAllowedTools);
         ToolSettingsService.getInstance().setProgressiveDisclosure(progressiveDisclosure);
         boolean overwriteBefore = WholeModuleOverwrite.enabled();
@@ -919,7 +811,6 @@ public class ToolsTab
         disabledTools.clear();
         disabledTools.addAll(
             ToolSettingsService.parseDisabledTools(PreferenceConstants.DEFAULT_DISABLED_TOOLS));
-        workmate.optOut();
         destructiveAllowedTools.clear();
         progressiveDisclosure = PreferenceConstants.DEFAULT_PROGRESSIVE_DISCLOSURE;
         if (progressiveDisclosureCheck != null)
@@ -950,8 +841,7 @@ public class ToolsTab
      */
     public boolean hasChanges()
     {
-        return workmate.enabled() != ToolSettingsService.getInstance().storedWorkmateEnabled()
-            || !disabledTools.equals(ToolSettingsService.getInstance().getStoredDisabledTools());
+        return !disabledTools.equals(ToolSettingsService.getInstance().getStoredDisabledTools());
     }
 
     /**
@@ -978,8 +868,7 @@ public class ToolsTab
         {
             if (inputElement instanceof ToolGroup[])
             {
-                return java.util.Arrays.stream((ToolGroup[]) inputElement)
-                    .filter(group -> !namesOf(group).isEmpty()).toArray();
+                return (ToolGroup[]) inputElement;
             }
             return new Object[0];
         }
@@ -989,7 +878,7 @@ public class ToolsTab
         {
             if (parentElement instanceof ToolGroup group)
             {
-                return namesOf(group).toArray();
+                return group.getToolNames().toArray();
             }
             return new Object[0];
         }
@@ -1022,7 +911,7 @@ public class ToolsTab
         {
             if (element instanceof ToolGroup group)
             {
-                return group.getDisplayName() + " (" + namesOf(group).size() + ")"; //$NON-NLS-1$ //$NON-NLS-2$
+                return group.getDisplayName() + " (" + group.getToolNames().size() + ")"; //$NON-NLS-1$ //$NON-NLS-2$
             }
             if (element instanceof String toolName)
             {

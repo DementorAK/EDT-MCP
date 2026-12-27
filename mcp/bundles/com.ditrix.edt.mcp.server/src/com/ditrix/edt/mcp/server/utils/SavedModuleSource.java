@@ -114,6 +114,18 @@ public final class SavedModuleSource
         }
     }
 
+    /** Direct file reads bypass the resource set and must register the saved module themselves. */
+    public static void readingSavedFile(IFile file)
+    {
+        Scope scope = SCOPE.get();
+        if (scope != null) recordEditor(scope, BslModuleModels.moduleUri(file));
+    }
+
+    private static void recordEditor(Scope scope, URI uri)
+    {
+        if (scope.editorHasUnsavedChanges().test(uri)) scope.unsaved().add(uri.toPlatformString(true));
+    }
+
     static String withNote(String answer, Set<String> unsaved)
     {
         if (answer == null || unsaved.isEmpty())
@@ -133,17 +145,27 @@ public final class SavedModuleSource
     {
         try
         {
-            IResourceServiceProvider services =
-                IResourceServiceProvider.Registry.INSTANCE.getResourceServiceProvider(uri);
-            IExternalContentSupport.IExternalContentProvider provider = services == null ? null
-                : services.get(IExternalContentSupport.IExternalContentProvider.class);
-            return provider != null && provider.hasContent(uri);
+            return hasEditorContent(uri);
         }
         catch (RuntimeException | LinkageError e)
         {
             // No dirty-state manager is bound for this language: no editor can hold unsaved changes.
             return false;
         }
+    }
+
+    /** A batch edit may not silently treat an editor check that threw as a clean editor. */
+    public static boolean dirtyForWrite(IFile file)
+    {
+        return HostKind.current() != HostKind.HEADLESS && hasEditorContent(BslModuleModels.moduleUri(file));
+    }
+
+    private static boolean hasEditorContent(URI uri)
+    {
+        IResourceServiceProvider services = IResourceServiceProvider.Registry.INSTANCE.getResourceServiceProvider(uri);
+        IExternalContentSupport.IExternalContentProvider provider = services == null ? null
+            : services.get(IExternalContentSupport.IExternalContentProvider.class);
+        return provider != null && provider.hasContent(uri);
     }
 
     static boolean isBslModule(URI uri)
@@ -178,10 +200,7 @@ public final class SavedModuleSource
         public InputStream createInputStream(URI uri, Map<?, ?> options) throws IOException
         {
             String path = uri.toPlatformString(true);
-            if (scope.editorHasUnsavedChanges().test(uri))
-            {
-                scope.unsaved().add(path);
-            }
+            recordEditor(scope, uri);
             IFile file = ProjectContext.workspaceFile(new Path(path));
             try
             {

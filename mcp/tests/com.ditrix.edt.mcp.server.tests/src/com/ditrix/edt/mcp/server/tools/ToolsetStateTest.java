@@ -28,17 +28,17 @@ public class ToolsetStateTest
     }
 
     @Test
-    public void coreIsAlwaysVisibleAndCannotBeToggled()
+    public void theAlwaysVisibleToolsetIsVisibleAndCannotBeToggled()
     {
         ToolsetState state = ToolsetState.current();
-        assertTrue(state.isVisible(Toolsets.CORE));
-        assertFalse("enabling core is a no-op", state.enable(Toolsets.CORE)); //$NON-NLS-1$
-        assertFalse("disabling core is a no-op", state.disable(Toolsets.CORE)); //$NON-NLS-1$
-        assertTrue(state.isVisible(Toolsets.CORE));
+        assertTrue(state.isVisible(Toolsets.ALWAYS_VISIBLE));
+        assertFalse("enabling it is a no-op", state.enable(Toolsets.ALWAYS_VISIBLE)); //$NON-NLS-1$
+        assertFalse("disabling it is a no-op", state.disable(Toolsets.ALWAYS_VISIBLE)); //$NON-NLS-1$
+        assertTrue(state.isVisible(Toolsets.ALWAYS_VISIBLE));
     }
 
     @Test
-    public void nonCoreToolsetHiddenUntilEnabled()
+    public void otherToolsetHiddenUntilEnabled()
     {
         ToolsetState state = ToolsetState.current();
         assertFalse(state.isVisible(Toolsets.DEBUG));
@@ -71,7 +71,7 @@ public class ToolsetStateTest
     {
         ToolsetState state = ToolsetState.current();
         state.enable(Toolsets.METADATA);
-        state.enable(Toolsets.TAGS);
+        state.enable(Toolsets.FORMS);
         assertFalse(state.getEnabledToolsetIds().isEmpty());
         state.reset();
         assertTrue(state.getEnabledToolsetIds().isEmpty());

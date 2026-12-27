@@ -30,7 +30,6 @@ import com.ditrix.edt.mcp.server.tools.IMcpTool;
 import com.ditrix.edt.mcp.server.tools.UnknownArguments;
 import com.ditrix.edt.mcp.server.tools.impl.ApplyQuickFixTool;
 import com.ditrix.edt.mcp.server.tools.impl.GetMarkersTool;
-import com.ditrix.edt.mcp.server.tools.impl.GetProblemSummaryTool;
 import com.ditrix.edt.mcp.server.tools.impl.GetProjectErrorsTool;
 import com.ditrix.edt.mcp.server.tools.problems.ProblemModules;
 import com.ditrix.edt.mcp.server.utils.ModuleAddressArguments.Module;
@@ -232,7 +231,6 @@ public class ProblemModuleAddressingTest
     public void theOldPathParametersAreUnknown()
     {
         assertUnknown(new GetProjectErrorsTool(), "modulePaths", "modules"); //$NON-NLS-1$ //$NON-NLS-2$
-        assertUnknown(new GetProblemSummaryTool(), "modulePaths", "modules"); //$NON-NLS-1$ //$NON-NLS-2$
         assertUnknown(new GetMarkersTool(), "filePath", "objectFqns"); //$NON-NLS-1$ //$NON-NLS-2$
         assertUnknown(new ApplyQuickFixTool(), "modulePath", "moduleType"); //$NON-NLS-1$ //$NON-NLS-2$
         assertTrue(JsonParser.parseString(new ApplyQuickFixTool().getInputSchema()).getAsJsonObject()

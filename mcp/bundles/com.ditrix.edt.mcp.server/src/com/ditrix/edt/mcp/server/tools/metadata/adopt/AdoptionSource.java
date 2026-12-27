@@ -52,7 +52,7 @@ public final class AdoptionSource
      *
      * <p>A subsystem is named by the canonical chain {@link SubsystemUtils#lineage} reads off the
      * source itself - the English token and the STORED name of every level, which is exactly what
-     * {@code list_subsystems} prints - but only when that walk up passes through the very names
+     * {@code get_subsystems} prints - but only when that walk up passes through the very names
      * the address resolved down by, level for level (see {@link #canonicalChain}). Anything else
      * keeps the normalized FQN: any other source, and a subsystem whose walk up does not spell its
      * address - for example one cut short (a cycle, an unresolved parent), one with fewer levels

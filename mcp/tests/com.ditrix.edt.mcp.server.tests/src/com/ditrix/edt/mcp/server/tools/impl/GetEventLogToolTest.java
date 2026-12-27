@@ -42,12 +42,6 @@ public class GetEventLogToolTest
     public TemporaryFolder tmp = new TemporaryFolder();
 
     @Test
-    public void testIsFlaggedAsReturningInfobaseData()
-    {
-        assertTrue(new GetEventLogTool().returnsInfobaseData());
-    }
-
-    @Test
     public void testName()
     {
         assertEquals("get_event_log", new GetEventLogTool().getName()); //$NON-NLS-1$

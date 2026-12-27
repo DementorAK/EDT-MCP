@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * A {@link BackgroundJobs} registry kept apart from {@link BackgroundJobs#shared()} for a tool whose jobs are
  * frequent: on the shared registry they would evict other tools' unread results and occupy the workers that
- * rename, git clone, export and Workmate calls need, and a full shared pool would hold them back in turn. Each one
+ * rename, git clone and export calls need, and a full shared pool would hold them back in turn. Each one
  * has its own small pool and record cap. {@code get_job_status}, {@code cancel_job} and {@code get_server_status}
  * look jobs up in every one of {@link #ALL}; bundle activation starts them and shutdown stops them together.
  */
@@ -23,8 +23,11 @@ public final class DedicatedJobRegistry
      */
     public static final DedicatedJobRegistry MODULE_WRITES = new DedicatedJobRegistry(8, 64);
 
+    /** {@code find_references} (#1651): its walks can take minutes, so they must not hold the {@link #SEARCH} workers. */
+    public static final DedicatedJobRegistry REFERENCES = new DedicatedJobRegistry(2, 32);
+
     /** Every dedicated registry. */
-    public static final List<DedicatedJobRegistry> ALL = List.of(SEARCH, MODULE_WRITES);
+    public static final List<DedicatedJobRegistry> ALL = List.of(SEARCH, MODULE_WRITES, REFERENCES);
 
     private final int workerThreads;
     private final int maxStoredJobs;

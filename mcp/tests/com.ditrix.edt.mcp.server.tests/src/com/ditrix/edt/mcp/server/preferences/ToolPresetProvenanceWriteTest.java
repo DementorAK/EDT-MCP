@@ -42,10 +42,10 @@ public class ToolPresetProvenanceWriteTest
         store = new PreferenceStore();
         store.setDefault(PreferenceConstants.PREF_DISABLED_TOOLS, PreferenceConstants.DEFAULT_DISABLED_TOOLS);
         store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS,
-            ToolSettingsService.serializeDisabledTools(ToolPreset.CODE_REVIEW.getDisabledTools()));
+            ToolSettingsService.serializeDisabledTools(ToolPreset.READ_ONLY.getDisabledTools()));
         store.setValue(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION,
             PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION);
-        store.setValue(PRESET_ID, "code-review");
+        store.setValue(PRESET_ID, "read-only");
         Activator activator = mock(Activator.class);
         when(activator.getPreferenceStore()).thenReturn(store);
         plugin = Activator.class.getDeclaredField("plugin");
@@ -63,23 +63,23 @@ public class ToolPresetProvenanceWriteTest
     @Test
     public void testUnchangedSnapshotMissingGroupGrownToolKeepsIdentity()
     {
-        Set<String> snapshot = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> snapshot = new HashSet<>(ToolPreset.READ_ONLY.getDisabledTools());
         snapshot.remove("get_job_status");
         store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS,
             ToolSettingsService.serializeDisabledTools(snapshot));
         service.setDisabledTools(snapshot);
-        assertEquals("code-review", store.getString(PRESET_ID));
+        assertEquals("read-only", store.getString(PRESET_ID));
         assertEquals(snapshot, service.getDisabledTools());
     }
 
     @Test
     public void testRetainedExplicitChoiceIsIndependentOfSnapshotShape() throws Exception
     {
-        Set<String> snapshot = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> snapshot = new HashSet<>(ToolPreset.READ_ONLY.getDisabledTools());
         snapshot.remove("dcs");
         snapshot.remove("get_job_status");
-        service.setDisabledTools(snapshot, ToolPreset.CODE_REVIEW);
-        assertEquals("code-review", store.getString(PRESET_ID));
+        service.setDisabledTools(snapshot, ToolPreset.READ_ONLY);
+        assertEquals("read-only", store.getString(PRESET_ID));
         assertEquals(snapshot, service.getDisabledTools());
     }
 
@@ -87,7 +87,7 @@ public class ToolPresetProvenanceWriteTest
     public void testOrdinaryEditPreservesUnknownStoredIdentityForFutureUpgrade()
     {
         store.setValue(PRESET_ID, "future-preset");
-        service.setToolEnabled("get_edt_version", false);
+        service.setToolEnabled("get_markers", false);
         assertEquals("future-preset", store.getString(PRESET_ID));
         assertEquals("custom", service.getPresetId());
     }
@@ -96,7 +96,7 @@ public class ToolPresetProvenanceWriteTest
     public void testManualReenableKeepsIdentityAndRemainsEligibleForReadOnlyAddition() throws Exception
     {
         service.setToolEnabled("apply_quick_fix", true);
-        assertEquals("code-review", store.getString(PRESET_ID));
+        assertEquals("read-only", store.getString(PRESET_ID));
         assertFalse(service.getDisabledTools().contains("apply_quick_fix"));
         // Model a later preset-owed step using the same recorded promise as migration 14.
         Set<String> migrated = new HashSet<>(service.getDisabledTools());
@@ -111,15 +111,13 @@ public class ToolPresetProvenanceWriteTest
     @Test
     public void testFutureMigrationGateUsesStoredPromiseInBothDirections() throws Exception
     {
-        store.setValue(PRESET_ID, "analysis-only");
+        store.setValue(PRESET_ID, "read-only");
         store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS, "user_disabled_tool");
         assertTrue(promise(storedPreset(), "isReadOnly"));
-        assertTrue(promise(storedPreset(), "isNoDebug"));
         store.setValue(PRESET_ID, "custom");
         store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS,
-            ToolSettingsService.serializeDisabledTools(ToolPreset.ANALYSIS_ONLY.getDisabledTools()));
+            ToolSettingsService.serializeDisabledTools(ToolPreset.READ_ONLY.getDisabledTools()));
         assertFalse(promise(storedPreset(), "isReadOnly"));
-        assertFalse(promise(storedPreset(), "isNoDebug"));
     }
 
     @Test
@@ -127,25 +125,9 @@ public class ToolPresetProvenanceWriteTest
     {
         for (ToolPreset preset : ToolPreset.values())
         {
-            boolean readOnly = preset == ToolPreset.ANALYSIS_ONLY || preset == ToolPreset.CODE_REVIEW;
+            boolean readOnly = preset == ToolPreset.READ_ONLY;
             assertEquals(preset.name(), readOnly, promise(preset, "isReadOnly"));
-            assertEquals(preset.name(), readOnly || preset == ToolPreset.DEVELOPMENT,
-                promise(preset, "isNoDebug"));
         }
-    }
-
-    @Test
-    public void testPresetAccessorMigratesBeforeReadingIdentity()
-    {
-        store.setToDefault(PRESET_ID);
-        store.setValue(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION, 12);
-        Set<String> snapshot = new HashSet<>(ToolPreset.ANALYSIS_ONLY.getDisabledTools());
-        snapshot.remove("validate_form_model");
-        store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS,
-            ToolSettingsService.serializeDisabledTools(snapshot));
-        assertEquals("analysis-only", service.getPresetId());
-        assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
-            store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
     }
 
     @Test
@@ -180,8 +162,8 @@ public class ToolPresetProvenanceWriteTest
     public void testStableIdsArePinnedUniqueAndDefensive()
     {
         Map<ToolPreset, String> ids = Map.of(ToolPreset.ALL_TOOLS, "all-tools",
-            ToolPreset.ANALYSIS_ONLY, "analysis-only", ToolPreset.CODE_REVIEW, "code-review",
-            ToolPreset.DEVELOPMENT, "development", ToolPreset.CUSTOM, "custom");
+            ToolPreset.READ_ONLY, "read-only",
+            ToolPreset.STANDARD, "standard", ToolPreset.CUSTOM, "custom");
         Set<String> unique = new HashSet<>();
         ids.forEach((preset, id) -> {
             assertEquals(id, preset.getId());

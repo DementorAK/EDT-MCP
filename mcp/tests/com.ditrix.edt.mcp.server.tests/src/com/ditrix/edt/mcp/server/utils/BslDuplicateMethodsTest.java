@@ -17,7 +17,7 @@ import java.util.List;
 import org.junit.Test;
 
 /**
- * #987: the repeated-method-name reader behind write_module_source, read_method_source and get_module_structure -
+ * #987: the repeated-method-name reader behind write_module_source, read_module_source and get_module_structure -
  * which repetitions are certain (one preprocessor context), which are excluded by #If arms and which depend on the
  * conditions, and what a write creates against what a module already had.
  */
@@ -140,6 +140,20 @@ public class BslDuplicateMethodsTest
         List<BslDuplicateMethods.Group> groups = BslDuplicateMethods.find(lines(
             "&НаКлиенте\nПроцедура П()\nКонецПроцедуры\n\n&AtClient\n&Before(\"X\")\nProcedure п()\nEndProcedure")); //$NON-NLS-1$
         assertEquals(BslDuplicateMethods.Kind.DUPLICATE, groups.get(0).kind);
+    }
+
+    /** A no-break space after the ampersand is whitespace: the directive still counts, in both dialects. */
+    @Test
+    public void aDirectiveAfterANoBreakSpaceIsStillCompared()
+    {
+        for (String directive : List.of("AtClient", "НаКлиенте")) //$NON-NLS-1$ //$NON-NLS-2$
+        {
+            String spaced = "&\u00A0" + directive + "\nProcedure P()\nEndProcedure\n\n"; //$NON-NLS-1$ //$NON-NLS-2$
+            assertEquals(BslDuplicateMethods.Kind.POSSIBLE,
+                BslDuplicateMethods.find(lines(spaced + "Procedure P()\nEndProcedure")).get(0).kind); //$NON-NLS-1$
+            assertEquals(BslDuplicateMethods.Kind.DUPLICATE,
+                BslDuplicateMethods.find(lines(spaced + "&AtClient\nProcedure P()\nEndProcedure")).get(0).kind); //$NON-NLS-1$
+        }
     }
 
     /** A second #Else after the block's #Else is malformed: it grants no new arm, so the copies are not exclusive. */

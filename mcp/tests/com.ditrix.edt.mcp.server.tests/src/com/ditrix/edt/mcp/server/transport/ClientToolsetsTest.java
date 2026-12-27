@@ -32,7 +32,7 @@ import com.ditrix.edt.mcp.server.protocol.McpConstants;
 import com.ditrix.edt.mcp.server.protocol.McpSession;
 import com.ditrix.edt.mcp.server.settings.ToolPolicy;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
-import com.ditrix.edt.mcp.server.tools.impl.EnableToolsetTool;
+import com.ditrix.edt.mcp.server.tools.impl.ToolsetsTool;
 
 /** With progressive disclosure on, the toolsets one client reveals are its own, on every transport. */
 public class ClientToolsetsTest extends StdioTestSupport
@@ -41,7 +41,7 @@ public class ClientToolsetsTest extends StdioTestSupport
     private static final String REVEALED = "set_breakpoint";
     private static final String STATELESS_META = "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\","
         + "\"io.modelcontextprotocol/clientCapabilities\":{}}";
-    private static final String ENABLE_DEBUG = "{\"toolsets\":[\"debug\"]}";
+    private static final String ENABLE_DEBUG = "{\"action\":\"enable\",\"toolsets\":[\"debug\"]}";
 
     private final ExecutorService streams = Executors.newCachedThreadPool();
     private final McpServer server = new McpServer()
@@ -58,7 +58,7 @@ public class ClientToolsetsTest extends StdioTestSupport
             @Override public Set<String> getDisabledTools() { return Set.of(); }
             @Override public boolean storedProgressiveDisclosure() { return true; }
         });
-        tools.replaceAll(List.of(new EnableToolsetTool(), new IMcpTool()
+        tools.replaceAll(List.of(new ToolsetsTool(), new IMcpTool()
         {
             @Override public String getName() { return REVEALED; }
             @Override public String getDescription() { return "A debug tool"; }
@@ -81,7 +81,7 @@ public class ClientToolsetsTest extends StdioTestSupport
     {
         String one = initialize("test");
         String other = initialize("test");
-        assertFalse("a new session starts from core", lists(one));
+        assertFalse("a new session starts from the always visible toolset", lists(one));
 
         reveal(one);
 
@@ -95,8 +95,8 @@ public class ClientToolsetsTest extends StdioTestSupport
     public void callersWithoutASessionShareOneState() throws Exception
     {
         String session = initialize("test");
-        var call = stateless("tools/call", "{\"name\":\"enable_toolset\",\"arguments\":" + ENABLE_DEBUG + "," + STATELESS_META + "}");
-        call.exchange.getRequestHeaders().set("Mcp-Name", EnableToolsetTool.NAME);
+        var call = stateless("tools/call", "{\"name\":\"toolsets\",\"arguments\":" + ENABLE_DEBUG + "," + STATELESS_META + "}");
+        call.exchange.getRequestHeaders().set("Mcp-Name", ToolsetsTool.NAME);
         assertTrue(call.answer().body(), call.body().contains("\"applied\":[\"debug\"]"));
 
         assertTrue("the next stateless request", statelessLists());
@@ -155,7 +155,7 @@ public class ClientToolsetsTest extends StdioTestSupport
                     connection.accept(TestFrames.initialize("1"));
                     connection.accept(TestFrames.initialized());
                 }
-                one.accept(TestFrames.call("2", EnableToolsetTool.NAME, ENABLE_DEBUG));
+                one.accept(TestFrames.call("2", ToolsetsTool.NAME, ENABLE_DEBUG));
                 Poller.waitUntil("the answer and the notice", () -> toOne.stream().anyMatch(frame -> answers(frame, 2))
                     && toOne.stream().anyMatch(ClientToolsetsTest::isNotice));
                 one.accept(TestFrames.toolsList("3"));
@@ -188,21 +188,21 @@ public class ClientToolsetsTest extends StdioTestSupport
     private void reveal(String session) throws Exception
     {
         String body = MockedExchange.post(route, "/mcp", session,
-            TestFrames.call("2", EnableToolsetTool.NAME, ENABLE_DEBUG)).answer().body();
+            TestFrames.call("2", ToolsetsTool.NAME, ENABLE_DEBUG)).answer().body();
         assertTrue(body, body.contains("\"applied\":[\"debug\"]"));
     }
 
     private boolean lists(String session) throws Exception
     {
         String body = MockedExchange.post(route, "/mcp", session, TestFrames.toolsList("3")).answer().body();
-        assertTrue(body, body.contains(EnableToolsetTool.NAME));
+        assertTrue(body, body.contains(ToolsetsTool.NAME));
         return body.contains(REVEALED);
     }
 
     private boolean statelessLists() throws Exception
     {
         String body = stateless("tools/list", "{" + STATELESS_META + "}").answer().body();
-        assertTrue(body, body.contains(EnableToolsetTool.NAME));
+        assertTrue(body, body.contains(ToolsetsTool.NAME));
         return body.contains(REVEALED);
     }
 

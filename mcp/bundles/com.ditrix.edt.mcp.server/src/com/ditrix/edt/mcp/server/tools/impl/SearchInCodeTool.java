@@ -8,6 +8,7 @@ package com.ditrix.edt.mcp.server.tools.impl;
 
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -33,6 +34,7 @@ import com.ditrix.edt.mcp.server.protocol.McpConstants;
 import com.ditrix.edt.mcp.server.protocol.McpKeys;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
+import com.ditrix.edt.mcp.server.tools.search.DcsTextSearch;
 import com.ditrix.edt.mcp.server.tools.search.SearchScopeArguments;
 import com.ditrix.edt.mcp.server.utils.BackgroundJobPolling;
 import com.ditrix.edt.mcp.server.utils.BackgroundJobRenderer;
@@ -63,10 +65,19 @@ public class SearchInCodeTool implements IMcpTool
 
     /** Input param: the search string or regex pattern. */
     private static final String KEY_QUERY = "query"; //$NON-NLS-1$
+    private static final String KEY_ALL_OF = "allOf"; //$NON-NLS-1$
+    private static final int MAX_EXTRA_PATTERNS = 16;
     private static final String KEY_TEXT_TEMPLATES = "includeTextTemplates"; //$NON-NLS-1$
 
-    /** Input param: deprecated alias for the result limit. */
-    private static final String KEY_MAX_RESULTS = "maxResults"; //$NON-NLS-1$
+    /** Input param: where to search; the default is the BSL modules. */
+    private static final String KEY_WHERE = "where"; //$NON-NLS-1$
+    private static final String WHERE_MODULES = "modules"; //$NON-NLS-1$
+    private static final String WHERE_DCS = "dcs"; //$NON-NLS-1$
+    private static final String KEY_LIMIT = "limit"; //$NON-NLS-1$
+
+    /** The parameters only a search in the modules has. */
+    private static final List<String> MODULES_ONLY =
+        List.of(KEY_ALL_OF, KEY_TEXT_TEMPLATES, "metadataType", "moduleTypes", "waitSeconds"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
     /** Default and maximum limits */
     private static final int DEFAULT_MAX_RESULTS = 100;
@@ -148,7 +159,7 @@ public class SearchInCodeTool implements IMcpTool
     @Override
     public String getDescription()
     {
-        return "Literal/regex full-text search across BSL modules. Matching is textual and NOT ru/en " //$NON-NLS-1$
+        return "Literal/regex full-text search across BSL modules or data composition schemas. Matching is textual and NOT ru/en " //$NON-NLS-1$
             + "dialect-aware, so a query in one BSL language will not find the other spelling - for a " //$NON-NLS-1$
             + "symbol's usages use find_references, for where it is defined use go_to_definition. " //$NON-NLS-1$
             + "Parameters and examples: get_tool_guide('search_in_code')."; //$NON-NLS-1$
@@ -162,6 +173,14 @@ public class SearchInCodeTool implements IMcpTool
                 "EDT project name (required)", true) //$NON-NLS-1$
             .stringProperty(KEY_QUERY,
                 "Search string or regex pattern (required); matched literally unless isRegex=true", true) //$NON-NLS-1$
+            .enumProperty(KEY_WHERE,
+                "'modules' (default): BSL modules; 'dcs': data composition schemas, each hit names the template " //$NON-NLS-1$
+                + "FQN to pass to dcs. allOf, includeTextTemplates, metadataType, moduleTypes and waitSeconds " //$NON-NLS-1$
+                + "are for modules only", //$NON-NLS-1$
+                WHERE_MODULES, WHERE_DCS)
+            .stringArrayProperty(KEY_ALL_OF,
+                "Keep files containing every extra pattern (up to " + MAX_EXTRA_PATTERNS //$NON-NLS-1$
+                + ", same flags). Only query hits count.") //$NON-NLS-1$
             .booleanProperty("caseSensitive", //$NON-NLS-1$
                 "Case-sensitive search. Default: false") //$NON-NLS-1$
             .booleanProperty("isRegex", //$NON-NLS-1$
@@ -170,12 +189,10 @@ public class SearchInCodeTool implements IMcpTool
                 "Include saved Template.txt text templates (default: false); requires isRegex=false. " //$NON-NLS-1$
                 + "Required for metadataType=commonTemplates. " //$NON-NLS-1$
                 + "Limits: 256 KiB/template, 4 MiB total; skipped templates make results incomplete.") //$NON-NLS-1$
-            .integerProperty("limit", //$NON-NLS-1$
+            .integerProperty(KEY_LIMIT,
                 "Max matches (full/lines) or file rows (files). Default: 100, max: 500") //$NON-NLS-1$
-            .integerProperty(KEY_MAX_RESULTS,
-                "Deprecated alias for 'limit'. Default: 100, max: 500") //$NON-NLS-1$
             .integerProperty("offset", //$NON-NLS-1$
-                "Skip this many matched files in path order (files mode only, default: 0)") //$NON-NLS-1$
+                "Skip matching lines (full/lines) or files (files) in path order. Default: 0") //$NON-NLS-1$
             .integerProperty(KEY_CONTEXT_LINES,
                 "Lines of context before/after each match. Default: 2, max: 5") //$NON-NLS-1$
             .stringProperty("metadataType", //$NON-NLS-1$
@@ -211,7 +228,8 @@ public class SearchInCodeTool implements IMcpTool
             {
                 safeName = safeName.substring(0, 40);
             }
-            return "search-" + safeName + ".md"; //$NON-NLS-1$ //$NON-NLS-2$
+            return (WHERE_DCS.equals(JsonUtils.extractStringArgument(params, KEY_WHERE)) ? "search-dcs-" : "search-") //$NON-NLS-1$ //$NON-NLS-2$
+                + safeName + ".md"; //$NON-NLS-1$ //$NON-NLS-2$
         }
         return "search-results.md"; //$NON-NLS-1$
     }
@@ -219,6 +237,23 @@ public class SearchInCodeTool implements IMcpTool
     @Override
     public String execute(Map<String, String> params)
     {
+        String where = JsonUtils.extractStringArgument(params, KEY_WHERE);
+        if (WHERE_DCS.equals(where))
+        {
+            for (String name : MODULES_ONLY)
+            {
+                if (JsonUtils.extractStringArgument(params, name) != null)
+                {
+                    return ToolResult.error(name + " applies only to where=modules. Omit it to search in the data " //$NON-NLS-1$
+                        + "composition schemas.").toJson(); //$NON-NLS-1$
+                }
+            }
+            return new DcsTextSearch().execute(params);
+        }
+        if (where != null && !WHERE_MODULES.equals(where))
+        {
+            return ToolResult.error("Unknown where '" + where + "'. Use 'modules' or 'dcs'.").toJson(); //$NON-NLS-1$ //$NON-NLS-2$
+        }
         return execute(params, ProjectContext::of, TextTemplateSearch::isTextTemplate);
     }
 
@@ -232,13 +267,10 @@ public class SearchInCodeTool implements IMcpTool
         boolean isRegex = JsonUtils.extractBooleanArgument(params, "isRegex", false); //$NON-NLS-1$
         boolean includeTextTemplates = JsonUtils.extractBooleanArgument(params, KEY_TEXT_TEMPLATES, false);
         int configuredMaxResults = ToolParameterSettings.getInstance()
-            .getParameterValue(NAME, KEY_MAX_RESULTS, DEFAULT_MAX_RESULTS);
+            .getParameterValue(NAME, KEY_LIMIT, DEFAULT_MAX_RESULTS);
         int configuredContextLines = ToolParameterSettings.getInstance()
             .getParameterValue(NAME, KEY_CONTEXT_LINES, DEFAULT_CONTEXT_LINES);
-        // Canonical param is "limit" (consistent with other paginated tools); // NOSONAR explanatory comment, not commented-out code
-        // "maxResults" is kept as a deprecated alias (precedence: limit, then maxResults).
-        int maxResultsAlias = JsonUtils.extractIntArgument(params, KEY_MAX_RESULTS, configuredMaxResults);
-        int maxResults = JsonUtils.extractIntArgument(params, "limit", maxResultsAlias); //$NON-NLS-1$
+        int maxResults = JsonUtils.extractIntArgument(params, KEY_LIMIT, configuredMaxResults);
         int contextLines = JsonUtils.extractIntArgument(params, KEY_CONTEXT_LINES, configuredContextLines);
         String metadataType = JsonUtils.extractStringArgument(params, "metadataType"); //$NON-NLS-1$
         String outputMode = JsonUtils.extractStringArgument(params, "outputMode"); //$NON-NLS-1$
@@ -292,6 +324,28 @@ public class SearchInCodeTool implements IMcpTool
             return ToolResult.error("Invalid regex pattern '" + query + "': " + e.getMessage()).toJson(); //$NON-NLS-1$ //$NON-NLS-2$
         }
 
+        List<Pattern> required;
+        try
+        {
+            List<String> extras = params.containsKey(KEY_ALL_OF)
+                ? JsonArrayArguments.requireStringArray(params, KEY_ALL_OF) : List.of();
+            if (extras.size() > MAX_EXTRA_PATTERNS || extras.stream().anyMatch(String::isBlank))
+            {
+                return ToolResult.error("Invalid allOf (" + extras.size() + " entries). Pass at most " //$NON-NLS-1$ //$NON-NLS-2$
+                    + MAX_EXTRA_PATTERNS + " nonblank patterns.").toJson(); //$NON-NLS-1$
+            }
+            required = extras.stream().map(value -> RegexBudget.searchPattern(value, isRegex, caseSensitive)).toList();
+        }
+        catch (PatternSyntaxException e)
+        {
+            return ToolResult.error("Invalid allOf regex: " + e.getMessage() //$NON-NLS-1$
+                + ". Correct the pattern or use isRegex=false.").toJson(); //$NON-NLS-1$
+        }
+        catch (IllegalArgumentException e)
+        {
+            return ToolResult.error(e.getMessage()).toJson();
+        }
+
         // Resolve metadataType to folder prefix
         String metadataFolderPrefix = resolveMetadataFolder(metadataType);
         if (metadataType != null && !metadataType.isEmpty() && metadataFolderPrefix == null)
@@ -323,6 +377,7 @@ public class SearchInCodeTool implements IMcpTool
             : new ResourceTextSearch(pattern, ".bsl", scope.scope(), //$NON-NLS-1$
                 metadataFolderPrefix, maxResults, contextLines, collectDetails);
 
+        search.requirePatterns(required);
         if (!MODE_COUNT.equals(outputMode))
         {
             search.namingMethods(offset, maxResults);

@@ -68,10 +68,11 @@ public abstract class ToolPresetSessionTestSupport
     public void setUpSession() throws Exception
     {
         store = new PreferenceStore();
-        store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS, "ask_workmate,get_edt_version,git,list_projects");
+        store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS, "ask_workmate,get_markers,git,list_projects");
         store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, "custom");
         store.setValue(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION,
             PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION);
+        store.setValue(PreferenceConstants.PREF_TOOL_SECTIONS_MIGRATED, true);
         store.setValue(PreferenceConstants.PREF_PROGRESSIVE_DISCLOSURE, false);
         ToolParameterSettings.getInstance().initializeDefaults(store);
         Activator activator = mock(Activator.class);

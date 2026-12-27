@@ -28,7 +28,7 @@ import com.ditrix.edt.mcp.server.utils.DestructiveConsentGate;
 public class ToolPresetReadOnlyPolicyTest
 {
     private static final List<ToolPreset> READ_ONLY =
-        List.of(ToolPreset.ANALYSIS_ONLY, ToolPreset.CODE_REVIEW);
+        List.of(ToolPreset.READ_ONLY);
 
     private final McpToolRegistry registry = McpToolRegistry.getInstance();
 
@@ -50,7 +50,7 @@ public class ToolPresetReadOnlyPolicyTest
         Set<String> writers = Set.of("switch_git_branch", "create_git_branch", "set_branch_infobase",
             "create_project", "resync_to_disk", "clean_project");
         Set<String> kept = Set.of("revalidate_objects", "list_git_branches", "compare_configurations",
-            "enable_toolset", "get_comparison_node");
+            "toolsets", "get_comparison_node");
         for (ToolPreset preset : READ_ONLY)
         {
             assertTrue(preset + " must disable every workspace/git writer",
@@ -62,8 +62,8 @@ public class ToolPresetReadOnlyPolicyTest
         }
         for (String name : writers)
         {
-            assertFalse("Development must keep " + name,
-                ToolPreset.DEVELOPMENT.getDisabledTools().contains(name));
+            assertFalse("Standard must keep " + name,
+                ToolPreset.STANDARD.getDisabledTools().contains(name));
         }
     }
 
@@ -120,7 +120,7 @@ public class ToolPresetReadOnlyPolicyTest
     public void testTheReadOnlyKeepListNamesOnlyEnabledToolsWithoutAReadOnlyHint() throws Exception
     {
         Set<String> kept = keepList();
-        assertEquals(Set.of("compare_configurations", "enable_toolset", "revalidate_objects"), kept);
+        assertEquals(Set.of("compare_configurations", "toolsets", "revalidate_objects"), kept);
         for (String name : kept)
         {
             IMcpTool tool = registry.getTool(name);

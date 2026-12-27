@@ -2,6 +2,8 @@
 
 Check ONE managed form for structural defects: duplicate names or ids, a data path that names no attribute, a button with no command, a handler with no procedure or no event, a missing type-specific extInfo, more than one main attribute. Computed from the model NOW, so it is current right after an edit - unlike get_project_errors, which reports what EDT validated earlier. Also re-reads its Form.form and reports what EDT silently dropped on load, such as an unknown enum literal. Changes nothing. Full parameters and examples: call get_tool_guide('validate_form_model').
 
+Skill: `edt-metadata-changes`: load it by name, or resources/read `skill://edt-metadata-changes/SKILL.md`.
+
 ## Parameters
 | Parameter | Required | Type | Description |
 | --- | --- | --- | --- |

@@ -36,41 +36,19 @@ EDT instances. Build jobs produce executable plugins and update sites.
   header. Only the plugin compares mirrored headers. No client session or bearer
   token crosses that boundary. The workspace probe and POST are separate requests,
   subject to the same port handover risk as endpoint proof. |
-| Stdio and in-process bridge | Protect registry ownership and links, attach to the intended host and keep connection state separate. The bridge bypasses HTTP. Check enabled tools, host availability and consent at the operation boundary. |
-| Tool to user operation | Trace the effect through aliases, batches, launch, dialogs, background jobs and direct Workmate calls. Check refusal before the first side effect. Scope Git approval to the subcommand. A preview must describe the actual target without logging code or credentials. |
+| Stdio | Protect registry ownership and links, attach to the intended host and keep connection state separate. Check enabled tools, host availability and consent at the operation boundary. |
+| Tool to user operation | Trace the effect through aliases, batches, launch, dialogs, background jobs. Check refusal before the first side effect. Scope Git approval to the subcommand. A preview must describe the actual target without logging code or credentials. |
 | Workspace to filesystem | Resolve project identity, and every location outside a project as `<root>/<path>` of a named Allowed root (refused by spelling before any probe, then contained by name and by real location); answers name roots, never their folders. The roots bound windowed EDT only: a headless EDT accepts any path, because its operator controls the process, its launch and every caller, and there is no user at a workbench to protect; answers are still scrubbed. Check physical containment, including linked resources, missing destinations and existing ancestors. Accept module addresses only as paths relative to the project's source folder, judged by spelling before any lookup; refuse network and device paths by name before anything connects. Protect internal Git and workspace state. Preserve source bytes on failure. |
 | Tool to process or network | Trace arguments through the actual parser, option handling, Git configuration, external helpers and redirects. Keep credentials out of argv where possible. Record whether source data leaves the machine. |
-| Semantic indexing and search | The optional semantic bundle keeps index state in its Eclipse state location and shares a vector cache under the user home by default. Check scope, cache access and provider settings. An OpenAI-compatible provider can receive source-derived text and queries. The tool caller does not select the endpoint. |
 | Data to diagnostics | Follow secrets through errors, history, file logs, debug logs, artifacts and UI. Suppress sensitive bodies before truncation and keep outcome classification. Verify private storage, including pre-existing files. |
 | Input to shared resources | Bound request and response bytes, nesting, regex work, queues, session count and idle lifetime. A timeout must stop waiting even after headers. Verify slot recovery and concurrent progress. |
 | Source to release | Trace the revision of every executable step, pinned action, dependency, cache and artifact. Keep PR-controlled code away from secrets and write tokens. Verify tag ancestry, protected publication, checksums and provenance. |
 
-## Workmate registry
-
-An admitted HTTP, stdio or in-process client can supply arbitrary arguments to the installed registry
-when the operator enables Workmate. The separate group defaults off on every host. Individual
-exclusions apply to listing and dispatch. Progressive disclosure grants no permission. Treat every
-function as a write and check destructive consent per prefixed name before invoking it. Headless
-consent always allows. History suppresses both bodies, but Workmate may record calls itself.
-
-The server never forwards `Execute` (process launch), any function whose name starts with `JShell`
-(Java execution and its supporting tools inside EDT), or `Fetch` (HTTP requests from the EDT host).
-These functions would give clients access to the host's privileges or network. `JGit` is not
-forwarded either: the git tools own repository access. The group omits all of them from discovery
-and treats their prefixed names as unknown, regardless of settings or case.
-The independent `ask_workmate` direct call can still request these names with its own authorization
-and consent. On windowed EDT, disable it separately and avoid the `all-tools` launch preset when clients
-must have no such access. The explicit headless host
-ignores that setting and always allows, so only fully trusted clients may use it.
-
-The registry can change after an upgrade. File and archive operations bypass server path controls.
-Sources and credentials may leave the machine.
-Workmate answers bypass location and PII scrubbing. A disabled
-function can have equivalents through other enabled tools. Cancellation cannot undo committed work.
-
 ## Accepted exposure and limits
 
 A client that can write code and launch the application can run that code.
+Tools that read an infobase return its data unmasked, so the AI service receives
+it. Use an infobase whose data may leave the machine.
 Database updates and arbitrary BSL evaluation during debugging have no consent
 dialog. Windowed consent applies to selected operations only. A headless host
 cannot ask a human. Disable capabilities that clients must never exercise.

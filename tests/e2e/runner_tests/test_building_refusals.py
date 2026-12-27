@@ -2,6 +2,7 @@
 reads them tells a Java object identity from a worded build state. No EDT server is needed."""
 
 import importlib.util
+import json
 import os
 import sys
 import unittest
@@ -61,14 +62,41 @@ class BuildingRefusalRecordTest(unittest.TestCase):
         answers = [_error(WORDED), _success("done")]
         with mock.patch.object(HARNESS, "_post", side_effect=lambda *a: answers.pop(0)), \
                 mock.patch.object(HARNESS.time, "sleep"):
-            result = HARNESS.call("get_tags", {"projectName": "P"})
+            result = HARNESS.call("list_modules", {"projectName": "P"})
 
         self.assertFalse(result.is_error)
         self.assertEqual([WORDED], HARNESS.building_refusals_seen())
 
+    def test_a_clean_refused_over_a_busy_project_is_sent_again_whatever_names_its_state(self):
+        for state in ("Project is ready", "Project build in progress (derived data not complete, model sync active)"):
+            refusal = {"success": False, "busyProjects": ["P"],
+                       "error": "EDT did not start the clean build: a clean restarts the services of the whole "
+                                "configuration, and a project of it is still building - 'P' (a project to clean): "
+                                "%s. Nothing ran. Retrying is safe, even for a tool that writes." % state}
+            refused = _error(json.dumps(refusal))
+            refused["result"]["structuredContent"] = refusal
+            cleaned = {"success": True, "projects": ["P"]}
+            done = _success(json.dumps(cleaned))
+            done["result"]["structuredContent"] = cleaned
+            answers = [refused, refused, done]
+            with mock.patch.object(HARNESS, "_post", side_effect=lambda *a: answers.pop(0)), \
+                    mock.patch.object(HARNESS.time, "sleep"), \
+                    mock.patch.object(HARNESS, "_validate_tool_output"):
+                self.assertEqual(cleaned, HARNESS.clean_call({"projectName": "P"}).structured)
+            self.assertEqual([], answers)
+
+    def test_a_clean_refusal_that_may_have_begun_or_names_no_busy_project_is_final(self):
+        error = "EDT did not start the clean build: the waiting thread was interrupted. Nothing ran."
+        for payload in ({"success": False, "error": error, "busyProjects": []}, {"success": False, "error": error},
+                        {"success": False, "error": "refused", "busyProjects": ["P"]},
+                        {"success": False, "error": error, "busyProjects": ["P"], "mutationOutcomeUnknown": True}):
+            answer = _error(json.dumps(payload))
+            answer["result"]["structuredContent"] = payload
+            self.assertFalse(HARNESS._is_transient_building(HARNESS.Result(answer)), payload)
+
     def test_an_ordinary_answer_records_nothing(self):
         with mock.patch.object(HARNESS, "_post", return_value=_error("Project not found: P")):
-            HARNESS.call("get_tags", {"projectName": "P"})
+            HARNESS.call("list_modules", {"projectName": "P"})
 
         self.assertEqual([], HARNESS.building_refusals_seen())
 
@@ -77,7 +105,7 @@ class BuildingRefusalRecordTest(unittest.TestCase):
         answers = [_error(WORDED), _success("done")]
         with mock.patch.object(HARNESS, "_post", side_effect=lambda *a: answers.pop(0)), \
                 mock.patch.object(HARNESS.time, "sleep"):
-            HARNESS.call("get_tags", {"projectName": "P"})
+            HARNESS.call("list_modules", {"projectName": "P"})
 
         self.assertEqual(HARNESS._BUILDING_REFUSALS_CAP, len(HARNESS.building_refusals_seen()))
 

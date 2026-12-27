@@ -2,30 +2,28 @@
 
 Control which MCP tools are exposed to AI assistants. This lets you reduce context window usage and restrict AI to read-only operations when needed.
 
-## Tool Groups
+## Sections
 
-Tools are organized into preference groups that control enablement; progressive-disclosure toolsets in the
-[tool index](tool-overviews.md#available-tools) control visibility and have separate membership.
-`git`, `ask_workmate`, and `get_form_screenshot` are **disabled by default**. Enable
-them in **Window → Preferences → MCP Server → Tools**; `enable_toolset` only changes
-progressive-disclosure visibility and does not enable disabled tools:
+The tools are divided into ten sections. The **Tools** tab and the `toolsets` tool use the same ones. The section ids are what
+`toolsets` takes; the [tool reference](tools/README.md) lists the tools of every section.
 
-| Group | Description | Tools |
-|-------|-------------|-------|
-| **Core / Project** | Essential server, project, configuration, history, and XML export/import tools, external-object builds, EDT dialogs, background jobs, and Workmate | `get_edt_version`, `get_server_status`, `get_tool_guide`, `list_toolsets`, `enable_toolset`, `list_projects`, `get_configuration_properties`, `clean_project`, `revalidate_objects`, `resync_to_disk`, `get_check_description`, `export_configuration_to_xml`, `import_configuration_from_xml`, `import_project_from_file`, `import_existing_project`, `delete_project`, `create_project`, `set_extension_base_project`, `get_event_log`, `get_mcp_history`, `get_bm_activity`, `build_external_objects`, `edt_dialog`, `get_job_status`, `cancel_job`, `ask_workmate` |
-| **Errors & Problems** | Error reporting, validation, check-settings profiles, and workspace markers (bookmarks, tasks) | `get_problem_summary`, `get_project_errors`, `get_markers`, `apply_quick_fix`, `validate_xdto_package`, `project_checks`, `get_tech_log`, `manage_tech_log` |
-| **Code Intelligence** | Content assist, documentation, metadata and common-picture browsing, and references | `get_content_assist`, `get_platform_documentation`, `get_metadata_objects`, `get_metadata_details`, `list_subsystems`, `get_subsystem_content`, `find_references`, `list_common_pictures`, `export_common_picture`, `search_in_dcs` |
-| **Tags** | Metadata tag management | `get_tags`, `get_objects_by_tags` |
-| **Workmate** | [Runtime registry](workmate-tools.md), disabled by default even on headless EDT | `workmate_` plus each eligible name. Select tools individually, or use [one checkbox](workmate-tools.md#the-switch) to turn on all of them and turn off the 39 built-in tools they replace. A headless EDT and the `all-tools` launch preset keep the built-in tools on. |
-| **Applications** | Launch configurations, applications and infobases | `list_configurations`, `create_launch_config`, `delete_launch_config`, `launch`, `terminate_launch`, `get_applications`, `standalone_server`, `create_infobase`, `delete_infobase`, `update_database`, `infobase_sessions`, `infobase_extensions`, `set_infobase_credentials`, `export_configuration_to_file` |
-| **Testing & Debugging** | Working in a running test client, screenshots, YAXUnit tests, breakpoints, stepping, variables, expression evaluation, and profiling | `get_client_ui`, `client_ui_action`, `get_client_screenshot`, `run_yaxunit_tests`, `set_breakpoint`, `set_error_breakpoint`, `remove_breakpoint`, `list_breakpoints`, `wait_for_break`, `get_variables`, `set_variable`, `step`, `resume`, `debug_pause`, `evaluate_expression`, `debug_status`, `start_profiling`, `stop_profiling`, `get_profiling_results`, `manage_profiling_results` |
-| **BSL Code** | Module source reading/writing, structure, search, call hierarchy, navigation, and forms (`get_form_screenshot` is disabled by default) | `open_editor`, `read_module_source`, `write_module_source`, `get_module_structure`, `list_modules`, `semantic_search`, `semantic_index`, `search_in_code`, `read_method_source`, `get_method_call_hierarchy`, `get_outgoing_structures`, `go_to_definition`, `get_symbol_info`, `get_form_layout_snapshot`, `get_form_screenshot`, `get_template_screenshot`, `validate_query`, `validate_form_model` |
-| **Refactoring** | Metadata and DCS create, inspect, rename, adopt, delete, and property management | `rename_metadata_object`, `delete_metadata`, `create_metadata`, `apply_metadata_changes`, `sort_metadata`, `modify_metadata`, `template_content`, `adopt_metadata_object`, `clone_metadata_object`, `clone_metadata_set`, `set_extension_object_mapping`, `dcs`, `business_process_route_map` |
-| **Translation (LanguageTool)** | Translation strings generation, configuration synchronization, project info | `generate_translation_strings`, `translate_configuration`, `get_translation_project_info` |
-| **Comparison** | Three-way configuration comparison: start one against two git revisions, expand a node, and read or author the merge-rules file | `compare_configurations`, `get_comparison_node`, `merge_rules` |
-| **Git** | Git operations: the `git` command tool (disabled by default), branch listing/switching, and the branch-to-infobase binding | `git`, `list_git_branches`, `switch_git_branch`, `create_git_branch`, `set_branch_infobase` |
+| Section | Id | Contents |
+|---|---|---|
+| [Projects & Server](tools/README.md#projects--server) | `projects` | Projects in the workspace, import and export, background jobs, server state and tool discovery |
+| [Errors & Checks](tools/README.md#errors--checks) | `errors` | Configuration problems, the checks that report them and their quick fixes |
+| [Code](tools/README.md#code) | `code` | Read, search and write BSL modules, navigate symbols, inspect calls, validate queries |
+| [Metadata](tools/README.md#metadata) | `metadata` | Discover, create, edit and refactor metadata. Check extension properties with `get_metadata_details(controlledMismatches: true)`. |
+| [Forms, Templates & DCS](tools/README.md#forms-templates--dcs) | `forms` | Form layouts and screenshots, form validation, templates and data composition schemas |
+| [Applications & Infobases](tools/README.md#applications--infobases) | `applications` | Launch configurations, running applications, infobases, their update, sessions and extensions |
+| [Testing & Debugging](tools/README.md#testing--debugging) | `debug` | Work in a running test client; breakpoints, stepping, variables and expressions |
+| [Performance & Logs](tools/README.md#performance--logs) | `performance` | Capture and compare performance measurements; the event log and technological logs |
+| [Comparison](tools/README.md#comparison) | `comparison` | Three-way configuration comparison and merge rules |
+| [Git](tools/README.md#git) | `git` | Git commands and branch/infobase bindings |
 
-Enable or disable entire groups or individual tools from the **Tools** tab in **Window → Preferences → MCP Server**. Disabled tools are filtered out of `tools/list` responses. If a client calls a disabled tool directly through `tools/call`, the server returns a message explaining that the tool is disabled.
+`git` and `get_form_screenshot` are **disabled by default**. Enable them in **Window → Preferences → MCP Server → Tools**.
+`toolsets` only changes what `tools/list` shows and does not enable a disabled tool.
+
+Enable or disable entire sections or individual tools from the **Tools** tab in **Window → Preferences → MCP Server**. Disabled tools are filtered out of `tools/list` responses. If a client calls a disabled tool directly through `tools/call`, the server returns a message explaining that the tool is disabled.
 
 `open_editor` additionally requires **Allow UI navigation** in **MCP Server > General**
 (off by default). It opens metadata objects, members and managed forms by `fqn`, or a BSL module
@@ -37,21 +35,20 @@ requests are cancelled. See the [open_editor guide](../mcp/bundles/com.ditrix.ed
 
 Quickly switch between common tool configurations using presets:
 
-| Preset | Description |
-|--------|-------------|
-| **All Tools** | Enable all built-ins, including both semantic tools. The runtime Workmate group requires separate opt-in. |
-| **Analysis Only** | Read-only analysis — Core reads, comparison and git branch listing, Errors, Code Intelligence, Tags; `clean_project`, `resync_to_disk`, `create_project`, `delete_project`, `set_extension_base_project`, git branch changes, infobase binding and `project_checks` are off; `revalidate_objects` and `enable_toolset` stay enabled; `semantic_search` and `semantic_index` off |
-| **Code Review** | Analysis + BSL code reading (excludes `write_module_source`); `semantic_search` on, `semantic_index`, `get_job_status` and `cancel_job` off |
-| **Development** | Full development and testing without the debugger and the profiler: `run_yaxunit_tests`, `get_client_ui`, `client_ui_action` and `get_client_screenshot` stay on; `semantic_search` and `semantic_index` on |
+| Preset | Id | Description |
+|--------|----|-------------|
+| **All Tools** | `all-tools` | Everything, including the tools that are off by default |
+| **Standard** | `standard` | Everything except the tools that are off by default. The debugger and the profiler are on |
+| **Read Only** | `read-only` | Reading metadata and code without changes. Off: every tool that writes, and the whole sections Applications & Infobases and Testing & Debugging. `revalidate_objects`, `compare_configurations` and `toolsets` stay on |
+| **Custom** | `custom` | Your own choice |
 
-Select a preset from the dropdown in the Tools tab. The dropdown shows the preset you last chose and keeps it when you tick or untick individual tools, so later preset-owed updates (for example a new mutating tool disabled in the read-only presets) still reach your edited profile. Choose "Custom", "Disable all" or "Restore Defaults" to opt out. Profiles saved by older versions are recognised once, on upgrade.
+Select a preset from the dropdown in the Tools tab. The dropdown shows the preset you last chose and keeps it when you tick or untick individual tools, so a new writing tool of a later version is disabled in an edited Read Only profile too. Choose "Custom", "Disable all" or "Restore Defaults" to opt out.
 
-Selecting a predefined preset clears the Workmate group switch. Enabling Workmate selects Custom.
-The EDT environment override for Workmate takes precedence over the saved switch, and individual
-Workmate exclusions still apply. Launch presets other than `all-tools` and `custom` block the group.
+Settings of earlier versions survive the update. A disabled tool stays disabled under its new name. **Development** becomes
+**Standard**, **Analysis Only** and **Code Review** become **Read Only**, and `EDT_MCP_TOOL_PRESET` still takes the old ids.
 
 For scripted launches, set **`EDT_MCP_TOOL_PRESET=<preset id>`** on the EDT process before
-startup: `all-tools`, `analysis-only`, `code-review`, or `development`. These predefined IDs are
+startup: `all-tools`, `standard` or `read-only`. These predefined IDs are
 case-insensitive; surrounding whitespace is ignored. The value is resolved once, on first use,
 including in-process bridge calls and manual server starts when early
 startup is disabled. A predefined preset replaces the effective tool selection **for this
@@ -79,7 +76,7 @@ Some tools have configurable default values for parameters like result limits. T
 | `get_markers` | `limit` | 100 | 1–1000 |
 | `get_metadata_objects` | `limit` | 100 | 1–1000 |
 | `get_content_assist` | `limit` | 100 | 1–1000 |
-| `search_in_code` | `limit` (`maxResults` deprecated) | 100 | 1–500 |
+| `search_in_code` | `limit` | 100 | 1–500 |
 | `search_in_code` | `contextLines` | 2 | 0–5 |
 | `read_module_source` | `maxLines` (preferences only) | 500 | 100–50000 |
 | `terminate_launch` | `timeout` (seconds) | 10 | 1–120 |
@@ -95,7 +92,7 @@ also puts them back into the tool's schema. The environment variable
 ## Progressive Tool Disclosure (dynamic toolsets)
 
 For clients that work better with a small initial tool surface, the server can expose
-only a **core** toolset up front and reveal the rest on demand — shrinking the
+only the **Projects & Server** section up front and reveal the rest on demand — shrinking the
 always-loaded `tools/list`. This is **off by default** (the full list is exposed,
 unchanged); turn it on with the **Progressive disclosure** checkbox on the **Tools** tab.
 The `EDT_MCP_PROGRESSIVE_DISCLOSURE` environment variable, when set, overrides the checkbox
@@ -106,27 +103,24 @@ and does not already load tools on demand. Codex and Claude Code already load MC
 so it saves them nothing. Codex without its `mcp_tool_list_changed` feature never sees the
 revealed tools.
 
-When on, only the `core` toolset (navigation, source read, metadata discovery, and the
-two management tools) appears in `tools/list`. To use more tools:
+When on, only the `projects` toolset (projects, jobs, server state, guides and `toolsets` itself) appears in
+`tools/list`. To use more tools:
 
-1. Call **`list_toolsets`** to see the groups (`core`, `metadata`, `code`, `debug`,
-   `testing`, `profiling`, `forms`, `tags`, `translation`, `project`, `comparison`, `git`, `workmate`) and their tools. The `workmate` group is empty until it is turned on and available.
-2. Call **`enable_toolset`** with `toolsets=[ids]` (e.g. `["code","debug"]`).
+1. Call **`toolsets`** without arguments to see the sections and their tools.
+2. Call **`toolsets`** with `action=enable` and `toolsets=[ids]` (e.g. `["code","debug"]`); `action=disable` hides them again.
 3. **Re-request `tools/list`** — the revealed tools now appear.
 
 The revealed toolsets belong to one MCP session (over stdio, one connection): a new session starts
-from `core`, and other sessions do not see the change. Stateless requests (MCP 2026-07-28), clients
+from `projects`, and other sessions do not see the change. Stateless requests (MCP 2026-07-28), clients
 behind the [Multi-EDT proxy](../proxy/README.md) and the in-process bridge have no session of their
 own there and share one set until EDT restarts.
 
 The server pushes `notifications/tools/list_changed` whenever that surface changes —
-to the session's own streams after `enable_toolset` reveals a toolset, and to every client after the
+to the session's own streams after `toolsets` reveals a section, and to every client after the
 **Tools** tab enables or disables tools — through an open SSE stream or an attached stdio connection. A client without one
-must re-list after enabling (the `enable_toolset` response says so). The server ends an SSE stream
+must re-list after enabling (the `toolsets` response says so). The server ends an SSE stream
 after about ten minutes and expects the client to open it again: a `GET` stream ends with a `retry:`
 field, a `subscriptions/listen` one with the answer to its request. A change made in between is told as
 the next stream opens; a client that sends `Last-Event-ID` is not told twice. A hidden tool is
-only hidden from `tools/list`; it remains callable by name. These progressive-disclosure
-toolsets are distinct from the **Tool Groups** above (which the Tools tab uses to
-enable/disable tools persistently).
+only hidden from `tools/list`; it remains callable by name.
 

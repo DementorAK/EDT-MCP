@@ -17,7 +17,7 @@ import com.ditrix.edt.mcp.server.Activator;
 import com.ditrix.edt.mcp.server.settings.PreferenceConstants;
 import com.ditrix.edt.mcp.server.preferences.ToolPreset;
 import com.ditrix.edt.mcp.server.preferences.ToolSettingsService;
-import com.ditrix.edt.mcp.server.tools.impl.EnableToolsetTool;
+import com.ditrix.edt.mcp.server.tools.impl.ToolsetsTool;
 
 /** Pins the actual tools/list filter and the explicit preference opt-in. */
 public class FormScreenshotVisibilityTest
@@ -69,7 +69,7 @@ public class FormScreenshotVisibilityTest
     @Test
     public void testRevealingFormsCannotBypassPreferenceOptIn()
     {
-        new EnableToolsetTool().execute(Map.of("toolsets", "[\"forms\"]"));
+        new ToolsetsTool().execute(Map.of("action", "enable", "toolsets", "[\"forms\"]"));
         assertFalse(visible());
         assertFalse(registry.isToolEnabled("get_form_screenshot"));
     }

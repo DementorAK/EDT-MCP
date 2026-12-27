@@ -190,15 +190,6 @@ public class ToolDocsRatchetTest
         String table = section.find() ? section.group(1) : "";
         for (Toolsets.Toolset toolset : Toolsets.all())
         {
-            // Workmate has a runtime registry and a dedicated article instead of generated tool pages.
-            if (Toolsets.WORKMATE.equals(toolset.getId()))
-            {
-                if (!table.contains("| `workmate` |") || !table.contains("(docs/workmate-tools.md)"))
-                {
-                    problems.add("README must link the Workmate registry article");
-                }
-                continue;
-            }
             Matcher row = Pattern.compile("(?m)^\\| `" + Pattern.quote(toolset.getId())
                 + "` \\|[^\\n]*\\]\\(docs/tools/README\\.md#([a-z0-9_-]+)\\)").matcher(table);
             if (!row.find())

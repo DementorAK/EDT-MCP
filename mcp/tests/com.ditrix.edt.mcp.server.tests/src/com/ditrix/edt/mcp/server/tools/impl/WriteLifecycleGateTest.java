@@ -392,7 +392,7 @@ public class WriteLifecycleGateTest
         + "clone_metadata_object was refused before any change. Please wait and retry."; //$NON-NLS-1$
 
     /** A clone tool whose gates are seams: records the projects asked, refuses for {@code refused} from read n on. */
-    private class CloneGates extends CloneMetadataObjectTool
+    private class CloneGates extends CloneMetadataTool
     {
         final java.util.List<String> asked = new java.util.ArrayList<>();
         final java.util.List<String> registrationsRead = new java.util.ArrayList<>();
@@ -537,7 +537,7 @@ public class WriteLifecycleGateTest
     {
         AtomicInteger setPreflights = new AtomicInteger();
         java.util.List<String> asked = new java.util.ArrayList<>();
-        CloneMetadataSetTool set = new CloneMetadataSetTool()
+        CloneMetadataTool set = new CloneMetadataTool()
         {
             @Override
             protected String validateRequest(Map<String, String> params)

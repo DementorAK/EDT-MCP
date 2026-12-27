@@ -27,8 +27,6 @@ public class ToolGroupTest
     {
         for (ToolGroup group : ToolGroup.values())
         {
-            // Workmate is empty until a compatible registry is enabled.
-            if (group == ToolGroup.WORKMATE) { continue; }
             assertFalse("Group " + group.getId() + " should have tools",
                 group.getToolNames().isEmpty());
         }
@@ -67,10 +65,7 @@ public class ToolGroupTest
     @Test
     public void testGroupCount()
     {
-        // 9 original groups + GIT (added so the default-disabled 'git' tool is reachable from the
-        // Tools tab, which builds its tree from ToolGroup.values()) + COMPARISON (the three-way
-        // comparison family, kept together so the single comparison slot is toggled in one place).
-        assertEquals("Should have 12 tool groups", 12, ToolGroup.values().length);
+        assertEquals("Should have 10 tool groups", 10, ToolGroup.values().length);
     }
 
     // === Tool membership ===
@@ -104,7 +99,7 @@ public class ToolGroupTest
     @Test
     public void testToolNamesAreUnmodifiable()
     {
-        List<String> names = ToolGroup.CORE.getToolNames();
+        List<String> names = ToolGroup.PROJECTS.getToolNames();
         try
         {
             names.add("hacked"); //$NON-NLS-1$
@@ -121,13 +116,13 @@ public class ToolGroupTest
     @Test
     public void testGetGroupForToolFound()
     {
-        assertEquals(ToolGroup.CORE, ToolGroup.getGroupForTool("get_edt_version"));
-        assertEquals(ToolGroup.PROBLEMS, ToolGroup.getGroupForTool("get_project_errors"));
-        assertEquals(ToolGroup.APPLICATIONS, ToolGroup.getGroupForTool("list_configurations"));
+        assertEquals(ToolGroup.PROJECTS, ToolGroup.getGroupForTool("get_server_status"));
+        assertEquals(ToolGroup.ERRORS, ToolGroup.getGroupForTool("get_project_errors"));
+        assertEquals(ToolGroup.APPLICATIONS, ToolGroup.getGroupForTool("list_launch_configs"));
         assertEquals(ToolGroup.DEBUG, ToolGroup.getGroupForTool("set_breakpoint"));
-        assertEquals(ToolGroup.BSL_CODE, ToolGroup.getGroupForTool("read_module_source"));
-        assertEquals(ToolGroup.REFACTORING, ToolGroup.getGroupForTool("rename_metadata_object"));
-        assertEquals(ToolGroup.REFACTORING, ToolGroup.getGroupForTool("dcs")); //$NON-NLS-1$
+        assertEquals(ToolGroup.CODE, ToolGroup.getGroupForTool("read_module_source"));
+        assertEquals(ToolGroup.METADATA, ToolGroup.getGroupForTool("rename_metadata_object"));
+        assertEquals(ToolGroup.FORMS, ToolGroup.getGroupForTool("dcs")); //$NON-NLS-1$
     }
 
     @Test
@@ -157,58 +152,51 @@ public class ToolGroupTest
 
     // === Specific group content ===
 
+    /** The sections and their tools as docs/plan-1.2.md lists them; the ID is stored in presets and environments. */
     @Test
-    public void testCoreGroupContents()
+    public void testSectionsHoldTheirTools()
     {
-        List<String> tools = ToolGroup.CORE.getToolNames();
-        assertTrue(tools.contains("get_edt_version"));
-        assertTrue(tools.contains("list_projects"));
-        assertTrue(tools.contains("get_configuration_properties"));
-        assertTrue(tools.contains("export_configuration_to_xml"));
-        assertTrue(tools.contains("import_configuration_from_xml"));
-        assertTrue(tools.contains("import_project_from_file")); //$NON-NLS-1$
-        assertTrue(tools.contains("import_existing_project")); //$NON-NLS-1$
-        assertTrue(tools.contains("set_extension_base_project")); //$NON-NLS-1$
-        assertTrue(tools.contains("delete_project"));
-        assertTrue(tools.contains("resync_to_disk"));
-        assertTrue(tools.contains("create_project"));
-        assertTrue(tools.contains("get_server_status")); //$NON-NLS-1$
-        assertTrue(tools.contains("get_tool_guide")); //$NON-NLS-1$
-        assertTrue(tools.contains("list_toolsets")); //$NON-NLS-1$
-        assertTrue(tools.contains("enable_toolset")); //$NON-NLS-1$
-        assertTrue(tools.contains("get_event_log")); //$NON-NLS-1$
-        assertTrue(tools.contains("get_mcp_history")); //$NON-NLS-1$
-        assertTrue(tools.contains("get_bm_activity")); //$NON-NLS-1$
-        assertTrue(tools.containsAll(Set.of("build_external_objects", "edt_dialog", "get_job_status", "cancel_job", "ask_workmate")));
-        assertEquals(26, tools.size());
+        assertSection(ToolGroup.PROJECTS, "projects", "Projects & Server", "list_projects", "create_project",
+            "delete_project", "set_extension_base_project", "import_project", "export_configuration_to_xml",
+            "build_external_objects", "clean_project", "revalidate_objects", "resync_to_disk", "get_job_status",
+            "cancel_job", "get_server_status", "get_tool_guide", "toolsets", "edt_dialog", "get_mcp_history",
+            "get_bm_activity");
+        assertSection(ToolGroup.ERRORS, "errors", "Errors & Checks", "get_project_errors", "get_check_description",
+            "project_checks", "apply_quick_fix");
+        assertSection(ToolGroup.CODE, "code", "Code", "list_modules", "get_module_structure", "read_module_source",
+            "write_module_source", "move_methods", "validate_query", "search_in_code", "go_to_definition",
+            "get_symbol_info", "get_method_call_hierarchy", "open_editor", "get_content_assist",
+            "get_platform_documentation", "get_markers", "set_markers");
+        assertSection(ToolGroup.METADATA, "metadata", "Metadata", "get_metadata_objects", "get_metadata_details",
+            "get_configuration_properties", "get_subsystems", "get_common_pictures", "find_references",
+            "create_metadata", "modify_metadata", "delete_metadata", "rename_metadata_object", "clone_metadata",
+            "sort_metadata", "apply_metadata_changes", "adopt_metadata_object", "set_extension_object_mapping",
+            "business_process_route_map");
+        assertSection(ToolGroup.FORMS, "forms", "Forms, Templates & DCS", "get_form_layout_snapshot",
+            "get_form_screenshot", "validate_form_model", "get_template_screenshot", "template_content", "dcs");
+        assertSection(ToolGroup.DEBUG, "debug", "Testing & Debugging", "get_client_ui", "client_ui_action",
+            "get_client_screenshot", "set_breakpoint", "set_error_breakpoint", "remove_breakpoint",
+            "list_breakpoints", "debug_status", "wait_for_break", "debug_pause", "step", "resume", "get_variables",
+            "set_variable", "evaluate_expression");
+        assertSection(ToolGroup.PERFORMANCE, "performance", "Performance & Logs", "profiling",
+            "get_profiling_results", "manage_profiling_results", "get_event_log", "get_tech_log", "manage_tech_log");
+        assertSection(ToolGroup.COMPARISON, "comparison", "Comparison", "compare_configurations",
+            "get_comparison_node", "merge_rules");
+        assertSection(ToolGroup.GIT, "git", "Git", "git", "list_git_branches", "switch_git_branch",
+            "create_git_branch", "set_branch_infobase");
     }
 
-    @Test
-    public void testDebugGroupContents()
+    private static void assertSection(ToolGroup group, String id, String name, String... tools)
     {
-        List<String> tools = ToolGroup.DEBUG.getToolNames();
-        assertTrue(tools.contains("set_breakpoint"));
-        assertTrue(tools.contains("resume"));
-        assertTrue(tools.contains("get_variables"));
-        assertTrue(tools.contains("set_variable"));
-        assertTrue(tools.contains("stop_profiling")); //$NON-NLS-1$
-        // The workspace-wide break-on-error switch sits in the same group as the line
-        // breakpoints it complements: whoever may set one may set the other.
-        assertTrue(tools.contains("set_error_breakpoint")); //$NON-NLS-1$
-        // Pausing a running session is the counterpart of resume, so it rides the same group.
-        assertTrue(tools.contains("debug_pause")); //$NON-NLS-1$
-        assertTrue(tools.contains("manage_profiling_results")); //$NON-NLS-1$
-        assertTrue(tools.containsAll(Set.of("get_client_screenshot", "get_client_ui", "client_ui_action", "run_yaxunit_tests")));
-        assertEquals("Testing & Debugging", ToolGroup.DEBUG.getDisplayName());
-        assertEquals("the id is stored in presets and environments", "debug", ToolGroup.DEBUG.getId());
-        assertFalse(tools.contains("debug_yaxunit_tests"));
-        assertEquals(20, tools.size());
+        assertEquals(id, group.getId());
+        assertEquals(name, group.getDisplayName());
+        assertEquals(Set.of(tools), Set.copyOf(group.getToolNames()));
     }
 
     @Test
     public void testApplicationsGroupHoldsOnlyLaunchConfigurationsApplicationsAndInfobases()
     {
-        assertEquals(Set.of("list_configurations", "create_launch_config", "delete_launch_config", "launch", "terminate_launch",
+        assertEquals(Set.of("list_launch_configs", "create_launch_config", "delete_launch_config", "launch", "terminate_launch",
             "get_applications", "standalone_server", "create_infobase", "delete_infobase", "update_database",
             "infobase_sessions", "infobase_extensions", "set_infobase_credentials", "export_configuration_to_file"),
             Set.copyOf(ToolGroup.APPLICATIONS.getToolNames()));
@@ -244,33 +232,4 @@ public class ToolGroupTest
             ToolGroup.getGroupForTool("infobase_sessions")); //$NON-NLS-1$
     }
 
-    @Test
-    public void testRefactoringGroupContents()
-    {
-        List<String> tools = ToolGroup.REFACTORING.getToolNames();
-        assertTrue(tools.contains("rename_metadata_object"));
-        assertTrue(tools.contains("delete_metadata"));
-        // create_metadata is the unified FQN-addressed create (folded the former
-        // create_metadata_object + add_metadata_attribute).
-        assertTrue(tools.contains("create_metadata"));
-        assertFalse(tools.contains("create_metadata_object"));
-        assertFalse(tools.contains("add_metadata_attribute"));
-        // The unified property writer belongs here too (it also edits form members by FQN; the former
-        // add_form_*/set_form_item_property/delete_form_item tools were folded into
-        // create/modify/delete_metadata and removed in F4b).
-        assertTrue(tools.contains("modify_metadata"));
-        assertTrue(tools.contains("template_content")); //$NON-NLS-1$
-        assertTrue(tools.contains("clone_metadata_object")); //$NON-NLS-1$
-        assertTrue(tools.contains("clone_metadata_set")); //$NON-NLS-1$
-        assertTrue(tools.contains("adopt_metadata_object")); //$NON-NLS-1$
-        assertTrue(tools.contains("dcs")); //$NON-NLS-1$
-        assertFalse(tools.contains("add_form_attribute"));
-        assertFalse(tools.contains("set_form_item_property"));
-        assertFalse(tools.contains("add_form_command"));
-        assertFalse(tools.contains("delete_form_item"));
-        assertFalse(tools.contains("add_form_item"));
-        assertTrue(tools.contains("sort_metadata"));
-        assertTrue(tools.contains("set_extension_object_mapping")); //$NON-NLS-1$
-        assertEquals(13, tools.size());
-    }
 }

@@ -28,7 +28,7 @@ NEGATIVE MATRIX — why it is minimal (documented, not fudged):
   execute() never reads the params map, and its only failure path is an internal
   `catch (Exception)` that a well-formed client request cannot reach. There is
   therefore NO client-reachable validation error to assert error-quality against
-  (same situation as get_edt_version). Fabricating a "negative" that cannot occur
+  Fabricating a "negative" that cannot occur
   would be a cheat (§6).
   What we CAN and DO assert as robustness coverage: passing an UNEXPECTED extra
   argument must be ignored gracefully (the tool must still succeed and return the

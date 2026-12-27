@@ -59,7 +59,7 @@ public class DeleteLaunchConfigTool implements IMcpTool
         return JsonSchemaBuilder.object()
             .stringProperty("name", //$NON-NLS-1$
                 "Exact launch configuration name (required). " //$NON-NLS-1$
-                + "Use list_configurations to find available names.", //$NON-NLS-1$
+                + "Use list_launch_configs to find available names.", //$NON-NLS-1$
                 true)
             .booleanProperty("confirm", //$NON-NLS-1$
                 "true = perform the deletion; default false = preview only (what would be removed, " //$NON-NLS-1$
@@ -93,7 +93,7 @@ public class DeleteLaunchConfigTool implements IMcpTool
     {
         // ── 1. Required argument ───────────────────────────────────────────────
         String err = JsonUtils.requireArgument(params, "name", //$NON-NLS-1$
-            ". Use list_configurations to find available configuration names."); //$NON-NLS-1$
+            ". Use list_launch_configs to find available configuration names."); //$NON-NLS-1$
         if (err != null)
         {
             return err;
@@ -115,7 +115,7 @@ public class DeleteLaunchConfigTool implements IMcpTool
         if (config == null)
         {
             return ToolResult.error("Launch configuration not found: '" + configName //$NON-NLS-1$
-                + "'. Use list_configurations to see available configurations.").toJson(); //$NON-NLS-1$
+                + "'. Use list_launch_configs to see available configurations.").toJson(); //$NON-NLS-1$
         }
 
         // ── 4. Read metadata for the response ─────────────────────────────────

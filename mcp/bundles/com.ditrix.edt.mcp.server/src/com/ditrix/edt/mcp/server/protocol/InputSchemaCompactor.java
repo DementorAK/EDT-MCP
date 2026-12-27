@@ -30,7 +30,7 @@ import com.google.gson.JsonObject;
  * prose made the model invent a {@code metadata} key for the role-rights {@code object}
  * key, invent a {@code type} value shape and invent a designer-era module path.
  * <p>
- * Re-measured on Sonnet 5 over 500 requests ({@code tests/tool-choice/}), the result
+ * Re-measured on Sonnet 5 over 500 requests, the result
  * inverts: with the prose stripped and the shape intact, calls got MORE correct, not
  * less — 7 calls missing a required parameter out of 905, against 22 out of 882 with the
  * full prose. What the enum and the default carry is the call; the paragraph around them
@@ -166,13 +166,10 @@ public final class InputSchemaCompactor
         // Routing is required when the job belongs to a non-donor Multi-EDT backend.
         keep.put("get_job_status", asSet(McpKeys.PROJECT_NAME));
         keep.put("cancel_job", asSet(McpKeys.PROJECT_NAME));
-        // Scope and defaults are not implied by the parameter types.
-        keep.put("semantic_search", asSet("projects", "moduleKinds", "visibility", "includeDeprecated", "hybrid", "sources", "top", McpKeys.LIMIT));
-        keep.put("semantic_index", asSet("action"));
         // Opt-in scope, regex exclusion and byte-limit incompleteness are not structural.
-        keep.put("search_in_code", asSet("includeTextTemplates", OBJECTS, OBJECT_FQNS, "moduleTypes")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        // Loose versus exact object scope is not structural.
-        keep.put("search_in_dcs", asSet(OBJECTS, OBJECT_FQNS)); //$NON-NLS-1$
+        // where says which parameters belong to modules only.
+        keep.put("search_in_code", asSet("where", "allOf", OFFSET, "includeTextTemplates", OBJECTS, OBJECT_FQNS, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            "moduleTypes")); //$NON-NLS-1$
         // This opt-in is conditionally required; a bare optional boolean cannot express that.
         keep.put("delete_project", asSet("deleteExternalContent")); //$NON-NLS-1$ //$NON-NLS-2$
         // Successful XML publication replaces the whole destination, including obsolete files.
@@ -182,13 +179,15 @@ public final class InputSchemaCompactor
             "baseId", "comparedId", RESPONSE_FORMAT, "applicationId"));
         keep.put("manage_profiling_results", asSet("mode", "measurementId", "exportPath", "exportFormat", "importPath"));
         keep.put("manage_tech_log", asSet("mode", "location", "outputPath"));
-        keep.put("stop_profiling", asSet("name"));
+        keep.put("profiling", asSet("name"));
         // Conditional press arguments and exact-label semantics are absent from scalar schemas.
         keep.put("edt_dialog", asSet("dialogId", "button"));
         // XOR input modes and the method's conditional scope must survive schema compaction.
         keep.put("validate_query", asSet("queryText", "method"));
         // Level address shape and conditional mode semantics cannot be expressed by these scalar schemas.
         keep.put("sort_metadata", asSet("fqn", "mode", "recursive", "items", "direction", "positions")); // NOSONAR sort_metadata parameter name, not the KEY_ITEMS schema keyword
+        // They page the CONTENT of an object, and nothing in the schema says they do not count objects.
+        keep.put("get_metadata_details", asSet(McpKeys.LIMIT, OFFSET, "right")); //$NON-NLS-1$
         // The only statement anywhere that a 'task' marker means a To-do, Fix-me, XXX or HACK tag.
         // priority sub-filters the TASK family only - a bookmark has no priority, and the
         // combination is rejected. The enum lists high|normal|low with nothing saying that.
@@ -196,9 +195,10 @@ public final class InputSchemaCompactor
         keep.put("get_markers", asSet("markerKind", "priority", OBJECTS, OBJECT_FQNS)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         // Two filters that are mutually exclusive and differ in matching semantics; modules says when its
         // items may leave moduleType out, which the item schema cannot state.
-        keep.put("get_project_errors", asSet(OBJECTS, OBJECT_FQNS, "modules")); //$NON-NLS-1$ //$NON-NLS-2$
+        // groupBy turns the list into counts and refuses the parameters of the list.
+        keep.put("get_project_errors", asSet(OBJECTS, OBJECT_FQNS, "modules", "groupBy", "top")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
         // Name-only compatibility filter vs Name-or-localized-Synonym discovery filter.
-        keep.put("get_metadata_objects", asSet("nameFilter", "textFilter")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        keep.put("get_metadata_objects", asSet("nameFilter", "textFilter", "searchMembers", "includeFormItems")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         // 'callers' vs 'callees' - the enum values alone do not say which way they point.
         // methodName is REQUIRED for callers/callees and optional only for the module-wide
         // 'outgoing' mode - a conditional the schema states nowhere. The committed
@@ -206,9 +206,13 @@ public final class InputSchemaCompactor
         // module and no methodName, which the tool rejects before looking anything up.
         keep.put("get_method_call_hierarchy", //$NON-NLS-1$
             asSet("direction", "methodName")); //$NON-NLS-1$ //$NON-NLS-2$
-        // Neither methodName nor methodNames is 'required', yet one of them must be passed -
-        // a conditional the schema states nowhere - and the 50-name cap is refused, not clamped.
-        keep.put("read_method_source", asSet("methodNames")); //$NON-NLS-1$ //$NON-NLS-2$
+        // methodNames excludes the line range - a conditional the schema states nowhere - and the
+        // 50-name cap is refused, not clamped.
+        keep.put("read_module_source", asSet("methodNames")); //$NON-NLS-1$ //$NON-NLS-2$
+        // text is required for one of the two actions only.
+        keep.put("set_markers", asSet("action", "text")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        // The presence of subsystemFqn switches the list to one subsystem and changes the recursive default.
+        keep.put("get_subsystems", asSet("subsystemFqn", "recursive")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         // A scope limit that makes the tool inapplicable: FILE infobases only.
         // user carries a CROSS-FIELD rule as well as the credential fact: for a standalone
         // server the credentials are accepted only with mode='register' and rejected for a
@@ -268,12 +272,6 @@ public final class InputSchemaCompactor
         // decisions declares {path, rule}, so it is no longer an opaque payload; its prose carries
         // what a path addresses ([] = the whole configuration) and how an object key is spelled.
         keep.put("merge_rules", asSet("filePath", "decisions")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-        // debug=true also changes the return contract (a wait_for_break follow-up).
-        // launchConfigurationName OR projectName+applicationId - the same target-selector
-        // contract the grader models, and the arms produced project-only calls without it.
-        keep.put("run_yaxunit_tests", asSet("debug", "updateBeforeLaunch", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            KEY_EXTERNAL_CHANGES, KEY_PORT_CONFLICT, McpKeys.PROJECT_NAME, McpKeys.APPLICATION_ID,
-            "launchConfigurationName")); //$NON-NLS-1$
         // The conflict policy for an infobase changed OUTSIDE EDT. The schema declares a
         // bare string - no enum - so the legal values ('override' / 'import' / 'cancel')
         // live only here, and so does the fact that the DEFAULT, 'override', DISCARDS the
@@ -299,7 +297,7 @@ public final class InputSchemaCompactor
             asSet(McpKeys.APPLICATION_ID, McpKeys.ACTION, CONFIRM,
                 KEY_PORT_CONFLICT));
         // includeBodies=true returns the recorded request/response JSON VERBATIM, and that
-        // path is deliberately not redacted (the redactor only sees the outer tool). The
+        // path is deliberately not redacted. The
         // warning that those bodies can carry infobase and personal data is the only thing
         // standing between a diagnostic call and handing the model live data.
         keep.put("get_mcp_history", asSet("includeBodies")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -307,7 +305,7 @@ public final class InputSchemaCompactor
         // and the call returns the variant inventory with NO image bytes at all. Measured, not
         // supposed - on the benchmark question asking for the picture's binary data, the arm
         // holding the full prose passed variant='best' and the arm without it passed nothing.
-        keep.put("export_common_picture", asSet("variant")); //$NON-NLS-1$ //$NON-NLS-2$
+        keep.put("get_common_pictures", asSet("fqn", "variant")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         // checkout defaults to FALSE: the branch is created and the working tree stays on the
         // old branch. A caller who reads "start isolated work" and skips this parameter then
         // commits the isolated work to the branch it meant to leave.
@@ -366,10 +364,10 @@ public final class InputSchemaCompactor
             "keepMappingToExtendedConfigurationObjectsByIDs", //$NON-NLS-1$
             "version", "baseProjectName", "externalObject", NORMALIZE_YO, McpKeys.LOCATION, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             McpKeys.PROJECT_NAME));
-        // baseProjectName is REQUIRED for a .cfe, optional for .epf/.erf and refused for a .cf - a
-        // requirement conditional on the file extension, which the schema cannot state.
-        keep.put("import_project_from_file", asSet("baseProjectName", McpKeys.LOCATION)); //$NON-NLS-1$ //$NON-NLS-2$
-        keep.put("import_configuration_from_xml", asSet(McpKeys.LOCATION)); //$NON-NLS-1$
+        // path decides how the project is imported, and which of the other parameters are required or refused -
+        // none of it can be stated by the schema.
+        keep.put("import_project", asSet("path", McpKeys.PROJECT_NAME, "baseProjectName", McpKeys.LOCATION, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            "platformVersion", "converterVersion", "projectNature")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         // The parameter is ACCEPTED and then discarded (execute() reads it only for schema
         // parity; the class doc reserves it for a future release). Stripped to a bare
         // boolean it reads as a working option, and the response says otherwise only after
@@ -393,10 +391,6 @@ public final class InputSchemaCompactor
         // The picture option's form-only scope and opt-in default also require its prose.
         keep.put("adopt_metadata_object", //$NON-NLS-1$
             asSet(McpKeys.PROJECT_NAME, "extensionProjectName", "includeReferencedPictures")); //$NON-NLS-1$ //$NON-NLS-2$
-        // fillUpType is a bare string whose legal values live only here, and FROM_PROVIDER
-        // makes providerId mandatory - a conditional the schema states nowhere.
-        keep.put("generate_translation_strings", //$NON-NLS-1$
-            asSet("fillUpType", "providerId")); //$NON-NLS-1$ //$NON-NLS-2$
         // force=true escalates a polite stop to an OS-level process kill and can lose
         // unsaved 1C state - a second, harsher mode the tool description does not cover.
         // includeAttach defaults to TRUE, and an Attach target is only DISCONNECTED - the
@@ -431,6 +425,9 @@ public final class InputSchemaCompactor
         keep.put("rename_metadata_object", //$NON-NLS-1$
             asSet(EXPECTED_HASH, "timeout", "waitSeconds", "textOccurrences", "disableIndices", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
                 "maxResults", OFFSET)); //$NON-NLS-1$
+        // The common-module addresses, scope default, manual transfer mode and confirmation protocol.
+        keep.put("move_methods", asSet("fromFqn", "toFqn", "methodNames", "scope", "callersOnly",
+            EXPECTED_HASH, "disableIndices", OFFSET, "waitSeconds"));
         // Omitting this token authorizes the current form-attribute scope, not the earlier preview.
         // Omission covers the entire extension; confirmation requires the full-plan token.
         keep.put("set_extension_object_mapping", //$NON-NLS-1$

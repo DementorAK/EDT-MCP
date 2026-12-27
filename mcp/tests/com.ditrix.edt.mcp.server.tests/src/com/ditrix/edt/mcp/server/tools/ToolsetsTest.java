@@ -80,18 +80,11 @@ public class ToolsetsTest
     }
 
     @Test
-    public void coreToolsetExistsAndCarriesTheMetaTools()
+    public void alwaysVisibleToolsetExistsAndCarriesTheMetaTools()
     {
-        assertTrue(Toolsets.exists(Toolsets.CORE));
-        List<String> core = Toolsets.toolNamesOf(Toolsets.CORE);
-        assertTrue("core must contain list_toolsets", core.contains("list_toolsets")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("core must contain enable_toolset", core.contains("enable_toolset")); //$NON-NLS-1$ //$NON-NLS-2$
-    }
-
-    @Test
-    public void semanticToolsShareTheCodeToolset()
-    {
-        assertTrue(Toolsets.toolNamesOf(Toolsets.CODE).containsAll(List.of("semantic_search", "semantic_index")));
+        assertTrue(Toolsets.exists(Toolsets.ALWAYS_VISIBLE));
+        List<String> names = Toolsets.toolNamesOf(Toolsets.ALWAYS_VISIBLE);
+        assertTrue(names.toString(), names.containsAll(List.of("toolsets", "get_tool_guide", "list_projects"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
     }
 
     @Test
@@ -102,11 +95,11 @@ public class ToolsetsTest
     }
 
     @Test
-    public void unmappedToolNameDefaultsToCoreButIsNotReportedAsMapped()
+    public void unmappedToolNameStaysVisibleButIsNotReportedAsMapped()
     {
-        // Runtime defaulting keeps an uncategorized tool visible (toolsetOf -> core),
+        // Runtime defaulting keeps an uncategorized tool visible (toolsetOf -> the always visible toolset),
         // while isExplicitlyMapped stays false so the ratchet above still fires.
-        assertEquals(Toolsets.CORE, Toolsets.toolsetOf("definitely_not_a_tool_zzz")); //$NON-NLS-1$
+        assertEquals(Toolsets.ALWAYS_VISIBLE, Toolsets.toolsetOf("definitely_not_a_tool_zzz")); //$NON-NLS-1$
         assertFalse(Toolsets.isExplicitlyMapped("definitely_not_a_tool_zzz")); //$NON-NLS-1$
     }
 

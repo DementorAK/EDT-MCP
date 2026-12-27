@@ -138,7 +138,7 @@ public class PictureValueBuilderTest
 
         assertNotNull(result.error);
         assertTrue(result.error, result.error.contains("StdPicture.Nope")); //$NON-NLS-1$
-        assertTrue(result.error, result.error.contains("list_common_pictures")); //$NON-NLS-1$
+        assertTrue(result.error, result.error.contains("get_common_pictures")); //$NON-NLS-1$
         assertTrue(result.error, result.error.contains("StdPicture.<Name>")); //$NON-NLS-1$
         assertTrue(result.error, result.error.contains("StdExtPicture.<Name>")); //$NON-NLS-1$
     }
@@ -184,7 +184,7 @@ public class PictureValueBuilderTest
         assertTrue(result.error, result.error.contains("StdPicture.<Name>")); //$NON-NLS-1$
         assertTrue(result.error, result.error.contains("StdExtPicture.<Name>")); //$NON-NLS-1$
         assertTrue(result.error, result.error.contains("CommonPicture.<Name>")); //$NON-NLS-1$
-        assertTrue(result.error, result.error.contains("list_common_pictures")); //$NON-NLS-1$
+        assertTrue(result.error, result.error.contains("get_common_pictures")); //$NON-NLS-1$
     }
 
     @Test

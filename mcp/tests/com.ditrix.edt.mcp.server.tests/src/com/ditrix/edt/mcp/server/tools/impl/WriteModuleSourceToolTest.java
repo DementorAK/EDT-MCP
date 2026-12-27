@@ -142,9 +142,9 @@ public class WriteModuleSourceToolTest
     }
 
     @Test
-    public void testDescriptionContainsConditionalSearchFirstNudge()
+    public void testDescriptionContainsSearchFirstNudge()
     {
-        String sentence = "Look for an existing method first: semantic_search when its index is ready, else search_in_code."; //$NON-NLS-1$
+        String sentence = "Look for an existing method first with search_in_code."; //$NON-NLS-1$
         String description = new WriteModuleSourceTool().getDescription();
         assertTrue(description.contains(sentence));
         assertEquals(description.indexOf(sentence), description.lastIndexOf(sentence));
@@ -441,7 +441,6 @@ public class WriteModuleSourceToolTest
             assertTrue("mode=" + mode + " must require expectedHash: " + result, //$NON-NLS-1$ //$NON-NLS-2$
                 result.contains("expectedHash is required")); //$NON-NLS-1$
             assertTrue(result.contains("read_module_source")); //$NON-NLS-1$
-            assertTrue(result.contains("read_method_source")); //$NON-NLS-1$
         }
     }
 
@@ -2997,5 +2996,21 @@ public class WriteModuleSourceToolTest
         String response = WriteModuleSourceTool.buildSuccessResponse("P", "CommonModules/OK/Module.bsl", "append", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             false, twoLines(), true, 1, null, null, AdoptedModuleState.Result.notApplicable(), null, null);
         assertFalse(response, response.contains("marker")); //$NON-NLS-1$
+    }
+
+    @Test
+    public void dirtyTargetRefusalNamesTheEditorAndRecovery()
+    {
+        var file = org.mockito.Mockito.mock(org.eclipse.core.resources.IFile.class);
+        for (String name : new String[] { "Prices", "Цены" })
+        {
+            org.mockito.Mockito.when(file.getProjectRelativePath()).thenReturn(
+                new org.eclipse.core.runtime.Path("src/CommonModules/" + name + "/Module.bsl"));
+            assertEquals(com.ditrix.edt.mcp.server.protocol.ToolResult.error(
+                "An open editor has unsaved changes in CommonModule." + name + " Module. Nothing was written."
+                + " Save the editor and use read_module_source before retrying.").toJson(),
+                WriteModuleSourceTool.dirtyEditorError(file, file::equals));
+            assertNull(WriteModuleSourceTool.dirtyEditorError(file, f -> false));
+        }
     }
 }

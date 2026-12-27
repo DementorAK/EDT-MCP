@@ -373,7 +373,7 @@ public class ToolSettingsServiceTest
     @Test
     public void testRoundtripPresetDisabledTools()
     {
-        for (ToolPreset preset : ToolPreset.values())
+        for (LegacyPreset preset : LegacyPreset.values())
         {
             Set<String> disabled = preset.getDisabledTools();
             if (disabled == null)
@@ -403,19 +403,13 @@ public class ToolSettingsServiceTest
     }
 
     @Test
-    public void testAskWorkmateIsOffByDefaultAndOnUpgrade()
+    public void testAnUpgradeFromVersion2DoesNotRerunTheGitMigration()
     {
-        assertTrue("the shipped default must disable ask_workmate",
-            ToolSettingsService.parseDisabledTools(PreferenceConstants.DEFAULT_DISABLED_TOOLS)
-                .contains("ask_workmate")); //$NON-NLS-1$
-
         PreferenceStore store = storedDisabledTools(Set.of("launch"), 2); //$NON-NLS-1$
 
         ToolSettingsService.ensureMigratedForTest(store);
 
         Set<String> disabled = disabledTools(store);
-        assertTrue("the upgrade must disable ask_workmate: " + disabled,
-            disabled.contains("ask_workmate")); //$NON-NLS-1$
         assertFalse("the earlier git migration must not rerun: " + disabled,
             disabled.contains("git")); //$NON-NLS-1$
     }
@@ -652,7 +646,7 @@ public class ToolSettingsServiceTest
     public void testVersion4RecognizesCodeReviewWhenUserReEnabledApplyQuickFix()
     {
         Set<String> beforeVersion4 = currentPresetBeforeVersion4(
-            ToolPreset.CODE_REVIEW, CODE_REVIEW_V4_ADDITIONS);
+            LegacyPreset.CODE_REVIEW, CODE_REVIEW_V4_ADDITIONS);
         beforeVersion4.remove("apply_quick_fix"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(beforeVersion4, 3);
 
@@ -683,28 +677,28 @@ public class ToolSettingsServiceTest
     public void testVersion4RestoresCurrentAnalysisOnlyPreset()
     {
         assertVersion4RestoresCurrentPreset(
-            ToolPreset.ANALYSIS_ONLY, ANALYSIS_ONLY_V4_ADDITIONS);
+            LegacyPreset.ANALYSIS_ONLY, ANALYSIS_ONLY_V4_ADDITIONS);
     }
 
     @Test
     public void testVersion4RestoresCurrentCodeReviewPreset()
     {
         assertVersion4RestoresCurrentPreset(
-            ToolPreset.CODE_REVIEW, CODE_REVIEW_V4_ADDITIONS);
+            LegacyPreset.CODE_REVIEW, CODE_REVIEW_V4_ADDITIONS);
     }
 
     @Test
     public void testVersion4RestoresCurrentDevelopmentPreset()
     {
         assertVersion4RestoresCurrentPreset(
-            ToolPreset.DEVELOPMENT, DEVELOPMENT_V4_ADDITIONS);
+            LegacyPreset.DEVELOPMENT, DEVELOPMENT_V4_ADDITIONS);
     }
 
     @Test
     public void testVersion4RecognizesCodeReviewWithDefaultDisabledGitEnabled()
     {
         Set<String> beforeVersion4 = currentPresetBeforeVersion4(
-            ToolPreset.CODE_REVIEW, CODE_REVIEW_V4_ADDITIONS);
+            LegacyPreset.CODE_REVIEW, CODE_REVIEW_V4_ADDITIONS);
         beforeVersion4.remove("git"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(beforeVersion4, 3);
 
@@ -719,24 +713,24 @@ public class ToolSettingsServiceTest
     @Test
     public void testFrozenRecognitionShapesRemainSubsetsOfCurrentPresets()
     {
-        assertRecognitionShapeStillDisabled(ToolPreset.ANALYSIS_ONLY,
+        assertRecognitionShapeStillDisabled(LegacyPreset.ANALYSIS_ONLY,
             ToolSettingsService.ANALYSIS_ONLY_RECOGNITION_SHAPE);
-        assertRecognitionShapeStillDisabled(ToolPreset.CODE_REVIEW,
+        assertRecognitionShapeStillDisabled(LegacyPreset.CODE_REVIEW,
             ToolSettingsService.CODE_REVIEW_RECOGNITION_SHAPE);
-        assertRecognitionShapeStillDisabled(ToolPreset.DEVELOPMENT,
+        assertRecognitionShapeStillDisabled(LegacyPreset.DEVELOPMENT,
             ToolSettingsService.DEVELOPMENT_RECOGNITION_SHAPE);
     }
 
     @Test
     public void testReadOnlyPresetGrowthAfterVersion8HasRegisteredMigration()
     {
-        assertReadOnlyPresetGrowthAccountedFor(ToolPreset.ANALYSIS_ONLY,
+        assertReadOnlyPresetGrowthAccountedFor(LegacyPreset.ANALYSIS_ONLY,
             VERSION_8_ANALYSIS_ONLY_DISABLED_FIXTURE,
             VERSION_8_ANALYSIS_ONLY_DISABLED_COUNT,
             VERSION_8_ANALYSIS_ONLY_DISABLED_SHA_256,
             ToolSettingsService.ANALYSIS_ONLY_MIGRATION_ADDITIONS_BY_VERSION,
             8);
-        assertReadOnlyPresetGrowthAccountedFor(ToolPreset.CODE_REVIEW,
+        assertReadOnlyPresetGrowthAccountedFor(LegacyPreset.CODE_REVIEW,
             VERSION_8_CODE_REVIEW_DISABLED_FIXTURE,
             VERSION_8_CODE_REVIEW_DISABLED_COUNT,
             VERSION_8_CODE_REVIEW_DISABLED_SHA_256,
@@ -748,13 +742,13 @@ public class ToolSettingsServiceTest
     public void testVersion19DisablesNavigationForStoredAnalysisOnlyAndPreservesOwnerEdits()
     {
         PreferenceStore store = storedDisabledTools(Set.of("owner_disabled", "write_module_source"), 18);
-        store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, ToolPreset.ANALYSIS_ONLY.getId());
+        store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, LegacyPreset.ANALYSIS_ONLY.getId());
 
         ToolSettingsService.ensureMigratedForTest(store);
 
         assertEquals(Set.of("owner_disabled", "write_module_source", "open_editor", "clone_metadata_object",
-            "sort_metadata", "edt_dialog", "standalone_server", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes", "semantic_index", "semantic_search", "get_client_screenshot", "get_client_ui", "client_ui_action"), disabledTools(store));
-        assertEquals(ToolPreset.ANALYSIS_ONLY.getId(), store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
+            "sort_metadata", "edt_dialog", "standalone_server", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes", "move_methods", "get_client_screenshot", "get_client_ui", "client_ui_action", "semantic_index", "semantic_search"), disabledTools(store));
+        assertEquals(LegacyPreset.ANALYSIS_ONLY.getId(), store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
         assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
             store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
     }
@@ -762,8 +756,8 @@ public class ToolSettingsServiceTest
     @Test
     public void testLaterMigrationsLeaveNavigationOptInsAndOtherProvenanceAlone()
     {
-        for (String presetId : new String[] {null, ToolPreset.CUSTOM.getId(), ToolPreset.CODE_REVIEW.getId(),
-            ToolPreset.DEVELOPMENT.getId(), ToolPreset.ALL_TOOLS.getId()})
+        for (String presetId : new String[] {null, LegacyPreset.CUSTOM.getId(), LegacyPreset.CODE_REVIEW.getId(),
+            LegacyPreset.DEVELOPMENT.getId(), LegacyPreset.ALL_TOOLS.getId()})
         {
             PreferenceStore store = storedDisabledTools(Set.of("owner_disabled"), 18);
             if (presetId != null)
@@ -773,8 +767,8 @@ public class ToolSettingsServiceTest
 
             ToolSettingsService.ensureMigratedForTest(store);
 
-            Set<String> expected = ToolPreset.CODE_REVIEW.getId().equals(presetId)
-                ? Set.of("owner_disabled", "clone_metadata_object", "sort_metadata", "edt_dialog", "standalone_server", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes", "semantic_index", "get_client_screenshot", "get_client_ui", "client_ui_action")
+            Set<String> expected = LegacyPreset.CODE_REVIEW.getId().equals(presetId)
+                ? Set.of("owner_disabled", "clone_metadata_object", "sort_metadata", "edt_dialog", "standalone_server", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes", "move_methods", "get_client_screenshot", "get_client_ui", "client_ui_action", "semantic_index")
                 : Set.of("owner_disabled");
             assertEquals("Profile " + presetId, expected, disabledTools(store));
             assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
@@ -793,11 +787,11 @@ public class ToolSettingsServiceTest
             store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, preset);
             ToolSettingsService.ensureMigratedForTest(store);
             Set<String> expected = preset.equals("analysis-only") || preset.equals("code-review")
-                ? Set.of("owner_disabled", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes") : Set.of("owner_disabled");
+                ? Set.of("owner_disabled", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes", "move_methods") : Set.of("owner_disabled");
             expected = new HashSet<>(expected);
             if (preset.equals("analysis-only") || preset.equals("code-review")) { expected.add("semantic_index"); }
             if (preset.equals("analysis-only")) { expected.add("semantic_search"); }
-            if (ToolPreset.fromId(preset).isReadOnly()) { expected.addAll(Set.of("get_client_screenshot", "get_client_ui", "client_ui_action")); }
+            if (LegacyPreset.fromId(preset).isReadOnly()) { expected.addAll(Set.of("get_client_screenshot", "get_client_ui", "client_ui_action")); }
             assertEquals(preset, expected, disabledTools(store));
             assertEquals(preset, store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
             store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS, "owner_disabled");
@@ -810,7 +804,7 @@ public class ToolSettingsServiceTest
     public void testTemplateContentMigrationHonorsExplicitMetadataWriterDisable()
     {
         PreferenceStore store = storedDisabledTools(Set.of("modify_metadata"), 24);
-        store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, ToolPreset.CUSTOM.getId());
+        store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, LegacyPreset.CUSTOM.getId());
         ToolSettingsService.ensureMigratedForTest(store);
         assertEquals(Set.of("modify_metadata", "template_content", //$NON-NLS-1$ //$NON-NLS-2$
             "set_extension_object_mapping"), disabledTools(store)); //$NON-NLS-1$
@@ -820,7 +814,7 @@ public class ToolSettingsServiceTest
     public void testVersion19DoesNotDisableNavigationAgainAfterDeliberateReenable()
     {
         PreferenceStore store = storedDisabledTools(Set.of("owner_disabled"), 18);
-        store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, ToolPreset.ANALYSIS_ONLY.getId());
+        store.setValue(PreferenceConstants.PREF_TOOL_PRESET_ID, LegacyPreset.ANALYSIS_ONLY.getId());
         ToolSettingsService.ensureMigratedForTest(store);
         assertTrue(disabledTools(store).contains("open_editor"));
         store.setValue(PreferenceConstants.PREF_DISABLED_TOOLS,
@@ -1002,7 +996,7 @@ public class ToolSettingsServiceTest
         }
     }
 
-    private static void assertVersion4RestoresCurrentPreset(ToolPreset preset,
+    private static void assertVersion4RestoresCurrentPreset(LegacyPreset preset,
         Set<String> version4Additions)
     {
         Set<String> beforeVersion4 = currentPresetBeforeVersion4(preset, version4Additions);
@@ -1014,10 +1008,10 @@ public class ToolSettingsServiceTest
         assertEquals("version 4 must restore the current disabled set for " + preset,
             preset.getDisabledTools(), disabled);
         assertEquals("the restored set must match " + preset,
-            preset, ToolPreset.matchPreset(disabled));
+            preset, LegacyPreset.matchPreset(disabled));
     }
 
-    private static Set<String> currentPresetBeforeVersion4(ToolPreset preset,
+    private static Set<String> currentPresetBeforeVersion4(LegacyPreset preset,
         Set<String> version4Additions)
     {
         Set<String> beforeVersion4 = new HashSet<>(preset.getDisabledTools());
@@ -1025,7 +1019,7 @@ public class ToolSettingsServiceTest
         return beforeVersion4;
     }
 
-    private static void assertRecognitionShapeStillDisabled(ToolPreset preset,
+    private static void assertRecognitionShapeStillDisabled(LegacyPreset preset,
         Set<String> recognitionShape)
     {
         Set<String> offending = new TreeSet<>(recognitionShape);
@@ -1035,7 +1029,7 @@ public class ToolSettingsServiceTest
             offending.isEmpty());
     }
 
-    private static void assertReadOnlyPresetGrowthAccountedFor(ToolPreset preset,
+    private static void assertReadOnlyPresetGrowthAccountedFor(LegacyPreset preset,
         Set<String> frozenDisabledTools, int pinnedFixtureSize,
         String pinnedFixtureDigest, Map<Integer, Set<String>> migrations,
         int frozenAtVersion)
@@ -1060,7 +1054,7 @@ public class ToolSettingsServiceTest
                 migrations, frozenAtVersion, entry));
     }
 
-    private static void assertRegisteredMigrationExecutes(ToolPreset preset,
+    private static void assertRegisteredMigrationExecutes(LegacyPreset preset,
         Set<String> frozenDisabledTools, Map<Integer, Set<String>> migrations,
         int frozenAtVersion, Map.Entry<Integer, Set<String>> migration)
     {
@@ -1190,7 +1184,7 @@ public class ToolSettingsServiceTest
     {
         // Stored at 9 by a build that had no debug_pause: the denylist cannot name it, so
         // without this step the upgrade would hand a no-debug profile a way to suspend a session.
-        Set<String> stored = new HashSet<>(ToolPreset.DEVELOPMENT.getDisabledTools());
+        Set<String> stored = new HashSet<>(LegacyPreset.DEVELOPMENT.getDisabledTools());
         stored.remove("debug_pause"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(stored, 9);
 
@@ -1198,8 +1192,8 @@ public class ToolSettingsServiceTest
 
         Set<String> disabled = disabledTools(store);
         assertEquals("version 10 must restore the current Development preset", //$NON-NLS-1$
-            ToolPreset.DEVELOPMENT.getDisabledTools(), disabled);
-        assertEquals(ToolPreset.DEVELOPMENT, ToolPreset.matchPreset(disabled));
+            LegacyPreset.DEVELOPMENT.getDisabledTools(), disabled);
+        assertEquals(LegacyPreset.DEVELOPMENT, LegacyPreset.matchPreset(disabled));
         assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
             store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
     }
@@ -1219,7 +1213,7 @@ public class ToolSettingsServiceTest
     {
         // Containment tolerates tightening only: a profile that turned resume back on is its
         // author's own selection and must not gain a disable it never chose.
-        Set<String> custom = new HashSet<>(ToolPreset.DEVELOPMENT.getDisabledTools());
+        Set<String> custom = new HashSet<>(LegacyPreset.DEVELOPMENT.getDisabledTools());
         custom.remove("debug_pause"); //$NON-NLS-1$
         custom.remove("resume"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(custom, 9);
@@ -1250,25 +1244,25 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion6RestoresCurrentAnalysisOnlyPreset()
     {
-        assertVersion7RestoresCurrentPreset(ToolPreset.ANALYSIS_ONLY);
+        assertVersion7RestoresCurrentPreset(LegacyPreset.ANALYSIS_ONLY);
     }
 
     @Test
     public void testVersion6RestoresCurrentCodeReviewPreset()
     {
-        assertVersion7RestoresCurrentPreset(ToolPreset.CODE_REVIEW);
+        assertVersion7RestoresCurrentPreset(LegacyPreset.CODE_REVIEW);
     }
 
     @Test
     public void testVersion6LeavesADevelopmentProfileAlone()
     {
-        PreferenceStore store = storedDisabledTools(ToolPreset.DEVELOPMENT.getDisabledTools(), 5);
+        PreferenceStore store = storedDisabledTools(LegacyPreset.DEVELOPMENT.getDisabledTools(), 5);
 
         ToolSettingsService.ensureMigratedForTest(store);
 
         Set<String> disabled = disabledTools(store);
         assertEquals("Development is a writing profile: version 6 owes it nothing",
-            ToolPreset.DEVELOPMENT.getDisabledTools(), disabled);
+            LegacyPreset.DEVELOPMENT.getDisabledTools(), disabled);
         assertFalse("a profile that authors merge rules must keep the tool: " + disabled,
             disabled.contains("merge_rules")); //$NON-NLS-1$
     }
@@ -1279,7 +1273,7 @@ public class ToolSettingsServiceTest
         // A selection that OVERLAPS the read-only shape without containing it is somebody's own
         // profile, not a preset this migration owes anything to. write_module_source is in the
         // frozen Analysis Only shape, so removing it breaks containment.
-        Set<String> custom = new HashSet<>(ToolPreset.ANALYSIS_ONLY.getDisabledTools());
+        Set<String> custom = new HashSet<>(LegacyPreset.ANALYSIS_ONLY.getDisabledTools());
         custom.remove("write_module_source"); //$NON-NLS-1$
         custom.removeAll(READ_ONLY_V7_ADDITIONS);
         PreferenceStore store = storedDisabledTools(custom, 5);
@@ -1299,7 +1293,7 @@ public class ToolSettingsServiceTest
         // the example here, and the fact that it reads is beside the point. A profile that
         // re-enabled a shape member is its author's own selection, so it keeps both destructive
         // tools exactly as it has them today - and both remain behind the consent gate.
-        Set<String> loosened = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> loosened = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         loosened.remove("get_applications"); //$NON-NLS-1$
         loosened.removeAll(READ_ONLY_V7_ADDITIONS);
         PreferenceStore store = storedDisabledTools(loosened, 5);
@@ -1315,7 +1309,7 @@ public class ToolSettingsServiceTest
     {
         // apply_quick_fix is in NEITHER frozen shape, precisely so a user who deliberately turned
         // it back on after version 2 is still recognized as read-only here.
-        Set<String> beforeVersion7 = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> beforeVersion7 = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         beforeVersion7.remove("apply_quick_fix"); //$NON-NLS-1$
         beforeVersion7.removeAll(READ_ONLY_V7_ADDITIONS);
         PreferenceStore store = storedDisabledTools(beforeVersion7, 5);
@@ -1337,7 +1331,7 @@ public class ToolSettingsServiceTest
         // number would skip this step on exactly those stores - the upgraded ones. Stored at 6 on
         // purpose: under the old numbering this call migrates nothing and the assertion below is
         // what says so.
-        Set<String> alreadyAtSix = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> alreadyAtSix = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         alreadyAtSix.removeAll(READ_ONLY_V7_ADDITIONS);
         PreferenceStore store = storedDisabledTools(alreadyAtSix, 6);
 
@@ -1351,19 +1345,19 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion8AddsInfobaseSessionsToAStoredAnalysisOnlyPreset()
     {
-        assertVersion8RestoresCurrentPreset(ToolPreset.ANALYSIS_ONLY);
+        assertVersion8RestoresCurrentPreset(LegacyPreset.ANALYSIS_ONLY);
     }
 
     @Test
     public void testVersion8AddsInfobaseSessionsToAStoredCodeReviewPreset()
     {
-        assertVersion8RestoresCurrentPreset(ToolPreset.CODE_REVIEW);
+        assertVersion8RestoresCurrentPreset(LegacyPreset.CODE_REVIEW);
     }
 
     @Test
     public void testVersion8RecognizesAStoredReadOnlyProfileTightenedFurther()
     {
-        Set<String> tightened = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> tightened = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         tightened.removeAll(READ_ONLY_V8_ADDITIONS);
         tightened.add("get_project_errors"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(tightened, 7);
@@ -1378,7 +1372,7 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion8RecognizesAStoredProfileThatReenabledApplyQuickFix()
     {
-        Set<String> customized = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> customized = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         customized.removeAll(READ_ONLY_V8_ADDITIONS);
         customized.remove("apply_quick_fix"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(customized, 7);
@@ -1393,7 +1387,7 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion8LeavesAProfileThatReenabledAVersion7ToolAlone()
     {
-        Set<String> alreadyAtSeven = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> alreadyAtSeven = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         alreadyAtSeven.removeAll(READ_ONLY_V8_ADDITIONS);
         alreadyAtSeven.remove("merge_rules"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(alreadyAtSeven, 7);
@@ -1409,7 +1403,7 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion8RunsAfterVersion7ForAnOlderReadOnlyProfile()
     {
-        Set<String> beforeVersion7 = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> beforeVersion7 = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         beforeVersion7.removeAll(READ_ONLY_V7_ADDITIONS);
         beforeVersion7.removeAll(READ_ONLY_V8_ADDITIONS);
         PreferenceStore store = storedDisabledTools(beforeVersion7, 6);
@@ -1434,7 +1428,7 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion8LeavesAStoredCustomProfileAlone()
     {
-        Set<String> custom = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> custom = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         custom.removeAll(READ_ONLY_V8_ADDITIONS);
         custom.remove("get_applications"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(custom, 7);
@@ -1448,19 +1442,19 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion9AddsSelfDeclaredDestructiveToolsToAStoredAnalysisOnlyPreset()
     {
-        assertVersion9RestoresCurrentPreset(ToolPreset.ANALYSIS_ONLY);
+        assertVersion9RestoresCurrentPreset(LegacyPreset.ANALYSIS_ONLY);
     }
 
     @Test
     public void testVersion9AddsSelfDeclaredDestructiveToolsToAStoredCodeReviewPreset()
     {
-        assertVersion9RestoresCurrentPreset(ToolPreset.CODE_REVIEW);
+        assertVersion9RestoresCurrentPreset(LegacyPreset.CODE_REVIEW);
     }
 
     @Test
     public void testVersion9RecognizesAStoredReadOnlyProfileTightenedFurther()
     {
-        Set<String> tightened = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> tightened = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         tightened.removeAll(READ_ONLY_V9_ADDITIONS);
         tightened.add("get_project_errors"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(tightened, 8);
@@ -1475,7 +1469,7 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion9RecognizesAStoredProfileThatReenabledApplyQuickFix()
     {
-        Set<String> customized = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> customized = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         customized.removeAll(READ_ONLY_V9_ADDITIONS);
         customized.remove("apply_quick_fix"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(customized, 8);
@@ -1502,7 +1496,7 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion9RunsAfterVersion8ForAnOlderReadOnlyProfile()
     {
-        Set<String> beforeVersion8 = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> beforeVersion8 = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         beforeVersion8.removeAll(READ_ONLY_V8_ADDITIONS);
         beforeVersion8.removeAll(READ_ONLY_V9_ADDITIONS);
         PreferenceStore store = storedDisabledTools(beforeVersion8, 7);
@@ -1527,7 +1521,7 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion9LeavesAStoredCustomProfileAlone()
     {
-        Set<String> custom = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> custom = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         custom.removeAll(READ_ONLY_V9_ADDITIONS);
         custom.remove("get_applications"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(custom, 8);
@@ -1541,19 +1535,19 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion12AddsTheConfigurationFileExportToAStoredAnalysisOnlyPreset()
     {
-        assertVersion12RestoresCurrentPreset(ToolPreset.ANALYSIS_ONLY);
+        assertVersion12RestoresCurrentPreset(LegacyPreset.ANALYSIS_ONLY);
     }
 
     @Test
     public void testVersion12AddsTheConfigurationFileExportToAStoredCodeReviewPreset()
     {
-        assertVersion12RestoresCurrentPreset(ToolPreset.CODE_REVIEW);
+        assertVersion12RestoresCurrentPreset(LegacyPreset.CODE_REVIEW);
     }
 
     @Test
     public void testVersion12LeavesAProfileThatReenabledAVersion9ToolAlone()
     {
-        Set<String> customized = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> customized = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         customized.removeAll(READ_ONLY_V12_ADDITIONS);
         customized.remove("cancel_job"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(customized, 9);
@@ -1567,13 +1561,13 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion11AddsTheProjectImporterToAStoredAnalysisOnlyPreset()
     {
-        assertVersion11RestoresCurrentPreset(ToolPreset.ANALYSIS_ONLY);
+        assertVersion11RestoresCurrentPreset(LegacyPreset.ANALYSIS_ONLY);
     }
 
     @Test
     public void testVersion11AddsTheProjectImporterToAStoredCodeReviewPreset()
     {
-        assertVersion11RestoresCurrentPreset(ToolPreset.CODE_REVIEW);
+        assertVersion11RestoresCurrentPreset(LegacyPreset.CODE_REVIEW);
     }
 
     @Test
@@ -1589,7 +1583,7 @@ public class ToolSettingsServiceTest
     @Test
     public void testVersion11LeavesAProfileThatReenabledTheConfigurationImporter()
     {
-        Set<String> custom = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> custom = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         custom.removeAll(READ_ONLY_V11_ADDITIONS);
         custom.remove("import_configuration_from_xml"); //$NON-NLS-1$
         PreferenceStore store = storedDisabledTools(custom, 9);
@@ -1599,7 +1593,7 @@ public class ToolSettingsServiceTest
         assertEquals(custom, disabledTools(store));
     }
 
-    private static void assertVersion11RestoresCurrentPreset(ToolPreset preset)
+    private static void assertVersion11RestoresCurrentPreset(LegacyPreset preset)
     {
         Set<String> beforeVersion11 = new HashSet<>(preset.getDisabledTools());
         beforeVersion11.removeAll(READ_ONLY_V11_ADDITIONS);
@@ -1610,12 +1604,12 @@ public class ToolSettingsServiceTest
         Set<String> disabled = disabledTools(store);
         assertEquals("version 11 must restore the current disabled set for " + preset, //$NON-NLS-1$
             preset.getDisabledTools(), disabled);
-        assertEquals(preset, ToolPreset.matchPreset(disabled));
+        assertEquals(preset, LegacyPreset.matchPreset(disabled));
         assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
             store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
     }
 
-    private static void assertVersion12RestoresCurrentPreset(ToolPreset preset)
+    private static void assertVersion12RestoresCurrentPreset(LegacyPreset preset)
     {
         Set<String> beforeVersion12 = new HashSet<>(preset.getDisabledTools());
         beforeVersion12.removeAll(READ_ONLY_V12_ADDITIONS);
@@ -1626,12 +1620,12 @@ public class ToolSettingsServiceTest
         Set<String> disabled = disabledTools(store);
         assertEquals("version 12 must restore the current disabled set for " + preset, //$NON-NLS-1$
             preset.getDisabledTools(), disabled);
-        assertEquals(preset, ToolPreset.matchPreset(disabled));
+        assertEquals(preset, LegacyPreset.matchPreset(disabled));
         assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
             store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
     }
 
-    private static void assertVersion9RestoresCurrentPreset(ToolPreset preset)
+    private static void assertVersion9RestoresCurrentPreset(LegacyPreset preset)
     {
         Set<String> beforeVersion9 = new HashSet<>(preset.getDisabledTools());
         beforeVersion9.removeAll(READ_ONLY_V9_ADDITIONS);
@@ -1643,14 +1637,14 @@ public class ToolSettingsServiceTest
         assertEquals("version 9 must restore the current disabled set for " + preset, //$NON-NLS-1$
             preset.getDisabledTools(), disabled);
         assertEquals("the restored set must match " + preset, //$NON-NLS-1$
-            preset, ToolPreset.matchPreset(disabled));
+            preset, LegacyPreset.matchPreset(disabled));
         assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
             store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
     }
 
     private static void assertVersion9LeavesCustomizedProfileAlone(String enabledPriorTool)
     {
-        Set<String> customized = new HashSet<>(ToolPreset.CODE_REVIEW.getDisabledTools());
+        Set<String> customized = new HashSet<>(LegacyPreset.CODE_REVIEW.getDisabledTools());
         customized.removeAll(READ_ONLY_V9_ADDITIONS);
         customized.remove(enabledPriorTool);
         PreferenceStore store = storedDisabledTools(customized, 8);
@@ -1661,7 +1655,7 @@ public class ToolSettingsServiceTest
         assertTrue(Collections.disjoint(disabledTools(store), READ_ONLY_V9_ADDITIONS));
     }
 
-    private static void assertVersion8RestoresCurrentPreset(ToolPreset preset)
+    private static void assertVersion8RestoresCurrentPreset(LegacyPreset preset)
     {
         Set<String> beforeVersion8 = new HashSet<>(preset.getDisabledTools());
         beforeVersion8.removeAll(READ_ONLY_V8_ADDITIONS);
@@ -1673,12 +1667,12 @@ public class ToolSettingsServiceTest
         assertEquals("version 8 must restore the current disabled set for " + preset, //$NON-NLS-1$
             preset.getDisabledTools(), disabled);
         assertEquals("the restored set must match " + preset, //$NON-NLS-1$
-            preset, ToolPreset.matchPreset(disabled));
+            preset, LegacyPreset.matchPreset(disabled));
         assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION,
             store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
     }
 
-    private static void assertVersion7RestoresCurrentPreset(ToolPreset preset)
+    private static void assertVersion7RestoresCurrentPreset(LegacyPreset preset)
     {
         Set<String> beforeVersion7 = new HashSet<>(preset.getDisabledTools());
         beforeVersion7.removeAll(READ_ONLY_V7_ADDITIONS);
@@ -1690,7 +1684,7 @@ public class ToolSettingsServiceTest
         assertEquals("version 7 must restore the current disabled set for " + preset,
             preset.getDisabledTools(), disabled);
         assertEquals("the restored set must match " + preset,
-            preset, ToolPreset.matchPreset(disabled));
+            preset, LegacyPreset.matchPreset(disabled));
     }
 
     private static PreferenceStore storedDisabledTools(Set<String> disabled, int migrationVersion)

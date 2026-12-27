@@ -51,7 +51,7 @@ public final class BslMethodDescription
 
     /**
      * Builds the standard "method not found" response listing the available
-     * methods, shared by the text-scan fallback of read_method_source and
+     * methods, shared by the text-scan fallback of read_module_source and
      * go_to_definition.
      *
      * @param methodName     the requested method name

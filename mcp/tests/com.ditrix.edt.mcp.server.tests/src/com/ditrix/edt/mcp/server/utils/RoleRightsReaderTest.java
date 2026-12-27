@@ -64,6 +64,66 @@ import com._1c.g5.v8.dt.rights.model.RoleDescription;
  */
 public class RoleRightsReaderTest
 {
+    @Test
+    public void rolePageStopsBetweenRolesWithoutClaimingUnavailableGrants()
+    {
+        var md = MdClassFactory.eINSTANCE;
+        var unavailable = md.createRole();
+        unavailable.setName("Unavailable");
+        var inherited = md.createRole();
+        inherited.setName("Inherited");
+        inherited.setObjectBelonging(com._1c.g5.v8.dt.metadata.mdclass.ObjectBelonging.ADOPTED);
+        inherited.setRights(RightsFactory.eINSTANCE.createRoleDescription());
+        var roles = java.util.List.of(unavailable, inherited);
+        var target = md.createCatalog();
+        target.setName("Goods");
+        target.setObjectBelonging(com._1c.g5.v8.dt.metadata.mdclass.ObjectBelonging.ADOPTED);
+        var clock = new java.util.concurrent.atomic.AtomicLong();
+        var deadline = new BoundedJob.Deadline(1L, clock::get);
+        clock.set(2_000_000L);
+        Right read = newRight("Read", "Чтение");
+        String cancelled = ObjectRightRoles.render(roles, target, read, 2, 0, deadline, () -> true);
+        assertTrue(cancelled, cancelled.contains("Role scan cancelled. Retry the same page with a smaller limit."));
+        assertFalse(cancelled, cancelled.contains("Role.Unavailable"));
+        String page = ObjectRightRoles.render(roles, target, read, 2, 0, deadline, () -> false);
+        assertTrue(page, page.contains("**Roles:** 2 (showing 1-1 of 2; next page: offset=1)"));
+        assertTrue(page, page.contains("| Role.Unavailable | Read | unknown | matrix unavailable | unknown |"));
+        assertFalse(page, page.contains("Role.Inherited"));
+        String tail = ObjectRightRoles.render(roles, target, read, 2, 1, new BoundedJob.Deadline(10_000L, () -> 0L), () -> false);
+        assertTrue(tail, tail.contains("| Role.Inherited | Read | inherited | adoption default | no |"));
+        assertFalse(tail, tail.contains("allowed"));
+    }
+
+    @Test
+    public void objectRightUsesOnlyTheRequestedCellAndReportsRls()
+    {
+        Catalog target = mock(Catalog.class, withSettings().extraInterfaces(IBmObject.class));
+        when(target.eClass()).thenReturn(MdClassPackage.Literals.CATALOG);
+        when(target.getName()).thenReturn("Goods");
+        String uri = "bm://fixture/Catalog.Goods";
+        when(((IBmObject)target).bmGetUri()).thenReturn(URI.createURI(uri));
+        var role = MdClassFactory.eINSTANCE.createRole();
+        role.setName("Sales");
+        var matrix = RightsFactory.eINSTANCE.createRoleDescription();
+        matrix.setSetForNewObjects(true);
+        role.setRights(matrix);
+        ObjectRights stored = rightsOn(proxy(uri), "Delete", RightValue.SET);
+        ObjectRight read = newObjectRight("Read", RightValue.UNSET);
+        stored.getRights().add(read);
+        matrix.getRights().add(stored);
+        var roles = java.util.List.of(role);
+        var deadline = new BoundedJob.Deadline(10_000L, () -> 0L);
+        String denied = ObjectRightRoles.render(roles, target, newRight("Read", "Чтение"), 1, 0, deadline, () -> false);
+        assertTrue(denied, denied.contains("| Role.Sales | Read | denied | explicit row | no |"));
+        read.setValue(RightValue.SET);
+        read.getRestrictionsByCondition().add(newRls("A.Field = &X"));
+        String granted = ObjectRightRoles.render(roles, target, newRight("Read", "Чтение"), 1, 0, deadline, () -> false);
+        assertTrue(granted, granted.contains("| Role.Sales | Read | allowed | explicit row | yes |"));
+        assertFalse(granted, granted.contains("A.Field"));
+        String other = ObjectRightRoles.render(roles, target, newRight("Insert", null), 1, 0, deadline, () -> false);
+        assertTrue(other, other.contains("| Role.Sales | Insert | allowed | set rights for new objects | no |"));
+    }
+
     // "Чтение" (Read) as code points - pure ASCII source, corruption-proof under any build encoding.
     private static final String RU_READ = fromCp(0x0427, 0x0442, 0x0435, 0x043d, 0x0438, 0x0435);
 
@@ -294,13 +354,12 @@ public class RoleRightsReaderTest
     }
 
     @Test
-    public void testMatrixWindowNoticeFullModeNamesCap()
+    public void testMatrixWindowNoticeFullModeNamesContinuation()
     {
-        // Full mode is not offset-paged; when it is capped it names the cap rather than an offset hint.
         String notice = RoleRightsReader.matrixWindowNotice(0, 1000, 1500, true);
         assertTrue(notice.contains("showing objects 1-1000 of 1500")); //$NON-NLS-1$
-        assertTrue(notice.contains("capped at 1000")); //$NON-NLS-1$
-        assertFalse(notice.contains("roleObjectOffset=")); //$NON-NLS-1$
+        assertTrue(notice.contains("roleObjectOffset=1000"));
+        assertFalse(notice.contains("capped at 1000")); //$NON-NLS-1$
     }
 
     @Test
@@ -736,5 +795,23 @@ public class RoleRightsReaderTest
         Rls rls = RightsFactory.eINSTANCE.createRls();
         rls.setCondition(condition);
         return rls;
+    }
+
+    @Test
+    public void fullRightsContinueAtTheFirstUnshownObject()
+    {
+        RoleDescription role = RightsFactory.eINSTANCE.createRoleDescription();
+        for (int i = 0; i <= 1000; i++)
+        {
+            role.getRights().add(newObjectRights("Read" + i, RightValue.PROVIDED));
+        }
+        String first = RoleRightsReader.render("Role.R", role, true, "en", 0);
+        assertTrue(first, first.contains("showing objects 1-1000 of 1001; pass roleObjectOffset=1000"));
+        assertFalse(first.contains("| Read1000 |"));
+        String last = RoleRightsReader.render("Role.R", role, true, "en", 1000);
+        assertTrue(last, last.contains("(showing objects 1001-1001 of 1001)"));
+        assertTrue(last, last.contains("| Read1000 |"));
+        assertFalse(last.contains("| Read999 |"));
+        assertFalse(last.contains("roleObjectOffset="));
     }
 }

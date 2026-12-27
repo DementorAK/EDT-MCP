@@ -41,10 +41,11 @@ Key checks:
 ```
 
 **Gotchas.**
+- If EDT fails to read a marker family, require an error such as `Could not read tasks for TestConfiguration. Check that the project is open and retry.` The tool must withhold the partial report.
 - **Empty is informational, not an error.** `*No markers found.*` + `**Found:** 0 markers` stay Markdown with no `isError`. Don't treat zero as a failure — for tasks, verify the project is `ready` and contains TODO/FIXME comments; for bookmarks, the committed fixture has none, so empty is the correct happy state.
 - **Validation runs up front (headless-reachable).** `markerKind`/`priority` enum checks and the `priority + markerKind=bookmark` contradiction are validated before any workspace access, so they are deterministic negative cases. Genuine errors arrive via `ToolResult.error(...)` → `{success:false, error:"..."}` with `isError:true`, not Markdown. An unknown `projectName` gives the actionable `Project not found: <name>. Use list_projects ...` (via `ProjectContext.of`).
 - **`priority` is task-only.** With `markerKind` omitted, `priority` sub-filters tasks while bookmarks pass through; with `markerKind=task` it filters tasks; with `markerKind=bookmark` it is rejected. Most BSL TODOs are `normal`.
 - **`Type` is heuristic from the message.** A comment like `// HACK: ...` shows `Type=HACK`; anything unrecognized falls back to `TASK`. The leading `TODO:`/`FIXME:` prefix is part of the marker `Message` itself (the platform leaves the trailing space — `TODO: Insert the handler content `).
 - **Markdown cells are escaped.** Cells go through `MarkdownUtils.tableRow`, so an embedded `|` or newline won't break the table. Don't assert on raw unescaped pipes.
 - **Not code-aware.** This reads Eclipse markers; only `objectFqns` resolves bilingual TYPE/kind tokens, Names are programmatic. It only finds comments the BSL/Xtext task tagger emitted; it does not parse code itself.
-- **Flaky output channel.** If the text arrives garbled or as a bare `Error`/`Done` instead of the table, do NOT retry-spam. Re-verify via the EDT log `D:\WS\EDT\.metadata\.log` and confirm the server is up (`:8765` / `get_edt_version`); trust the log over the echoed text.
+- **Flaky output channel.** If the text arrives garbled or as a bare `Error`/`Done` instead of the table, do NOT retry-spam. Re-verify via the EDT log `D:\WS\EDT\.metadata\.log` and confirm the server is up (`:8765` / `get_server_status`); trust the log over the echoed text.

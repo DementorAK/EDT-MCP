@@ -9,7 +9,6 @@ package com.ditrix.edt.mcp.server.tools.registry;
 import java.util.List;
 
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
-import com.ditrix.edt.mcp.server.tools.impl.AskWorkmateTool;
 import com.ditrix.edt.mcp.server.tools.impl.CancelJobTool;
 import com.ditrix.edt.mcp.server.tools.impl.CreateInfobaseTool;
 import com.ditrix.edt.mcp.server.tools.impl.SetInfobaseCredentialsTool;
@@ -23,8 +22,7 @@ import com.ditrix.edt.mcp.server.tools.impl.InfobaseExtensionsTool;
 import com.ditrix.edt.mcp.server.tools.impl.StandaloneServerTool;
 import com.ditrix.edt.mcp.server.tools.launch.LaunchTool;
 import com.ditrix.edt.mcp.server.tools.impl.EdtDialogTool;
-import com.ditrix.edt.mcp.server.tools.impl.ListConfigurationsTool;
-import com.ditrix.edt.mcp.server.tools.launch.RunYaxunitTestsTool;
+import com.ditrix.edt.mcp.server.tools.impl.ListLaunchConfigsTool;
 import com.ditrix.edt.mcp.server.tools.impl.TerminateLaunchTool;
 import com.ditrix.edt.mcp.server.tools.launch.UpdateDatabaseTool;
 
@@ -46,11 +44,9 @@ final class ApplicationToolCatalogue
         catalogue.add(new UpdateDatabaseTool());
         catalogue.add(new LaunchTool());
         catalogue.add(new EdtDialogTool());
-        catalogue.add(new ListConfigurationsTool());
+        catalogue.add(new ListLaunchConfigsTool());
         catalogue.add(new CreateLaunchConfigTool());
         catalogue.add(new DeleteLaunchConfigTool());
-        catalogue.add(new RunYaxunitTestsTool());
-        catalogue.add(new AskWorkmateTool());
         catalogue.add(new GetJobStatusTool());
         catalogue.add(new CancelJobTool());
         catalogue.add(new TerminateLaunchTool());

@@ -1,5 +1,7 @@
 Creates a new file infobase (1C:Enterprise database) or registers an existing file/cluster infobase, and binds it to a configuration project so it appears in `get_applications` as an application of type `com.e1c.g5.dt.applications.type.infobase`. This mirrors the two choices of the EDT "new infobase" dialog: make a new database, or use a database that already exists on disk.
 
+In windowed EDT, use `<root>/<path>` with a root name from `get_server_status.allowedRoots`. Headless EDT also accepts plain paths.
+
 ## Modes
 
 - **`mode='create'` (default)** — makes a brand-new file infobase at `infobaseFile`. This launches the 1C platform (`1cv8 CREATEINFOBASE`), so a **registered 1C:Enterprise platform runtime** must be installed in EDT (Window > Preferences > 1C:Enterprise > Installed Installations). The tool probes for a platform first and fails FAST with an actionable error if none is registered.
@@ -22,7 +24,7 @@ File/cluster results include the fresh global launcher UUID as `registrationId`,
 `applicationKind` selects what is created:
 
 - **`applicationKind='infobase'` (default)** — a plain file infobase via the 1C configurator, exactly as described above (this is the original behaviour; omitting `applicationKind` is byte-identical to before). Surfaces as `com.e1c.g5.dt.applications.type.infobase`.
-- **`applicationKind='standaloneServer'`** — an **autonomous (standalone) server** that creates *and serves* a new file infobase, binds it to the project, and exposes a **web URL for HTTP testing**. It goes through the EDT WST standalone-server layer (shelling out to `ibcmd`, not `1cv8`) and surfaces as a `com.e1c.g5.dt.applications.type.wst-server` application (its id is `"ServerApplication.<name>"`, not a UUID). EDT's part is bounded by 120 s; `get_applications` works unchanged on the resulting application. **To load the configuration into a standalone server, prefer the coordinated launch flow** — `launch` or `run_yaxunit_tests` with `updateBeforeLaunch=true`, which updates the server application as part of a managed launch. A **bare `update_database` on a standalone-server application starts it in RUN mode** (see the `update_database` guide), so avoid it for server apps.
+- **`applicationKind='standaloneServer'`** — an **autonomous (standalone) server** that creates *and serves* a new file infobase, binds it to the project, and exposes a **web URL for HTTP testing**. It goes through the EDT WST standalone-server layer (shelling out to `ibcmd`, not `1cv8`) and surfaces as a `com.e1c.g5.dt.applications.type.wst-server` application (its id is `"ServerApplication.<name>"`, not a UUID). EDT's part is bounded by 120 s; `get_applications` works unchanged on the resulting application. **To load the configuration into a standalone server, prefer the coordinated launch flow** — `launch` with `updateBeforeLaunch=true`, which updates the server application as part of a managed launch. A **bare `update_database` on a standalone-server application starts it in RUN mode** (see the `update_database` guide), so avoid it for server apps.
 
 No port/publication parameters are accepted: for a file-backed standalone server EDT **auto-allocates** the web port (a requested port is ignored) and the publication base is fixed. The **actual** port and the web URL are reported back in the result (`port`, `webUrl`).
 
@@ -37,7 +39,7 @@ On success the result's `action` is **`registered`** (not `created`), and the `m
 
 ```
 # Register a standalone server over an EXISTING file infobase (data already on disk):
-1. create_infobase  projectName="MyProject"  infobaseFile="C:\infobases\ExistingApp"  applicationKind="standaloneServer"  mode="register"
+1. create_infobase  projectName="MyProject"  infobaseFile="workspace-parent/infobases/ExistingApp"  applicationKind="standaloneServer"  mode="register"
 #    -> action="registered"; webUrl/port point at the running server; the existing 1Cv8.1CD is reused as-is.
 ```
 
@@ -49,7 +51,7 @@ Credentials for a registered standalone server are stored against the **applicat
 
 ```
 # Register a standalone server over an EXISTING infobase AND store credentials for its 'Admin' user:
-1. create_infobase  projectName="MyProject"  infobaseFile="C:\infobases\ExistingApp"  applicationKind="standaloneServer"  mode="register"  user="Admin"  password="secret"
+1. create_infobase  projectName="MyProject"  infobaseFile="workspace-parent/infobases/ExistingApp"  applicationKind="standaloneServer"  mode="register"  user="Admin"  password="secret"
 #    -> action="registered"; the message confirms the credentials were stored (or, non-fatally, a WARNING if storage failed).
 ```
 
@@ -61,7 +63,7 @@ Credentials for a registered standalone server are stored against the **applicat
 
 ```
 # Create an autonomous (standalone) server with a web URL:
-1. create_infobase  projectName="MyProject"  infobaseFile="C:\infobases\MyAppSrv"  applicationKind="standaloneServer"
+1. create_infobase  projectName="MyProject"  infobaseFile="workspace-parent/infobases/MyAppSrv"  applicationKind="standaloneServer"
 #    -> the result's webUrl is the HTTP endpoint to test against; port is the ACTUAL auto-allocated web port.
 2. # Load the configuration via the coordinated launch flow (NOT a bare update_database, which would
 #    start the server in RUN mode):
@@ -119,17 +121,17 @@ The error case does not mean nothing happened: the database can remain on disk a
 
 Existing project defaults and RuntimeClient application selections are verified after the operation and restored if EDT cleared them, including on an operation error. `setDefault=true` explicitly selects the new application; omitting it preserves the prior default. Differing non-null choices are kept, but a manual clear during the call is restored too.
 
-`preservedBindings`, `restoredBindings`, `removedBindings`, and `unrestoredBindings` report recovery separately from `boundToProject`. A non-empty `unrestoredBindings` makes the response an error even when the infobase was created and bound. Inspect those entries in EDT's Applications/Run Configurations and re-read `get_applications` and `list_configurations` before retrying; do not create the database again blindly. A pending native write leaves recovery unverified until it finishes.
+`preservedBindings`, `restoredBindings`, `removedBindings`, and `unrestoredBindings` report recovery separately from `boundToProject`. A non-empty `unrestoredBindings` makes the response an error even when the infobase was created and bound. Inspect those entries in EDT's Applications/Run Configurations and re-read `get_applications` and `list_launch_configs` before retrying; do not create the database again blindly. A pending native write leaves recovery unverified until it finishes.
 
 ## Typical workflow
 
 ```
 # Create a brand-new infobase:
-1. create_infobase  projectName="MyProject"  infobaseFile="C:\infobases\MyApp"
+1. create_infobase  projectName="MyProject"  infobaseFile="workspace-parent/infobases/MyApp"
 2. update_database  projectName="MyProject"  applicationId=<id from step 1>  confirm=true
 
 # Or register an existing one:
-1. create_infobase  projectName="MyProject"  mode="register"  infobaseFile="C:\infobases\Existing"
+1. create_infobase  projectName="MyProject"  mode="register"  infobaseFile="workspace-parent/infobases/Existing"
 ```
 
 ## Gotchas

@@ -189,8 +189,8 @@ final class StandaloneCreationReport
         return lead
             + (actualPort > 0 ? " (web port " + actualPort + ")" : "") + "." //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             + (webUrl != null ? " Web URL for HTTP testing: " + webUrl + "." : "") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            + " To load the configuration, use the coordinated launch flow (launch or " //$NON-NLS-1$
-            + "run_yaxunit_tests with updateBeforeLaunch=true) rather than a bare update_database, " //$NON-NLS-1$
+            + " To load the configuration, use the coordinated launch flow (launch " //$NON-NLS-1$
+            + "with updateBeforeLaunch=true) rather than a bare update_database, " //$NON-NLS-1$
             + "which would start the server in RUN mode." //$NON-NLS-1$
             + (note != null ? note : ""); //$NON-NLS-1$
     }

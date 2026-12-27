@@ -57,7 +57,7 @@ public class HeadlessBslResourceTest
             .contains("IRuntimeVersionSupport") && frame.getMethodName().equals("getRuntimeVersionOrDefault")));
         assertTrue(trace.toString(), trace.stream().anyMatch(frame -> frame.getClassName()
             .endsWith("BslDerivedStateComputer") && frame.getMethodName().equals("installEnvironments")));
-        for (String tool : new String[] { "read_method_source", "get_module_structure" })
+        for (String tool : new String[] { "go_to_definition", "get_module_structure" })
         {
             assertEquals(tool, com.ditrix.edt.mcp.server.tools.HostToolCapabilities.Capability.HEADLESS,
                 com.ditrix.edt.mcp.server.tools.HostToolCapabilities.requireEntry(tool).capability());

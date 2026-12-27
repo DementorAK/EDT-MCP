@@ -37,7 +37,7 @@ public class BslMethodRecoveryTest
             assertTrue(result, result.contains("Method '" + name + "' in Module.bsl was found in saved source at lines "
                 + (name.equals("tail") ? "8-9" : "4-6")));
             assertTrue(result, result.contains("EDT's parse of the module is incomplete"));
-            assertTrue(result, result.contains("read_method_source"));
+            assertTrue(result, result.contains("read_module_source"));
             assertFalse(result, result.contains("not found"));
         }
 
@@ -257,6 +257,19 @@ public class BslMethodRecoveryTest
             var span = text.spans().get(0);
             assertFalse(span.complete);
             assertNull(text.correctedSpan(true, span.name, 1, 2));
+        }
+    }
+
+    /** A no-break space is whitespace in BSL: the annotation keeps its name, argument and interception. */
+    @Test
+    public void annotationsTakeANoBreakSpaceAsWhitespace()
+    {
+        for (String name : List.of("Before", "\u041F\u0435\u0440\u0435\u0434")) //$NON-NLS-1$ //$NON-NLS-2$
+        {
+            var text = BslMethodRecovery.scan(List.of("\u00A0&\u00A0" + name + "\u00A0(\u00A0\"Base\"\u00A0)", //$NON-NLS-1$ //$NON-NLS-2$
+                "Procedure Ext_Base()", "EndProcedure")); //$NON-NLS-1$ //$NON-NLS-2$
+            assertEquals(List.of(new BslMethodRecovery.Annotation(name, "Base", true)), //$NON-NLS-1$
+                text.annotations(text.spans().get(0)));
         }
     }
 

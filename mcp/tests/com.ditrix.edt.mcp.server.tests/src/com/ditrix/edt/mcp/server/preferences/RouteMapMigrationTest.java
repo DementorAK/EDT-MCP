@@ -42,7 +42,7 @@ public class RouteMapMigrationTest
         store.addPropertyChangeListener(event -> writes.add(event.getProperty()));
         ToolSettingsService.ensureMigratedForTest(store);
         Set<String> expected = new HashSet<>(Set.of("owner_disabled_tool", "get_form_screenshot", TOOL));
-        ToolMigrationTestSupport.addReadOnlyAdditionsAfter(16, ToolPreset.CODE_REVIEW, expected);
+        ToolMigrationTestSupport.addReadOnlyAdditionsAfter(16, LegacyPreset.CODE_REVIEW, expected);
         assertEquals(expected, disabled(store));
         assertEquals(PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
         assertEquals(List.of(PreferenceConstants.PREF_DISABLED_TOOLS,
@@ -80,7 +80,7 @@ public class RouteMapMigrationTest
         assertEquals(Set.of(TOOL), ToolSettingsService.CODE_REVIEW_MIGRATION_ADDITIONS_BY_VERSION.get(16));
         assertEquals(Set.of("get_form_screenshot"),
             ToolSettingsService.CODE_REVIEW_MIGRATION_ADDITIONS_BY_VERSION.get(15));
-        assertEquals(32, PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION);
+        assertEquals(33, PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION);
     }
 
     private static PreferenceStore stored(int version, String preset)

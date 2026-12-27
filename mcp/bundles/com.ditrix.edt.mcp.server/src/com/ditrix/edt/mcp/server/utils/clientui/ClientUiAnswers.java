@@ -12,7 +12,6 @@ import com.google.gson.JsonObject;
 import com.ditrix.edt.mcp.server.host.Log;
 import com.ditrix.edt.mcp.server.protocol.McpConstants;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
-import com.ditrix.edt.mcp.server.settings.PiiRedactionSettings;
 import com.ditrix.edt.mcp.server.utils.clientui.ClientUi.ClientRefusal;
 
 /** Turns what the client answered into a tool result. */
@@ -30,11 +29,11 @@ public final class ClientUiAnswers
     /** Runs the command on the client and answers in JSON, whatever happens. */
     public static String run(String tool, ILaunch launch, String operation, Map<String, ?> arguments, long budgetMillis)
     {
-        return answer(tool, ClientUi.ACT.equals(operation), PiiRedactionSettings.isEnabled(),
+        return answer(tool, ClientUi.ACT.equals(operation),
             () -> ClientUi.getInstance().call(launch, operation, arguments, budgetMillis));
     }
 
-    static String answer(String tool, boolean action, boolean redacted, Call call)
+    static String answer(String tool, boolean action, Call call)
     {
         try
         {
@@ -47,13 +46,6 @@ public final class ClientUiAnswers
         }
         catch (ClientRefusal e)
         {
-            if (redacted)
-            {
-                // Redaction masks answers but not errors, and both the reason and the state quote the client's windows.
-                return ToolResult.error("The client did not carry the command out. The reason may quote infobase data and " //$NON-NLS-1$
-                    + "is withheld because PII redaction is on. Read the window with get_client_ui and check the " //$NON-NLS-1$
-                    + "arguments.").toJson(); //$NON-NLS-1$
-            }
             ToolResult refusal = ToolResult.error(e.getMessage());
             if (e.state() != null) { refusal.put("state", e.state()); } //$NON-NLS-1$
             return refusal.toJson();

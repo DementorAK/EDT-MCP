@@ -156,8 +156,8 @@ public class WriteGateCheckoutReloadTest
     {
         java.util.List<String> asked = new java.util.ArrayList<>();
         java.util.Map<String, Boolean> facts = new java.util.HashMap<>();
-        com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool clone =
-            new com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool()
+        com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool clone =
+            new com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool()
             {
                 @Override
                 protected String checkoutReloadOnUiThreadOrNull(String projectName)
@@ -188,8 +188,8 @@ public class WriteGateCheckoutReloadTest
     {
         java.util.Map<String, String> params = new java.util.HashMap<>();
         params.put("projectName", "Src"); //$NON-NLS-1$ //$NON-NLS-2$
-        com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool clone =
-            new com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool();
+        com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool clone =
+            new com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool();
         assertEquals(java.util.List.of("Src"), clone.lifecycleGatedProjects(params)); //$NON-NLS-1$
         params.put("targetProjectName", " "); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals(java.util.List.of("Src"), clone.lifecycleGatedProjects(params)); //$NON-NLS-1$
@@ -198,7 +198,7 @@ public class WriteGateCheckoutReloadTest
         params.put("targetProjectName", "Dest"); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals(java.util.List.of("Src", "Dest"), clone.lifecycleGatedProjects(params)); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals(java.util.List.of("Src", "Dest"), //$NON-NLS-1$ //$NON-NLS-2$
-            new com.ditrix.edt.mcp.server.tools.impl.CloneMetadataSetTool().lifecycleGatedProjects(params));
+            new com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool().lifecycleGatedProjects(params));
         assertEquals(java.util.List.of("Src"), new Gates().lifecycleGatedProjects(params)); //$NON-NLS-1$
     }
 }

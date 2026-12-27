@@ -53,14 +53,17 @@ import com.ditrix.edt.mcp.server.transport.TransportStatus;
 
 /**
  * General settings tab for MCP Server preferences.
- * Contains server port, auto-start, checks folder, plain text, tag decoration,
- * update check, and server control settings.
+ * Four groups: the connection of an MCP client, safety, updates and the rarely changed rest.
  */
 public class GeneralTab
 {
     private final Composite composite;
     private final IPreferenceStore store;
 
+    private Group connectionGroup;
+    private Group safetyGroup;
+    private Group updatesGroup;
+    private Group advancedGroup;
     private Group httpGroup;
     private Button httpEnabledCheck;
     private Button copyConfigButton;
@@ -74,9 +77,6 @@ public class GeneralTab
     private Text authTokenText;
     private Button plainTextCheck;
     private Button allowUiNavigationCheck;
-    private Button enhanceNavigatorCheck;
-    private Button showTagsCheck;
-    private Combo tagStyleCombo;
     private Combo consentLevelCombo;
     private Spinner consentWaitSpinner;
     private Combo updateCheckCombo;
@@ -90,12 +90,6 @@ public class GeneralTab
 
     /** Track created images for disposal */
     private final List<org.eclipse.swt.graphics.Image> managedImages = new ArrayList<>();
-
-    private static final String[][] TAG_STYLES = {
-        {Messages.GeneralTab_TagStyle_AllTagsSuffix, PreferenceConstants.TAGS_STYLE_SUFFIX},
-        {Messages.GeneralTab_TagStyle_FirstTagOnly, PreferenceConstants.TAGS_STYLE_FIRST_TAG},
-        {Messages.GeneralTab_TagStyle_TagCount, PreferenceConstants.TAGS_STYLE_COUNT}
-    };
 
     private static final String[][] CONSENT_LEVELS = {
         {Messages.GeneralTab_ConsentLevel_AskAlways, ToolPreferences.CONSENT_LEVEL_ASK_ALWAYS},
@@ -115,18 +109,22 @@ public class GeneralTab
         this.store = PluginState.current().getPreferenceStore();
 
         composite = new Composite(parent, SWT.NONE);
-        GridLayout layout = new GridLayout(3, false);
+        GridLayout layout = new GridLayout(1, false);
         layout.marginWidth = 5;
         layout.marginHeight = 5;
         composite.setLayout(layout);
 
+        connectionGroup = createGroup(Messages.GeneralTab_ConnectionGroup);
+        safetyGroup = createGroup(Messages.GeneralTab_SafetyGroup);
+        updatesGroup = createGroup(Messages.GeneralTab_UpdatesGroup);
+        advancedGroup = createGroup(Messages.GeneralTab_AdvancedGroup);
+
         createHttpSection();
-        createServerSection();
-        createLimitsSection();
-        createTagsSection();
-        createConsentSection();
-        createUpdateSection();
         createConnectionSection();
+        createConsentSection();
+        createAccessSection();
+        createUpdateSection();
+        createAdvancedSection();
         updateHttpVisibility();
         scheduleStatusRefresh();
     }
@@ -136,15 +134,24 @@ public class GeneralTab
         return composite;
     }
 
+    private Group createGroup(String title)
+    {
+        Group group = new Group(composite, SWT.NONE);
+        group.setText(title);
+        group.setLayout(new GridLayout(3, false));
+        group.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        return group;
+    }
+
     private void createHttpSection()
     {
-        httpEnabledCheck = new Button(composite, SWT.CHECK);
+        httpEnabledCheck = new Button(connectionGroup, SWT.CHECK);
         httpEnabledCheck.setText(Messages.GeneralTab_HttpEnabled);
         httpEnabledCheck.setSelection(store.getBoolean(PreferenceConstants.PREF_HTTP_ENABLED));
         httpEnabledCheck.setLayoutData(new GridData(SWT.LEFT, SWT.CENTER, false, false, 3, 1));
         httpEnabledCheck.addListener(SWT.Selection, event -> updateHttpVisibility());
 
-        httpGroup = new Group(composite, SWT.NONE);
+        httpGroup = new Group(connectionGroup, SWT.NONE);
         httpGroup.setText(Messages.GeneralTab_HttpGroup);
         httpGroup.setLayout(new GridLayout(3, false));
         httpGroup.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
@@ -189,9 +196,9 @@ public class GeneralTab
 
     private void createConnectionSection()
     {
-        stdioStatusLabel = new Label(composite, SWT.NONE);
+        stdioStatusLabel = new Label(connectionGroup, SWT.NONE);
         stdioStatusLabel.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
-        copyConfigButton = new Button(composite, SWT.PUSH);
+        copyConfigButton = new Button(connectionGroup, SWT.PUSH);
         copyConfigButton.setLayoutData(new GridData(SWT.LEFT, SWT.CENTER, false, false, 3, 1));
         copyConfigButton.addListener(SWT.Selection, event -> {
             try
@@ -251,9 +258,9 @@ public class GeneralTab
         });
     }
 
-    private void createServerSection()
+    private void createAccessSection()
     {
-        allowUiNavigationCheck = new Button(composite, SWT.CHECK);
+        allowUiNavigationCheck = new Button(safetyGroup, SWT.CHECK);
         allowUiNavigationCheck.setText(Messages.GeneralTab_AllowUiNavigation);
         allowUiNavigationCheck.setToolTipText(Messages.GeneralTab_AllowUiNavigation_Tooltip);
         allowUiNavigationCheck.setSelection(store.getBoolean(ToolPreferences.PREF_ALLOW_UI_NAVIGATION));
@@ -261,19 +268,32 @@ public class GeneralTab
         navigationGd.horizontalSpan = 3;
         allowUiNavigationCheck.setLayoutData(navigationGd);
 
-        createLabel(Messages.GeneralTab_AllowedRoots);
-        allowedRootsText = new Text(composite, SWT.BORDER);
+        createLabel(safetyGroup, Messages.GeneralTab_AllowedRoots);
+        allowedRootsText = new Text(safetyGroup, SWT.BORDER);
         allowedRootsText.setText(namedRoots(store.getString(ToolPreferences.PREF_ALLOWED_ROOTS)));
         allowedRootsText.setMessage(Messages.GeneralTab_AllowedRoots_Hint);
         allowedRootsText.setToolTipText(Messages.GeneralTab_AllowedRoots_Hint);
-        allowedRootsText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+        GridData allowedRootsGd = new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1);
+        // The preferred width of a Text includes its hint, which would widen the whole page past the dialog.
+        allowedRootsGd.widthHint = 300;
+        allowedRootsText.setLayoutData(allowedRootsGd);
+    }
+
+    private void createAdvancedSection()
+    {
+        // Plain text mode
+        plainTextCheck = new Button(advancedGroup, SWT.CHECK);
+        plainTextCheck.setText(Messages.GeneralTab_PlainTextMode);
+        plainTextCheck.setToolTipText(Messages.GeneralTab_PlainTextMode_Tooltip);
+        plainTextCheck.setSelection(store.getBoolean(PreferenceConstants.PREF_PLAIN_TEXT_MODE));
+        plainTextCheck.setLayoutData(new GridData(SWT.LEFT, SWT.CENTER, false, false, 3, 1));
 
         // Checks folder
-        createLabel(Messages.GeneralTab_ChecksFolder);
-        checksFolderText = new Text(composite, SWT.BORDER);
+        createLabel(advancedGroup, Messages.GeneralTab_ChecksFolder);
+        checksFolderText = new Text(advancedGroup, SWT.BORDER);
         checksFolderText.setText(store.getString(ToolPreferences.PREF_CHECKS_FOLDER));
         checksFolderText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-        Button browseButton = new Button(composite, SWT.PUSH);
+        Button browseButton = new Button(advancedGroup, SWT.PUSH);
         browseButton.setText(Messages.GeneralTab_Browse);
         browseButton.addSelectionListener(new SelectionAdapter()
         {
@@ -291,75 +311,11 @@ public class GeneralTab
         });
     }
 
-    private void createLimitsSection()
-    {
-        // Plain text mode
-        plainTextCheck = new Button(composite, SWT.CHECK);
-        plainTextCheck.setText(Messages.GeneralTab_PlainTextMode);
-        plainTextCheck.setToolTipText(Messages.GeneralTab_PlainTextMode_Tooltip);
-        plainTextCheck.setSelection(store.getBoolean(PreferenceConstants.PREF_PLAIN_TEXT_MODE));
-        GridData ptGd = new GridData(SWT.LEFT, SWT.CENTER, false, false);
-        ptGd.horizontalSpan = 3;
-        plainTextCheck.setLayoutData(ptGd);
-    }
-
-    private void createTagsSection()
-    {
-        // Separator
-        Label separator = new Label(composite, SWT.HORIZONTAL | SWT.SEPARATOR);
-        GridData sepGd = new GridData(SWT.FILL, SWT.CENTER, true, false);
-        sepGd.horizontalSpan = 3;
-        sepGd.verticalIndent = 5;
-        separator.setLayoutData(sepGd);
-
-        // Navigator tree contributions
-        enhanceNavigatorCheck = new Button(composite, SWT.CHECK);
-        enhanceNavigatorCheck.setText(Messages.GeneralTab_EnhanceNavigator);
-        enhanceNavigatorCheck.setToolTipText(Messages.GeneralTab_EnhanceNavigator_Tooltip);
-        enhanceNavigatorCheck.setSelection(
-            store.getBoolean(PreferenceConstants.PREF_ENHANCE_NAVIGATOR));
-        GridData enhanceNavigatorGd = new GridData(SWT.LEFT, SWT.CENTER, false, false);
-        enhanceNavigatorGd.horizontalSpan = 3;
-        enhanceNavigatorCheck.setLayoutData(enhanceNavigatorGd);
-
-        // Show tags in navigator
-        showTagsCheck = new Button(composite, SWT.CHECK);
-        showTagsCheck.setText(Messages.GeneralTab_ShowTags);
-        showTagsCheck.setSelection(store.getBoolean(PreferenceConstants.PREF_TAGS_SHOW_IN_NAVIGATOR));
-        GridData stGd = new GridData(SWT.LEFT, SWT.CENTER, false, false);
-        stGd.horizontalSpan = 3;
-        showTagsCheck.setLayoutData(stGd);
-
-        // Tag decoration style
-        createLabel(Messages.GeneralTab_TagDecorationStyle);
-        tagStyleCombo = new Combo(composite, SWT.DROP_DOWN | SWT.READ_ONLY);
-        String currentStyle = store.getString(PreferenceConstants.PREF_TAGS_DECORATION_STYLE);
-        int styleIndex = 0;
-        for (int i = 0; i < TAG_STYLES.length; i++)
-        {
-            tagStyleCombo.add(TAG_STYLES[i][0]);
-            if (TAG_STYLES[i][1].equals(currentStyle))
-            {
-                styleIndex = i;
-            }
-        }
-        tagStyleCombo.select(styleIndex);
-        tagStyleCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, false, false));
-        createLabel(""); //$NON-NLS-1$
-    }
-
     private void createConsentSection()
     {
-        // Separator
-        Label separator = new Label(composite, SWT.HORIZONTAL | SWT.SEPARATOR);
-        GridData sepGd = new GridData(SWT.FILL, SWT.CENTER, true, false);
-        sepGd.horizontalSpan = 3;
-        sepGd.verticalIndent = 5;
-        separator.setLayoutData(sepGd);
-
         // Destructive operations consent level
-        createLabel(Messages.GeneralTab_DestructiveOperations);
-        consentLevelCombo = new Combo(composite, SWT.DROP_DOWN | SWT.READ_ONLY);
+        createLabel(safetyGroup, Messages.GeneralTab_DestructiveOperations);
+        consentLevelCombo = new Combo(safetyGroup, SWT.DROP_DOWN | SWT.READ_ONLY);
         consentLevelCombo.setToolTipText(Messages.GeneralTab_DestructiveOperations_Tooltip);
         String currentLevel = store.getString(ToolPreferences.PREF_DESTRUCTIVE_CONSENT_LEVEL);
         int levelIndex = 0;
@@ -373,11 +329,11 @@ public class GeneralTab
         }
         consentLevelCombo.select(levelIndex);
         consentLevelCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, false, false));
-        createLabel(""); //$NON-NLS-1$
+        createLabel(safetyGroup, ""); //$NON-NLS-1$
 
         // How long a confirmation dialog waits before the call is refused
-        createLabel(Messages.GeneralTab_ConsentWait);
-        consentWaitSpinner = new Spinner(composite, SWT.BORDER);
+        createLabel(safetyGroup, Messages.GeneralTab_ConsentWait);
+        consentWaitSpinner = new Spinner(safetyGroup, SWT.BORDER);
         consentWaitSpinner.setMinimum(ToolPreferences.MIN_DESTRUCTIVE_CONSENT_WAIT_SECONDS);
         consentWaitSpinner.setMaximum(ToolPreferences.MAX_DESTRUCTIVE_CONSENT_WAIT_SECONDS);
         consentWaitSpinner.setSelection(ConsentSettingsService.clampPromptWaitSeconds(
@@ -386,17 +342,14 @@ public class GeneralTab
             ToolPreferences.MIN_DESTRUCTIVE_CONSENT_WAIT_SECONDS,
             ToolPreferences.MAX_DESTRUCTIVE_CONSENT_WAIT_SECONDS));
         consentWaitSpinner.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, false, false));
-        createLabel(""); //$NON-NLS-1$
-
-        // The PII redaction master toggle lives on the dedicated Privacy tab
-        // (see PrivacyTab); it is not duplicated here.
+        createLabel(safetyGroup, ""); //$NON-NLS-1$
     }
 
     private void createUpdateSection()
     {
         // Update check interval
-        createLabel(Messages.GeneralTab_CheckForUpdates);
-        updateCheckCombo = new Combo(composite, SWT.DROP_DOWN | SWT.READ_ONLY);
+        createLabel(updatesGroup, Messages.GeneralTab_CheckForUpdates);
+        updateCheckCombo = new Combo(updatesGroup, SWT.DROP_DOWN | SWT.READ_ONLY);
         String currentInterval = store.getString(PreferenceConstants.PREF_UPDATE_CHECK_INTERVAL);
         int intervalIndex = 0;
         for (int i = 0; i < UPDATE_INTERVALS.length; i++)
@@ -409,11 +362,11 @@ public class GeneralTab
         }
         updateCheckCombo.select(intervalIndex);
         updateCheckCombo.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, false, false));
-        createLabel(""); //$NON-NLS-1$
+        createLabel(updatesGroup, ""); //$NON-NLS-1$
 
         // Check now row
-        createLabel(""); //$NON-NLS-1$
-        Composite checkNowRow = new Composite(composite, SWT.NONE);
+        createLabel(updatesGroup, ""); //$NON-NLS-1$
+        Composite checkNowRow = new Composite(updatesGroup, SWT.NONE);
         GridLayout rowLayout = new GridLayout(2, false);
         rowLayout.marginWidth = 0;
         rowLayout.marginHeight = 0;
@@ -466,7 +419,7 @@ public class GeneralTab
             }
         });
 
-        createLabel(""); // spacer //$NON-NLS-1$
+        createLabel(updatesGroup, ""); // spacer //$NON-NLS-1$
     }
 
     private void updateCheckResultLink(Link link)
@@ -850,16 +803,6 @@ public class GeneralTab
         store.setValue(PreferenceConstants.PREF_AUTH_TOKEN, enteredToken);
         // The token is now saved, so the "not saved yet" note must go.
         updateEndpointLabel();
-        store.setValue(PreferenceConstants.PREF_ENHANCE_NAVIGATOR,
-            enhanceNavigatorCheck.getSelection());
-        store.setValue(PreferenceConstants.PREF_TAGS_SHOW_IN_NAVIGATOR, showTagsCheck.getSelection());
-
-        int styleIdx = tagStyleCombo.getSelectionIndex();
-        if (styleIdx >= 0 && styleIdx < TAG_STYLES.length)
-        {
-            store.setValue(PreferenceConstants.PREF_TAGS_DECORATION_STYLE, TAG_STYLES[styleIdx][1]);
-        }
-
         int intervalIdx = updateCheckCombo.getSelectionIndex();
         if (intervalIdx >= 0 && intervalIdx < UPDATE_INTERVALS.length)
         {
@@ -895,18 +838,6 @@ public class GeneralTab
         allowUiNavigationCheck.setSelection(ToolPreferences.DEFAULT_ALLOW_UI_NAVIGATION);
         allowRemoteCheck.setSelection(PreferenceConstants.DEFAULT_ALLOW_REMOTE_ACCESS);
         authTokenText.setText(PreferenceConstants.DEFAULT_AUTH_TOKEN);
-        enhanceNavigatorCheck.setSelection(PreferenceConstants.DEFAULT_ENHANCE_NAVIGATOR);
-        showTagsCheck.setSelection(PreferenceConstants.DEFAULT_TAGS_SHOW_IN_NAVIGATOR);
-
-        // Find index for default style
-        for (int i = 0; i < TAG_STYLES.length; i++)
-        {
-            if (TAG_STYLES[i][1].equals(PreferenceConstants.DEFAULT_TAGS_DECORATION_STYLE))
-            {
-                tagStyleCombo.select(i);
-                break;
-            }
-        }
 
         // Find index for default update interval
         for (int i = 0; i < UPDATE_INTERVALS.length; i++)
@@ -1102,9 +1033,9 @@ public class GeneralTab
         return label;
     }
 
-    private Label createLabel(String text)
+    private static Label createLabel(Composite parent, String text)
     {
-        Label label = new Label(composite, SWT.NONE);
+        Label label = new Label(parent, SWT.NONE);
         label.setText(text);
         return label;
     }

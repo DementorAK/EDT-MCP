@@ -22,7 +22,7 @@ public class InfobaseExtensionsMigrationTest
     @Test
     public void version18RegistersOnlyTheExtensionToolAndKeepsPriorSteps()
     {
-        assertEquals(32, PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION);
+        assertEquals(33, PreferenceConstants.TOOL_PREFS_MIGRATION_VERSION);
         for (var additions : List.of(ToolSettingsService.ANALYSIS_ONLY_MIGRATION_ADDITIONS_BY_VERSION,
             ToolSettingsService.CODE_REVIEW_MIGRATION_ADDITIONS_BY_VERSION))
         {
@@ -42,9 +42,9 @@ public class InfobaseExtensionsMigrationTest
             Set<String> expected = id.equals("analysis-only")
                 ? Set.of("owner_disabled", "obsolete_owner_tool", "infobase_extensions", "clone_metadata_object", "sort_metadata", "open_editor", "edt_dialog", "standalone_server", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes")
                 : Set.of("owner_disabled", "obsolete_owner_tool", "infobase_extensions", "clone_metadata_object", "sort_metadata", "edt_dialog", "standalone_server", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes");
-            assertEquals(ToolMigrationTestSupport.withSemanticV31(id, expected), disabled(store));
+            assertEquals(ToolMigrationTestSupport.withReadOnlyUpdates(id, expected), disabled(store));
             assertEquals(id, store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
-            assertEquals(32, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
+            assertEquals(33, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
         }
     }
 
@@ -62,10 +62,10 @@ public class InfobaseExtensionsMigrationTest
             }
         });
         ToolSettingsService.ensureMigratedForTest(store);
-        assertEquals(List.of(Set.of("owner_disabled", "project_checks", "infobase_extensions", "clone_metadata_object", "sort_metadata", "edt_dialog", "standalone_server", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes", "semantic_index", "get_client_screenshot", "get_client_ui", "client_ui_action")), published);
+        assertEquals(List.of(Set.of("owner_disabled", "project_checks", "infobase_extensions", "clone_metadata_object", "sort_metadata", "edt_dialog", "standalone_server", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes", "semantic_index", "move_methods", "get_client_screenshot", "get_client_ui", "client_ui_action")), published);
         assertEquals(List.of(PreferenceConstants.PREF_DISABLED_TOOLS,
             PreferenceConstants.PREF_TOOL_PREFS_MIGRATION), writes);
-        assertEquals(32, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
+        assertEquals(33, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
         writes.clear();
         ToolSettingsService.ensureMigratedForTest(store);
         assertTrue(writes.isEmpty());
@@ -78,12 +78,12 @@ public class InfobaseExtensionsMigrationTest
         {
             PreferenceStore store = stored(17, id, ToolSettingsService.ANALYSIS_ONLY_RECOGNITION_SHAPE);
             String expected = ToolSettingsService.serializeDisabledTools(
-                ToolMigrationTestSupport.withSemanticV31(id, ToolSettingsService.ANALYSIS_ONLY_RECOGNITION_SHAPE));
+                ToolMigrationTestSupport.withReadOnlyUpdates(id, ToolSettingsService.ANALYSIS_ONLY_RECOGNITION_SHAPE));
             ToolSettingsService.ensureMigratedForTest(store);
             assertEquals(expected, store.getString(PreferenceConstants.PREF_DISABLED_TOOLS));
             assertEquals(!id.isEmpty(), store.contains(PreferenceConstants.PREF_TOOL_PRESET_ID));
             assertEquals(id, store.getString(PreferenceConstants.PREF_TOOL_PRESET_ID));
-            assertEquals(32, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
+            assertEquals(33, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
         }
     }
 
@@ -110,14 +110,14 @@ public class InfobaseExtensionsMigrationTest
     @Test
     public void alreadyDisabledLaterToolsNeedOnlyTheVersionStamp()
     {
-        PreferenceStore store = stored(17, "analysis-only", Set.of("owner_disabled", "infobase_extensions", "clone_metadata_object", "sort_metadata", "open_editor", "edt_dialog", "standalone_server", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes", "semantic_index", "semantic_search", "get_client_screenshot", "get_client_ui", "client_ui_action"));
+        PreferenceStore store = stored(17, "analysis-only", Set.of("owner_disabled", "infobase_extensions", "clone_metadata_object", "sort_metadata", "open_editor", "edt_dialog", "standalone_server", "manage_profiling_results", "manage_tech_log", "template_content", "import_existing_project", "set_extension_base_project", "clone_metadata_set", "set_extension_object_mapping", "apply_metadata_changes", "semantic_index", "semantic_search", "move_methods", "get_client_screenshot", "get_client_ui", "client_ui_action"));
         String before = store.getString(PreferenceConstants.PREF_DISABLED_TOOLS);
         List<String> writes = new ArrayList<>();
         store.addPropertyChangeListener(event -> writes.add(event.getProperty()));
         ToolSettingsService.ensureMigratedForTest(store);
         assertEquals(before, store.getString(PreferenceConstants.PREF_DISABLED_TOOLS));
         assertEquals(List.of(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION), writes);
-        assertEquals(32, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
+        assertEquals(33, store.getInt(PreferenceConstants.PREF_TOOL_PREFS_MIGRATION));
     }
 
     @Test

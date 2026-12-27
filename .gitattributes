@@ -12,5 +12,5 @@ tools/arch-check/archunit_store/** text eol=lf
 # introduce CRLF (a CRLF shebang / `\r` breaks the script on the runner).
 *.sh text eol=lf
 
-# 1C binary fixtures for import_project_from_file - never touch their bytes.
+# 1C binary fixtures for import_project - never touch their bytes.
 tests/ImportFiles/** binary

@@ -22,9 +22,6 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Validate business-project skills
-        run: python3 docs/validate_agent_skills.py
-
       - name: Tool documentation generator tests
         run: python3 -m unittest discover -s docs/tests -p "test_*.py" -v
 
@@ -76,15 +73,6 @@ jobs:
             ${{ runner.os }}-tycho-p2-${{ hashFiles('**/*.target') }}-
             ${{ runner.os }}-tycho-p2-
 
-      - name: Maven core-only build
-        working-directory: mcp
-        env:
-          MAVEN_OPTS: -Xmx2g -XX:+UseParallelGC
-        run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-retry.sh" clean verify --batch-mode --no-transfer-progress -T 1C -Dsemantic.coreOnly
-
-      - name: Verify core-only p2 metadata
-        run: java source/VerifySemanticRepository.java mcp/repositories/com.ditrix.edt.mcp.server.core.repository/target/repository core
-
       - name: Maven build
         working-directory: mcp
         env:
@@ -94,17 +82,8 @@ jobs:
       - name: Check Tycho compiler warnings
         run: python3 .github/scripts/check_tycho_warnings.py "$RUNNER_TEMP/mvn.log"
 
-      - name: Verify full p2 metadata
-        run: java source/VerifySemanticRepository.java mcp/repositories/com.ditrix.edt.mcp.server.repository/target/repository full
-
       - name: Set up JaCoCo
         uses: ./.github/actions/setup-jacoco
-
-      - name: Merge unit coverage
-        working-directory: mcp
-        run: |
-          java -jar "$RUNNER_TEMP/jacoco-tools/jacococli.jar" merge tests/com.ditrix.edt.mcp.server.tests/target/jacoco.exec tests/com.ditrix.edt.mcp.server.semantic.tests/target/jacoco.exec --destfile "$RUNNER_TEMP/merged.exec"
-          cp "$RUNNER_TEMP/merged.exec" tests/com.ditrix.edt.mcp.server.tests/target/jacoco.exec
 
       - name: JaCoCo coverage report
         working-directory: mcp
@@ -112,7 +91,7 @@ jobs:
         # platform even for a plain jacoco:report: with the bundle alone in the reactor it
         # looks for com.ditrix.edt.mcp:default:target in the local repository, which verify
         # never installs there. Keeping the module in the reactor supplies it.
-        run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-retry.sh" --batch-mode --no-transfer-progress -pl targets/default,bundles/com.ditrix.edt.mcp.server,bundles/com.ditrix.edt.mcp.server.semantic,bundles/com.ditrix.edt.mcp.server.semantic.api jacoco:report
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/mvn-retry.sh" --batch-mode --no-transfer-progress -pl targets/default,bundles/com.ditrix.edt.mcp.server jacoco:report
 
       # Master is analysed by the Coverage workflow only (unit + e2e coverage). A second,
       # unit-only analysis from here raced it and flipped the coverage gate (#171). The JaCoCo

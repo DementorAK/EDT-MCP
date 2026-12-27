@@ -196,15 +196,15 @@ def test_qualified_procedure_test_resolves_as_procedure():
 
 
 @e2e_test(tool="go_to_definition", kind="read")
-def test_intercepted_method_ends_with_the_read_method_source_footer():
+def test_intercepted_method_ends_with_the_read_module_source_footer():
     """#1369: the extension intercepts Calc.Test with &ChangeAndValidate. go_to_definition ends with
-    the same footer read_method_source gives, from the base and from the extension project;
+    the same footer read_module_source gives, from the base and from the extension project;
     the unintercepted Calc.Add carries none."""
     footer = ("\n> **Intercepted by extension** `" + PROJECT + ".tests`: `tests_Test` via "
               "`&ChangeAndValidate`\n")
-    method = call("read_method_source", {"projectName": PROJECT, **module_address(CALC_MODULE_PATH),
-                                         "methodName": "Test"})
-    assert_ok(method, "read_method_source Calc.Test")
+    method = call("read_module_source", {"projectName": PROJECT, **module_address(CALC_MODULE_PATH),
+                                         "methodNames": ["Test"]})
+    assert_ok(method, "read_module_source Calc.Test")
     assert method.text.endswith(footer), "the reference footer: " + method.text
     for project in (PROJECT, PROJECT + ".tests"):
         r = call("go_to_definition", {"projectName": project, "symbol": "Calc.Test"})
@@ -290,7 +290,8 @@ def test_metadata_fqn_resolves_object_definition():
     assert_contains(r.text, "name: Catalog",
                     "the resolved object name must be Catalog")
     # Fixture Catalog has only a form, no .bsl -> the explicit empty-modules marker.
-    assert_contains(r.text, "No BSL modules found",
+    assert_not_contains(r.text, "Could not list BSL modules", "the folder was readable")
+    assert_contains(r.text, "No BSL modules found for this object.",
                     "Catalog.Catalog has no .bsl modules -> the empty marker")
     # Mutation guard: a metadata object is not a method -> no method frontmatter.
     assert_not_contains(r.text, "method:",
@@ -446,3 +447,14 @@ def test_unknown_two_part_symbol_is_error_with_not_found_hint():
     assert_contains(message, "fqn='Document.SalesOrder', moduleType='ObjectModule'",
                     "the not-found body must include the actionable fqn + moduleType tip")
     assert_no_diff("a failed lookup must not touch the project on disk")
+
+
+@e2e_test(tool="go_to_definition", kind="read")
+def test_unadopted_module_names_base_project():
+    for module in ("CascadeEn", "Вычисление"):
+        result = call("go_to_definition", {"projectName": PROJECT + ".tests", "symbol": module + ".Missing"})
+        message = assert_error(result)
+        assert_contains(message, "**Extension scope:** This extension's symbols only. "
+                        "For adopted objects, also read the base project '" + PROJECT + "'.")
+        assert_not_contains(message, "This is an external-objects project")
+    assert_no_diff()

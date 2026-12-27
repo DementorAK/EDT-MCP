@@ -9,7 +9,6 @@ import com.ditrix.edt.mcp.server.protocol.JsonSchemaBuilder;
 import com.ditrix.edt.mcp.server.protocol.JsonUtils;
 import com.ditrix.edt.mcp.server.protocol.McpKeys;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
-import com.ditrix.edt.mcp.server.settings.PiiRedactionSettings;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
 import com.ditrix.edt.mcp.server.utils.clientwindow.ClientScreenshot;
 import com.ditrix.edt.mcp.server.utils.clientwindow.RunningClients;
@@ -64,11 +63,6 @@ public class GetClientScreenshotTool implements IMcpTool
     @Override
     public String execute(Map<String, String> params)
     {
-        if (PiiRedactionSettings.isEnabled())
-        {
-            return ToolResult.error("PII redaction is on and cannot mask text inside a picture, so no screenshot was " //$NON-NLS-1$
-                + "taken. Ask the user whether to turn redaction off in the EDT-MCP Privacy preferences.").toJson(); //$NON-NLS-1$
-        }
         try
         {
             RunningClients.Candidate chosen = RunningClients.choose(RunningClients.live(),

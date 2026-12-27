@@ -59,7 +59,7 @@ import re
 import time
 
 from harness import (
-    module_address,
+    module_address, seed_interactive_fix,
     module_file,
     call, assert_ok, assert_contains, assert_not_contains, assert_error,
     assert_error_quality, assert_no_diff, e2e_test, PROJECT, _fail,
@@ -804,7 +804,7 @@ def test_xdto_member_address_is_unsupported_not_missing():
     err = assert_error(only, "a request made only of unsupported addresses")
     assert_contains(err, "XDTOPackage.P.Property.N",
                     "the refusal must name the address it could not scan")
-    assert_contains(err, "validate_xdto_package",
+    assert_contains(err, "Scope to the package instead",
                     "the address's own remedy must survive the refusal")
     assert_not_contains(err, "get_metadata_objects",
                         "an unsupported family is not a misspelling to look up")
@@ -954,7 +954,7 @@ def test_paging_states_the_total_and_walks_the_whole_list():
     assert_ok(first, "page 1 of size 1")
     assert_contains(first.text, "**Found:** %d (showing 1-1 of %d; next page: offset=1)" % (total, total),
                     "the first page states the total and the next offset")
-    assert_contains(first.text, "get_problem_summary", "a partial page points to the overview tool")
+    assert_contains(first.text, "get_project_errors", "a partial page points to the counting form")
     if _rows(first.text)[2:] != all_rows[:1]:
         _fail("page 1 must hold the first problem: %r vs %r" % (_rows(first.text)[2:], all_rows[:1]))
 
@@ -1088,3 +1088,17 @@ def test_objects_and_object_fqns_together_are_rejected():
         ctx="the refusal names both parameters",
     )
     assert_no_diff("a rejected read must not touch the project on disk")
+
+
+@e2e_test(tool="get_project_errors", kind="write-metadata")
+def test_interactive_fix_is_named_in_both_tables_and_refused():
+    row = seed_interactive_fix()
+    assert row["Fix registered"] == "interactive", row
+    check = "doc-comment-parameter-section"
+    report = call("get_project_errors", dict(projectName=PROJECT, checkId=check))
+    assert_ok(report, "concise registration")
+    assert_contains(report.text, "| `" + check + "` | interactive |", "interactive-only registration")
+    assert_not_contains(report.text, "| `" + check + "` | yes |", "no automated registration")
+    err = assert_error(call("apply_quick_fix", dict(projectName=PROJECT, checkId=check,
+                                                   fqn="CommonModule.OK", moduleType="Module", line=2)))
+    assert_error_quality(err, names=[check, "INTERACTIVE IDE action"], suggests=["write_module_source"])

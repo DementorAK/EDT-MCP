@@ -34,10 +34,10 @@ Two response families, both proven against the real server:
        **Result:** not_found
        **Scope:** <scope>
        ...
-       No live EDT launch matched the request. Use `list_configurations` to see
+       No live EDT launch matched the request. Use `list_launch_configs` to see
        what is currently running (look for entries with `running: true`).
    THIS is the clear, actionable no-session sentinel: it names the missing
-   precondition (no live launch matched) and the next step (list_configurations).
+   precondition (no live launch matched) and the next step (list_launch_configs).
 
 DIFF: terminate_launch operates on the running infobase / Eclipse launch manager,
 NEVER on the git-tracked project tree. EVERY test asserts assert_no_diff() — a
@@ -77,7 +77,7 @@ def test_by_config_name_no_live_launch_returns_clear_not_found_sentinel():
     This is mutation-sensitive: a broken tool that errored on a well-formed call,
     rendered the wrong document, or silently 'terminated' something would fail one
     of the specific-string asserts below. The sentinel must name the missing
-    precondition (no live launch matched) AND the next step (list_configurations).
+    precondition (no live launch matched) AND the next step (list_launch_configs).
     """
     cfg = "NoSuchLaunchConfig_ZZZ_e2e"
     r = call("terminate_launch", {"launchConfigurationName": cfg})
@@ -89,8 +89,8 @@ def test_by_config_name_no_live_launch_returns_clear_not_found_sentinel():
                     "sentinel reports the not_found result status")
     assert_contains(r.text, "No live EDT launch matched the request",
                     "sentinel names the missing precondition (no live launch matched)")
-    assert_contains(r.text, "list_configurations",
-                    "sentinel points at list_configurations as the next step")
+    assert_contains(r.text, "list_launch_configs",
+                    "sentinel points at list_launch_configs as the next step")
     # The scope must echo the exact config name we asked for (proves it didn't
     # silently match a different / all launches).
     assert_contains(r.text, "launchConfigurationName=" + cfg,
@@ -128,8 +128,8 @@ def test_all_confirmed_no_live_launch_returns_clear_not_found_sentinel():
                     "sentinel names the missing precondition")
     assert_contains(r.text, "all live EDT launches",
                     "scope reflects the all-mode branch (every live EDT launch)")
-    assert_contains(r.text, "list_configurations",
-                    "sentinel points at list_configurations as the next step")
+    assert_contains(r.text, "list_launch_configs",
+                    "sentinel points at list_launch_configs as the next step")
     assert_no_diff("terminate_launch must not touch the project on disk")
 
 
@@ -286,7 +286,7 @@ def test_application_id_with_all_errors_clearly():
 def test_all_without_confirm_is_guarded():
     """Safety guard: all=true WITHOUT confirm=true must be refused (guards against
     accidental mass termination). validateSelection -> "Confirmation required: pass
-    `confirm=true` ...". It must name confirm=true and point at list_configurations
+    `confirm=true` ...". It must name confirm=true and point at list_launch_configs
     to inspect first. A tool that mass-terminated without confirmation would be a
     serious bug — this is the assertion that catches it.
     """
@@ -295,7 +295,7 @@ def test_all_without_confirm_is_guarded():
     assert_error_quality(
         e,
         names=["confirm=true"],
-        suggests=["list_configurations"],
+        suggests=["list_launch_configs"],
         ctx="all-without-confirm guard names confirm=true and the inspect-first step",
     )
     assert_no_diff("a rejected call must not touch the project on disk")

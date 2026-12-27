@@ -181,17 +181,20 @@ public final class BinaryToXmlConverter
      */
     public static DumpKind dumpKind(Path xmlDir)
     {
+        return inspectDump(xmlDir).kind();
+    }
+
+    /** The kind and format from the same reading of the XML root. */
+    public record XmlDump(DumpKind kind, String format) { }
+
+    public static XmlDump inspectDump(Path xmlDir)
+    {
         Path configurationXml = xmlDir.resolve(CONFIGURATION_XML);
         if (Files.notExists(configurationXml))
         {
-            return DumpKind.EXTERNAL;
+            return new XmlDump(DumpKind.EXTERNAL, null);
         }
-        Boolean extension = isExtensionDump(configurationXml);
-        if (extension == null)
-        {
-            return DumpKind.UNREADABLE;
-        }
-        return extension.booleanValue() ? DumpKind.EXTENSION : DumpKind.CONFIGURATION;
+        return readConfiguration(configurationXml);
     }
 
     /**
@@ -583,17 +586,26 @@ public final class BinaryToXmlConverter
      */
     public static Boolean isExtensionDump(Path configurationXml)
     {
+        DumpKind kind = readConfiguration(configurationXml).kind();
+        return kind == DumpKind.UNREADABLE ? null : Boolean.valueOf(kind == DumpKind.EXTENSION);
+    }
+
+    private static XmlDump readConfiguration(Path configurationXml)
+    {
         try
         {
             DocumentBuilder builder = SecureXml.documentBuilderFactory().newDocumentBuilder();
             Document document = builder.parse(configurationXml.toFile());
             NodeList belonging = document.getElementsByTagNameNS("*", "ObjectBelonging"); //$NON-NLS-1$ //$NON-NLS-2$
-            return Boolean.valueOf(belonging.getLength() > 0
-                && "Adopted".equals(belonging.item(0).getTextContent().trim())); //$NON-NLS-1$
+            boolean extension = belonging.getLength() > 0
+                && "Adopted".equals(belonging.item(0).getTextContent().trim()); //$NON-NLS-1$
+            var root = document.getDocumentElement();
+            String format = "MetaDataObject".equals(root.getLocalName()) ? root.getAttribute("version") : null; //$NON-NLS-1$ //$NON-NLS-2$
+            return new XmlDump(extension ? DumpKind.EXTENSION : DumpKind.CONFIGURATION, format);
         }
         catch (Exception e) // NOSONAR any parse failure means "unknown"
         {
-            return null; // NOSONAR tri-state by design
+            return new XmlDump(DumpKind.UNREADABLE, null);
         }
     }
 
@@ -721,7 +733,7 @@ public final class BinaryToXmlConverter
             throw new ConversionException("EDT's 1C:Enterprise runtime services are not available (" //$NON-NLS-1$
                 + PlatformFailures.describe(e) + "), so no installed platform can convert the file. " //$NON-NLS-1$
                 + "Wait for EDT to finish starting up and retry; without a platform, dump the file to " //$NON-NLS-1$
-                + "XML in Designer and use import_configuration_from_xml. No project was created.", e); //$NON-NLS-1$
+                + "XML in Designer and pass that folder to import_project. No project was created.", e); //$NON-NLS-1$
         }
         try
         {
@@ -744,11 +756,11 @@ public final class BinaryToXmlConverter
         catch (Exception e) // NOSONAR RuntimeExecutionException and runtime failures alike
         {
             throw new ConversionException("Could not resolve the 1C:Enterprise thick client" //$NON-NLS-1$
-                + (platformVersion == null ? "" : " for platformVersion '" + platformVersion + "'") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                + (platformVersion == null ? "" : " for converterVersion '" + platformVersion + "'") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                 + ": " + PlatformFailures.describe(e) + ". Check the installation in EDT " //$NON-NLS-1$ //$NON-NLS-2$
                 + "(Window -> Preferences -> 1C:Enterprise -> Installed Installations) and retry; " //$NON-NLS-1$
-                + "without a platform, dump the file to XML in Designer and use " //$NON-NLS-1$
-                + "import_configuration_from_xml. No project was created.", e); //$NON-NLS-1$
+                + "without a platform, dump the file to XML in Designer and pass " //$NON-NLS-1$
+                + "that folder to import_project. No project was created.", e); //$NON-NLS-1$
         }
     }
 
@@ -760,13 +772,13 @@ public final class BinaryToXmlConverter
     static String noPlatformMessage(String platformVersion, Throwable failure)
     {
         return "No installed 1C:Enterprise platform with a thick client fits this import" //$NON-NLS-1$
-            + (platformVersion == null ? "" : " for platformVersion '" + platformVersion + "'") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            + (platformVersion == null ? "" : " for converterVersion '" + platformVersion + "'") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + " (" + PlatformFailures.describe(failure) + "). Converting a .cf, .cfe, .epf or .erf " //$NON-NLS-1$ //$NON-NLS-2$
             + "file needs the 1C:Enterprise platform installed on this machine and registered in " //$NON-NLS-1$
             + "EDT (Window -> Preferences -> 1C:Enterprise -> Installed Installations)" //$NON-NLS-1$
-            + (platformVersion == null ? "" : "; omit platformVersion to use the best installed one") //$NON-NLS-1$ //$NON-NLS-2$
-            + ". Without a platform, dump the file to XML in Designer and use " //$NON-NLS-1$
-            + "import_configuration_from_xml. No project was created."; //$NON-NLS-1$
+            + (platformVersion == null ? "" : "; omit converterVersion to use the best installed one") //$NON-NLS-1$ //$NON-NLS-2$
+            + ". Without a platform, dump the file to XML in Designer and pass " //$NON-NLS-1$
+            + "that folder to import_project. No project was created."; //$NON-NLS-1$
     }
 
     /** The thick client of one installed platform, driven through EDT's launcher. */

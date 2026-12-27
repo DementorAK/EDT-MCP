@@ -15,10 +15,7 @@ import com.ditrix.edt.mcp.server.protocol.JsonUtils;
 import com.ditrix.edt.mcp.server.protocol.McpKeys;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
-import com.ditrix.edt.mcp.server.tools.base.JobOwner;
 import com.ditrix.edt.mcp.server.utils.BackgroundJobRenderer;
-import com.ditrix.edt.mcp.server.utils.SemanticJobs;
-import com.ditrix.edt.mcp.server.utils.PlatformFailures;
 import com.ditrix.edt.mcp.server.utils.BackgroundJobs;
 import com.ditrix.edt.mcp.server.utils.QueryValidationJobs;
 import com.ditrix.edt.mcp.server.utils.DedicatedJobRegistry;
@@ -105,12 +102,6 @@ public class CancelJobTool implements IMcpTool
     }
 
     @Override
-    public boolean returnsInfobaseData(Map<String, String> params)
-    {
-        return JobOwner.returnsInfobaseData(jobs, params, KEY_JOB_ID);
-    }
-
-    @Override
     public String execute(Map<String, String> params)
     {
         JsonUtils.extractStringArgument(params, McpKeys.PROJECT_NAME); // Used by the proxy, ignored locally.
@@ -137,30 +128,17 @@ public class CancelJobTool implements IMcpTool
         }
 
         CancellationResult cancellation = cancelInRegistries(jobId, validations, dedicated);
-        boolean semantic = cancellation == null;
-        if (semantic)
-        {
-            try { cancellation = SemanticJobs.cancel(jobId); }
-            catch (RuntimeException e) { return ToolResult.error("Semantic job '" + jobId
-                + "' is unavailable: " + PlatformFailures.describe(e) + ". Retry get_job_status for this project.").toJson(); }
-        }
         if (cancellation == null)
         {
             return unknownJobError(jobId);
         }
-        return renderOutcome(cancellation, semantic);
+        return renderOutcome(cancellation);
     }
 
     /** The confirm=false answer: the job's state and what cancelling it would do, with no change. */
     private String preview(String jobId, QueryValidationJobs validations, List<BackgroundJobs> dedicated)
     {
         JobSnapshot snapshot = findInRegistries(jobId, validations, dedicated);
-        if (snapshot == null)
-        {
-            try { snapshot = SemanticJobs.await(jobId, 0); }
-            catch (RuntimeException e) { return ToolResult.error("Semantic job '" + jobId
-                + "' is unavailable: " + PlatformFailures.describe(e) + ". Retry get_job_status for this project.").toJson(); }
-        }
         if (snapshot == null)
         {
             return unknownJobError(jobId);
@@ -210,24 +188,20 @@ public class CancelJobTool implements IMcpTool
         return cancellation;
     }
 
-    /** The message of a {@link CancellationOutcome#CANCELLED} outcome: still running, a semantic job, or any other job. */
-    private static String cancelledMessage(JobSnapshot snapshot, boolean semantic)
+    /** The message of a {@link CancellationOutcome#CANCELLED} outcome: still running, or stopped before its hand-over. */
+    private static String cancelledMessage(JobSnapshot snapshot)
     {
         if (snapshot.getStatus() == BackgroundJobs.Status.RUNNING)
         {
             return "Cancellation was requested, but the worker has not exited. Keep polling " //$NON-NLS-1$
                 + "get_job_status; interruption alone does not prove the work has stopped."; //$NON-NLS-1$
         }
-        if (semantic)
-        {
-            return "The semantic job stopped. Read the cancellation section below."; //$NON-NLS-1$
-        }
         return "The job was cancelled before `" + snapshot.getOwningTool() //$NON-NLS-1$
             + "` handed its work over. No external request from this job remains to be " //$NON-NLS-1$
             + "recalled."; //$NON-NLS-1$
     }
 
-    private static String renderOutcome(CancellationResult cancellation, boolean semantic)
+    private static String renderOutcome(CancellationResult cancellation)
     {
         JobSnapshot snapshot = cancellation.getSnapshot();
         ExecutingToolCall.answersAboutJobOf(snapshot.getOwningTool());
@@ -235,7 +209,7 @@ public class CancelJobTool implements IMcpTool
         String message;
         if (outcome == CancellationOutcome.CANCELLED)
         {
-            message = cancelledMessage(snapshot, semantic);
+            message = cancelledMessage(snapshot);
         }
         else if (outcome == CancellationOutcome.TERMINATED)
         {

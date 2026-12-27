@@ -39,7 +39,7 @@ from harness import (
 CLIENT_NAME = "e2e-transport-cancellation"
 TOOL_TIMEOUT_SECONDS = 15
 # An ordinary tool - no slots of its own - that answers at once once it runs.
-BEYOND_TOOL = "get_edt_version"
+BEYOND_TOOL = "get_markers"
 
 
 def _cancel(session, request_id):
@@ -113,10 +113,10 @@ def test_a_cancelled_http_call_ends_at_once_and_is_recorded_as_interrupted():
 
         # 4. The next request is served promptly.
         started = time.monotonic()
-        version = call("get_edt_version", {})
-        assert_ok(version, "get_edt_version right after the cancellation")
+        version = call("get_server_status", {})
+        assert_ok(version, "get_server_status right after the cancellation")
         if time.monotonic() - started > 5:
-            _fail("get_edt_version took %.1fs after the cancellation" % (time.monotonic() - started))
+            _fail("get_server_status took %.1fs after the cancellation" % (time.monotonic() - started))
 
         # 5. One history row, interrupted.
         rows = _history_rows(request_id)

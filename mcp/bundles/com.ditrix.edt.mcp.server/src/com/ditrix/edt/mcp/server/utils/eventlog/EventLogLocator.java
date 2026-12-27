@@ -61,7 +61,7 @@ import org.eclipse.core.resources.IProject;
  * actionable {@code EventLogException} for an unsupported log), keeping format detection in one place.
  *
  * <p><b>PII:</b> the located log contains personal data (user names, data presentations). This class
- * only resolves the path; the reader/tool is the {@code returnsInfobaseData} surface.
+ * only resolves the path; the reader/tool returns the data as is.
  */
 public final class EventLogLocator
 {

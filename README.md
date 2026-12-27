@@ -1,7 +1,7 @@
 # EDT MCP Server
 
 > **This is a fork** of [DitriXNew/EDT-MCP](https://github.com/DitriXNew/EDT-MCP), maintained by
-> Kinash Dmitry <dv.kinash@gmail.com>. It has its own version numbers, releases and update site.
+> Kinash Dmitry. It has its own version numbers, releases and update site.
 > [Why it exists, how it is numbered and what changed](docs/fork.md).
 > Report problems of this build [here](https://github.com/DementorAK/EDT-MCP/issues), not to the original project.
 
@@ -13,13 +13,13 @@ The plugin ships both local stdio and HTTP transports; choose the setup your cli
 - Browse projects, configuration properties, metadata and BSL modules.
 - Read diagnostics, validate queries and revalidate objects.
 - Search code, inspect types, follow references and call hierarchies.
-- Edit BSL in blocks (lines, methods, several edits in one call), metadata, forms, text templates and XDTO packages.
+- Edit BSL in blocks and [move exported methods](docs/tools/move_methods.md) between common modules with a preview of caller changes.
+- Edit metadata, forms, text templates and XDTO packages.
 - Inspect form layouts and capture screenshots.
 - Launch clients normally, minimized, on another screen or isolated (Windows/Linux; hidden on macOS); update databases and manage infobase sessions.
 - Work in a running 1C client as a user does: read forms, fill in fields, press buttons, take screenshots.
-- Debug, profile and run YAXUnit tests.
+- Debug and profile.
 - Compare configurations against git revisions.
-- Organize the Navigator with metadata tags and groups.
 - Choose tool presets and reveal toolsets on demand.
 
 ## Requirements
@@ -39,14 +39,6 @@ For a one-shot Windows install, close EDT and run this with your actual executab
 ```cmd
 "<path-to-EDT>\1cedt.exe" -nosplash -application org.eclipse.equinox.p2.director -repository https://dementorak.github.io/EDT-MCP/ -installIU com.ditrix.edt.mcp.server.feature.feature.group -profileProperties org.eclipse.update.reconcile=true
 ```
-
-**Optional semantic search:** on EDT 2026.2 or later, also install **EDT MCP Semantic Search (optional)**
-(`com.ditrix.edt.mcp.server.semantic.feature.feature.group`). The main feature works without it.
-Start indexing with `semantic_index action=start`; `semantic_search` then finds BSL methods by meaning,
-plus Markdown documentation and Gherkin tests from the folders you configure. The built-in embeddings
-engine runs locally (DirectML GPU on Windows, CPU on Linux x86_64); an OpenAI-compatible embeddings server
-can be used instead. With no usable embedding provider the search falls back to keywords and says so. See [how semantic search works](docs/semantic-search.md),
-[built-in embeddings setup](docs/semantic-embeddings.md) and [all settings](docs/semantic-embeddings.md#all-settings).
 
 **Form screenshots** on EDT 2027.1 work on Windows only and need no JVM flag. On EDT 2026.2, before enabling `get_form_screenshot`, read the [JVM flag requirements and form-designer effects](docs/installation.md#required-jvm-flag-for-form-screenshots).
 
@@ -120,28 +112,25 @@ The [client setup guide](docs/clients.md) includes full snippets, `mcp-remote` a
 
 The generated [full tool reference](docs/tools/README.md) lists every built-in tool, parameter and guide, grouped by toolset.
 For enablement, presets and progressive disclosure,
-see [tool management](docs/tool-management.md). Toolsets control visibility; preferences control which tools are enabled.
+see [tool management](docs/tool-management.md). The **Tools** tab of the preferences and `toolsets` use the same ten sections.
 
-**Progressive disclosure** (the checkbox on the **Tools** tab, off by default) lists only the core toolset
-until the client reveals more with `list_toolsets` and `enable_toolset`. Turn it on only for a client that
+**Progressive disclosure** (the checkbox on the **Tools** tab, off by default) lists only the `projects` toolset
+until the client reveals more with `toolsets`. Turn it on only for a client that
 re-reads `tools/list` on `notifications/tools/list_changed` and does not load tools on demand itself.
 Codex and Claude Code already load MCP tools on demand, so it saves them nothing.
 
 | Toolset | Purpose | Reference |
 |---|---|---|
-| `core` | Project/module navigation, source reads and tool discovery | [Core](docs/tools/README.md#core) |
-| `metadata` | Discover, create, edit and refactor metadata and DCS. Check extension properties with `get_metadata_details(controlledMismatches: true)`. | [Metadata](docs/tools/README.md#metadata) |
-| `code` | Read/write methods, semantic search and index, navigate symbols and inspect calls | [Code](docs/tools/README.md#code) |
-| `debug` | Breakpoints, stepping, variables and expressions | [Debug](docs/tools/README.md#debug) |
-| `testing` | Run and debug YAXUnit tests | [Testing](docs/tools/README.md#testing) |
-| `profiling` | Capture, compare and exchange performance profiles; capture and analyze technological logs | [Profiling](docs/tools/README.md#profiling) |
-| `forms` | Inspect form layouts, screenshots and templates | [Forms](docs/tools/README.md#forms) |
-| `tags` | Read and filter metadata tags | [Tags](docs/tools/README.md#tags) |
-| `translation` | Generate and synchronize translation strings | [Translation](docs/tools/README.md#translation) |
-| `project` | Diagnostics, applications, infobases, database updates and import of existing project folders | [Project](docs/tools/README.md#project) |
+| `projects` | Projects in the workspace, import and export, background jobs, server state and tool discovery | [Projects & Server](docs/tools/README.md#projects--server) |
+| `errors` | Configuration problems, the checks that report them and their quick fixes | [Errors & Checks](docs/tools/README.md#errors--checks) |
+| `code` | Read, search and write BSL modules, navigate symbols, inspect calls, validate queries | [Code](docs/tools/README.md#code) |
+| `metadata` | Discover, create, edit and refactor metadata. Check extension properties with `get_metadata_details(controlledMismatches: true)`. | [Metadata](docs/tools/README.md#metadata) |
+| `forms` | Form layouts and screenshots, form validation, templates and data composition schemas | [Forms, Templates & DCS](docs/tools/README.md#forms-templates--dcs) |
+| `applications` | Launch configurations, running applications, infobases, their update, sessions and extensions | [Applications & Infobases](docs/tools/README.md#applications--infobases) |
+| `debug` | Work in a running test client; breakpoints, stepping, variables and expressions | [Testing & Debugging](docs/tools/README.md#testing--debugging) |
+| `performance` | Capture and compare performance measurements; the event log and technological logs | [Performance & Logs](docs/tools/README.md#performance--logs) |
 | `comparison` | Three-way configuration comparison and merge rules | [Comparison](docs/tools/README.md#comparison) |
 | `git` | Git commands and branch/infobase bindings | [Git](docs/tools/README.md#git) |
-| `workmate` | Optional Workmate registry, including direct file access and metadata edits. Off by default. Workmate's own rules apply. | [Workmate tools](docs/workmate-tools.md) |
 
 ## Skills
 
@@ -158,7 +147,7 @@ EDT attaches on MCP 2026-07-28.
 | `edt-bsl-code` | Reading, searching and writing BSL module code |
 | `edt-module-address` | Passing a module as `fqn` + `moduleType`, and a refused module address |
 | `edt-long-operations` | Job mode: `jobId`, polling, cancelling, an unknown outcome and safe retries |
-| `edt-run-and-debug` | Launching, updating an infobase, breakpoints and YAXUnit runs |
+| `edt-run-and-debug` | Launching, updating an infobase, breakpoints and stepping |
 | `edt-test-client` | Working in a running 1C client as a user does: forms, fields, buttons, tables, screenshots |
 
 A skill lists the tools it covers in its frontmatter (`metadata.edt-mcp-tools`). The guide of each listed tool and
@@ -176,12 +165,11 @@ Treat connected clients as trusted: tools can edit files, update databases and e
 Windowed EDT asks for human consent before gated destructive operations by default; the dialog waits 45 s,
 below common client timeouts ([request timeouts](docs/clients.md#request-timeouts)).
 **Explicit stdio `-headless` allows everything:** per-tool disabling, read-only presets and the consent window do not apply.
-The optional Workmate group still has to be turned on separately and keeps its own exclusions.
 Preview/confirm steps and tool preconditions still apply. See the [security and trust model](docs/security.md).
 
 **Locations outside a project go through named Allowed roots.** In windowed EDT pass
 `<root>/<relative path>`, not an absolute path; `get_server_status` lists the root names. Headless EDT accepts any
-path. Workmate's own file tools do not follow this rule. Upgrading: existing unnamed entries in
+path. Upgrading: existing unnamed entries in
 **Allowed roots** get names from their last folder on first use (shown on the General tab); a headless or CI EDT
 declares `EDT_MCP_ALLOWED_ROOTS=name=folder;name=folder`. See [Allowed roots](docs/security.md).
 
@@ -190,13 +178,13 @@ declares `EDT_MCP_ALLOWED_ROOTS=name=folder;name=folder`. See [Allowed roots](do
 | Article | Contents |
 |---|---|
 | [About this fork](docs/fork.md) | Why the fork exists, its versions, changes and relation to the original |
-| [Features](docs/features.md) | Full feature list, compatibility and business-project guidance |
+| [Removed functionality](docs/removed-functionality.md) | What the fork removed from the original project, and why |
+| [Features](docs/features.md) | Full feature list and compatibility |
 | [Installation](docs/installation.md) | Update site, Windows command, JVM flag, HTTP startup and preferences |
-| [Semantic search](docs/semantic-search.md) | Index scope, search modes, IDE and agent usage |
 | [Status bar](docs/status-bar.md) | Server status, execution controls and user signals |
 | [Clients](docs/clients.md) | Every client's full setup, HTTP bridge and Multi-EDT proxy |
 | [stdio](docs/stdio.md) | Bundled bootstrap, local transport, startup modes and limits |
-| [Tool management](docs/tool-management.md) | Preference groups, presets, defaults and progressive disclosure |
+| [Tool management](docs/tool-management.md) | Sections, presets, defaults and progressive disclosure |
 | [Tool reference](docs/tools/README.md) | Generated index linking to every per-tool page |
 | [Tool overviews](docs/tool-overviews.md) | Detailed usage summaries grouped by toolset |
 | [Output formats and API](docs/output-formats.md) | Markdown/JSON policies, contracts and HTTP endpoints |
@@ -205,17 +193,10 @@ declares `EDT_MCP_ALLOWED_ROOTS=name=folder;name=folder`. See [Allowed roots](do
 | [Three-way comparison](docs/features/comparison.md) | Compare revisions, inspect nodes and author merge rules |
 | [Text templates](docs/features/text-templates.md) | Read and safely update TextDocument template contents |
 | [XDTO packages](docs/features/xdto-packages.md) | Author package members and inspect validation results |
-| [Metadata tags](docs/features/metadata-tags.md) | Assign, display, filter and store tags |
-| [Metadata groups](docs/features/metadata-groups.md) | Organize Navigator collections into folders |
 | [Technological log](docs/features/tech-log.md) | Capture 1C technological logs and investigate them problems-first |
-| [Guided workflows](docs/guided-workflows.md) | Optional MCP prompts, resources and argument completion |
-| [Workmate tools](docs/workmate-tools.md) | Workmate's own tools: list, duplicates, the switch, known problems and risks |
-| [Workmate bridge](docs/workmate-bridge.md) | Ask Workmate questions and let its chat call this server |
 | [E2E test cases](docs/e2e/mcp-test-cases.md) | Manual and automated tool verification scenarios |
 | [Building](docs/building.md) | Maven/Tycho prerequisites, scripts, options and examples |
-| [Autopilot](docs/autopilot.md) | Whole-task development skill, workflow and token costs |
 
-For business projects, start with the [agent skills pack](agent/README.md) and [rules pack](rules/README.md).
 Contributors should read [CONTRIBUTING.md](CONTRIBUTING.md) and [CLAUDE.md](CLAUDE.md); see also the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Building from source
@@ -223,16 +204,6 @@ Contributors should read [CONTRIBUTING.md](CONTRIBUTING.md) and [CLAUDE.md](CLAU
 See [docs/building.md](docs/building.md) for prerequisites, script options and examples.
 Build from the repository root with `bash source/compile.sh` (JDK 25 and Maven 3.9+).
 The output is a p2 update-site archive for installation through EDT.
-
-### Semantic embedding components
-
-The standalone Rust embedding sidecar is built in this repository. See
-[sidecar build and protocol](native/embed-sidecar/README.md) for the local
-Windows/Linux build and runtime layout,
-[sidecar release tooling](tools/semantic-sidecar/release_sidecar.py) for staging
-the independently versioned sidecar archives, and
-[model release tooling](tools/semantic-model/README.md) for reproducing and
-staging the separately versioned USER2-1C rowwise int8 model.
 
 ## License
 Copyright (C) 2025-2026 DitriX, Diversus23, Jimmo910 and contributors: the

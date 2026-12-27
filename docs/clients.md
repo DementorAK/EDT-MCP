@@ -9,7 +9,7 @@ On Windows, the first tool call opens a normal EDT window if necessary; closing 
 **What the headless host can do.** Everything except six tools that need a real window: `get_content_assist`, `open_editor`, `get_form_screenshot`, `get_form_layout_snapshot`, `get_template_screenshot` and `edt_dialog`. BSL analysis, metadata and form writes, rename, delete and database update all run without a window. `get_symbol_info` returns the signature and parameters without the editor hover documentation.
 
 > [!WARNING]
-> **stdio with `-headless` allows everything, by design.** Choosing this mode is the decision to allow every operation. There is no interaction on this host, so there is nothing to agree to, and no setting or safeguard limits it: per-tool disabling, read-only presets and the destructive-consent window do not apply. The only exception is the optional [Workmate group](workmate-tools.md): it stays off until you turn it on. Add `-headless` only for an agent you trust with the whole workspace.
+> **stdio with `-headless` allows everything, by design.** Choosing this mode is the decision to allow every operation. There is no interaction on this host, so there is nothing to agree to, and no setting or safeguard limits it: per-tool disabling, read-only presets and the destructive-consent window do not apply. Add `-headless` only for an agent you trust with the whole workspace.
 
 Preview/confirm steps and tool preconditions still apply, and autosort stays your setting. A headless client that attaches to an already open windowed EDT follows the windowed rules.
 
@@ -156,7 +156,7 @@ for JSON that is not a valid JSON-RPC 2.0 message - and for a request without an
 nor cancelled.
 A tool call does not hold an HTTP request thread while it runs,
 so EDT answers a cancellation, `ping` or `tools/list` even when every tool slot is busy. EDT runs at
-most 8 tool calls at once over HTTP - any tool but the few with slots of their own (below), `get_edt_version` too. Up to 42 more wait for a slot, in
+most 8 tool calls at once over HTTP - any tool but the few with slots of their own (below), `get_server_status` too. Up to 42 more wait for a slot, in
 arrival order, and start as slots free; a cancellation or closing the session ends a waiting call before it
 starts, and so does stopping the MCP server - which answers each of its calls: "not started" for one that
 waited, "outcome unknown" for one whose operation was running. A call that gets no slot within 30 s, or finds 42 calls already waiting, is

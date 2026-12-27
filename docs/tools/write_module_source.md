@@ -1,6 +1,6 @@
 # write_module_source
 
-Create or edit BSL source, or remove a blank object/manager module. Edit in blocks, not the whole module: searchReplace, line or method modes, several in one call with edits; create writes only a missing or blank module. Returns the module's EDT markers and newMarkers. Look for an existing method first: semantic_search when its index is ready, else search_in_code. Returns a jobId when not finished within waitSeconds; poll get_job_status, do not repeat the call. Parameters and examples: get_tool_guide('write_module_source').
+Create or edit BSL source, or remove a blank object/manager module. Edit in blocks, not the whole module: searchReplace, line or method modes, several in one call with edits; create writes only a missing or blank module. Returns the module's EDT markers and newMarkers. Look for an existing method first with search_in_code. Returns a jobId when not finished within waitSeconds; poll get_job_status, do not repeat the call. Parameters and examples: get_tool_guide('write_module_source').
 
 Skills: `edt-bsl-code`, `edt-module-address`: load one by name, or resources/read `skill://<name>/SKILL.md`.
 
@@ -131,17 +131,17 @@ A form module is the `Module` of the form: `fqn=Document.MyDoc.Form.ItemForm` or
   The file must exist; the normalized result, including written line delimiters, is bounded at 10,000,000 characters.
 - `create`: writes `source` as a module that does not exist yet (parent folders created) or is blank. A module that holds code is refused: edit it in blocks.
 - `replace` (deprecated): rewrites a whole module. Offered only while the whole-module overwrite is on (Preferences, Tools, write_module_source, or `EDT_MCP_WHOLE_MODULE_OVERWRITE=on`); off, it is not in the schema, still creates a missing or blank module like `create`, and is refused over code.
-- `append`: adds `source` to the end. The file must already exist.
+- `append`: adds `source` to the end of an existing file; a method in it is spaced as an insert is.
 - `replaceMethod`: replaces the complete `methodName` definition. Its span includes the contiguous `//` documentation and `&...` annotations/directives immediately above the declaration. `source` must declare exactly one complete procedure/function with the same name AND the same kind; a rename is rejected, and so is turning a Function into a Procedure or back - callers of a Function consume its return value, and the block-balance check cannot see the difference.
 - `insertBefore`: inserts the one complete method in `source` before the anchor's documentation/annotations, never between an annotation and its declaration - a blank line between them does not detach the directive.
 - `insertAfter`: inserts the one complete method in `source` after the anchor's complete terminator.
-- `deleteMethods`: deletes every method named in `methodNames`, each with its documentation/annotations; the blank lines at each seam collapse to one. `expectedHash` is REQUIRED; regions stay, even when they become empty.
+- `deleteMethods`: deletes every method named in `methodNames`, each with its documentation/annotations; the blank lines at each seam collapse to one. `expectedHash` is REQUIRED; regions stay, even empty ones.
 
 - `deleteModule`: remove an existing `ObjectModule` or `ManagerModule` file owned by a configuration or extension object. Pass only the module address (`fqn` + `moduleType`) and `expectedHash` from `read_module_source`. It accepts empty or whitespace-only files, including a UTF-8 BOM. It refuses comments, directives, code, adopted and external objects, and other module types (including forms). Close the module and its owning editor in EDT first. EDT's destructive-operation confirmation applies in the workbench. Success has `deletedFile: true`, not a new content hash.
 
-Both insert modes ensure exactly one blank line between the inserted method and each neighbour, including comments and preprocessor boundaries. Blank lines at the edges of `source` and at the insertion point are collapsed, with no padding at a module edge. Method bodies, attached documentation/annotations and preprocessor lines stay unchanged. `replaceMethod` does not normalize spacing.
+Both insert modes keep exactly one blank line between the inserted method and each neighbour, including comments and preprocessor boundaries. Blank lines at the edges of `source` and at the insertion point are collapsed, with none at a module edge. Method bodies, attached documentation/annotations and preprocessor lines are kept. `replaceMethod` does not normalize spacing.
 
-For all three method-targeted modes, `methodName` and `expectedHash` are REQUIRED. The anchor must resolve to exactly one declaration; duplicate declarations in preprocessor branches are rejected as ambiguous. For insert modes, the incoming method name must not already exist anywhere in the module, so repeating an insert is refused instead of creating a duplicate.
+For all three method-targeted modes, `methodName` and `expectedHash` are REQUIRED. The anchor must resolve to exactly one declaration; duplicate declarations in preprocessor branches are rejected as ambiguous. For insert modes, the incoming method name must not already exist anywhere in the module, so a repeated insert is refused instead of duplicating it.
 
 The method parser recognizes `Procedure`/`Function` and `Процедура`/`Функция`, with matching `EndProcedure`/`EndFunction` and `КонецПроцедуры`/`КонецФункции` terminators. A terminator must end on a keyword boundary: identifiers such as `EndProcedureResult` and `КонецПроцедурыРезультат` do not close a method, and a terminator must own its line - `EndProcedure; ModuleValue = Call();` is module-level code after the method, not a method end. An unterminated method is reported incomplete rather than borrowing the next method terminator. Some shapes cannot be addressed by a whole-line scanner at all. The module is REFUSED, naming the line and what to change, rather than edited around the shape: a declaration split across lines, or holding only the keyword with its name on the next line; a parameter list that does not close before the method ends (one WRAPPED onto continuation lines is ordinary formatting and is addressed normally); a method named after a block keyword; a terminator sharing its line with other code; a declaration written after something else on its line; a pragma sharing the declaration line; and a pragma whose arguments do not close on its own line. A whole method written on ONE line (declaration and terminator together) is refused for the same reason.
 
@@ -155,16 +155,20 @@ Routes for what used to be a rewrite: reorder methods - `deleteMethods` + `inser
 
 ## Moving methods between modules
 
-A move takes two calls; the method text never passes through you.
+For exported methods between common modules in one project, use `move_methods` to preview and update callers in the same operation. After a manual transfer, use `move_methods` with `callersOnly=true`.
+
+For other source and target pairs, transfer the text in two calls.
 1. Copy into the target: `fqn` + `moduleType` = target, `fromFqn` + `fromModuleType` = source (same project, or the open project `fromProjectName`), `methodNames` = the methods, e.g. `{projectName:'ExtB', fqn:'Document.D', moduleType:'ManagerModule', fromProjectName:'ExtA', fromFqn:'Document.D', fromModuleType:'ManagerModule', methodNames:['Print']}`. The default mode is `append`; `insertBefore`/`insertAfter` take an anchor `methodName` and the target's `expectedHash`; `create` only writes a module that is missing or blank. The methods arrive in request order, one blank line apart, line for line as in the source (in the target's line delimiter, never character-normalized). The response carries `copiedMethods`, `fromFqn`, `fromModuleType` (+ `fromProjectName` when given), `fromContentHash` (the source's token for the text copied), the target's `contentHash`, and the call that finishes the move.
 2. Delete from the source: `projectName` = its project, `fqn` + `moduleType` = source, `mode=deleteMethods`, the same `methodNames`, `expectedHash=<fromContentHash>`. If the source changed after the copy, the deletion is refused, so it removes exactly what was copied. The response carries `deletedMethods` and a `warning` when a deleted method is still called in the source (a text check of unqualified `Name(` calls outside comments and strings).
 
 Both calls are all-or-nothing and refuse, before writing: a name not found, declared more than once (preprocessor branches) or without its terminator; a name given twice; `source` together with `fromFqn`; and, for a copy, the source module itself as the target, a name the target already declares (so a repeated copy is refused), a method inside or crossing an `#If` block (the copy would drop the condition) and a method with an interception annotation (`&Before`, `&After`, `&Around`, `&ChangeAndValidate`; it names a method of the extended module), except into the same module of another extension of the same configuration via `fromProjectName` - there a second interception of one base method that EDT reports as an error (the same kind twice, `&Around` with `&After`/`&Before`) is refused. Calls to the moved methods elsewhere are not rewritten: find them with `find_references`, qualify them (`NewModule.Method(`), then check `get_project_errors`.
 
 ## Lost-update guards
+If an open editor has unsaved changes in the target module, the tool refuses the write. Save the editor and call `read_module_source` again before retrying.
+
 
 Concurrent edits between your read and write are caught by:
-- `expectedHash` (ANY mode; REQUIRED for edits, the line modes, method-targeted modes, deleteMethods and deleteModule): pass the opaque `contentHash` from your last `read_module_source` / `read_method_source` / `write_module_source`. If the module changed, the write is rejected. Cheapest (a fixed-size token, not the whole file). Omit it when creating a new module, because there is no existing content to match.
+- `expectedHash` (ANY mode; REQUIRED for edits, the line modes, method-targeted modes, deleteMethods and deleteModule): pass the opaque `contentHash` from your last `read_module_source` / `write_module_source`. If the module changed, the write is rejected. Cheapest (a fixed-size token, not the whole file). Omit it when creating a new module, because there is no existing content to match.
 - `expectedSource` / `overwrite=true` (deprecated `replace` only): the content you last read, or a forced overwrite. A bare `replace` over code with none of these, or `expectedHash`, is rejected.
 All comparisons are `\n`-normalized, so a CRLF/LF-only difference is not a spurious mismatch.
 
@@ -273,7 +277,7 @@ Replace one method using the revision token returned by a read:
 ```
 { "projectName": "MyProj", "fqn": "CommonModule.MyModule",
   "mode": "replaceMethod", "methodName": "Calculate",
-  "expectedHash": "<contentHash from read_method_source>",
+  "expectedHash": "<contentHash from read_module_source>",
   "source": "Function Calculate() Export\n    Return 2;\nEndFunction\n" }
 ```
 

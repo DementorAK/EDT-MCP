@@ -143,7 +143,7 @@ public final class CloneSetCapture
         }
         if (!missing.isEmpty())
         {
-            throw CloneSetProblems.missingRefusal(captured, new ArrayList<>(missing), rename, missingMessage);
+            throw CloneSetProblems.missingRefusal(captured.sourceConfig, new ArrayList<>(missing), rename, missingMessage);
         }
         return knownNames;
     }

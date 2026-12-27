@@ -30,12 +30,12 @@ Run this when a piece of work is finished — it is the gate that proves the who
      | `ToolDocsRatchetTest` | a tool's description, schema or guide changed | regenerate `docs/tools/<tool>.md` (step 6) |
      | `GuideOutputSizeTest`, `ModifyMetadataGuideHeadroomTest` | a default `get_tool_guide` answer is over 80k or a section of a guide with topics is over 12k | move the new section below `## Topics on request` or split it (`edt-mcp-tool-descriptions`) |
      | `SchemaExecuteParamParityTest` | a declared parameter is not read in `execute()` by its literal name | read it by its declared name |
-     | `ToolGroupCoverageTest` | a registered tool belongs to no `ToolGroup` (or to more than one) | add it to exactly one group (`edt-mcp-new-tool`) |
-     | `ToolPresetReadOnlyPolicyTest` | a tool without a `readOnlyHint` stays enabled in a read-only preset (`ANALYSIS_ONLY`, `CODE_REVIEW`) | put it in a group those presets disable, or in `ToolPreset.ReadOnlyPolicy.READ_ONLY_EXCLUDED_BY_NAME` |
+     | `ToolGroupCoverageTest` | a registered tool belongs to no section of `Toolsets` (or to more than one) | add it to exactly one section (`edt-mcp-new-tool`) |
+     | `ToolPresetReadOnlyPolicyTest` | a tool without a `readOnlyHint` stays enabled in the `READ_ONLY` preset | put it in a section that preset disables, or in `ToolPreset.ReadOnlyPolicy.READ_ONLY_EXCLUDED_BY_NAME` |
      | `HostToolCapabilitiesTest`, `BootstrapBuild` (`process-classes`) | a registered tool has no entry in `tools/HostToolCapabilities` | classify it `HEADLESS` / `HEADLESS_DEGRADED` / `WINDOWED_ONLY` with a reason |
-     | `ToolSettingsServiceTest` (read-only preset growth) | a writer joins a group the read-only presets disable | register the preset migration the test names |
+     | `ToolSettingsServiceTest` (read-only preset growth) | a writer joins a section the Read Only preset disables | register the preset migration the test names |
      | `MessagesParityTest` | a preferences key exists in one locale file only | add it to every `messages*.properties` |
-     | `ToolsetsTest`, `ToolGroupTest`, `WriteScopeInventoryTest` | a new tool lacks a toolset/group or a writer is missing from the write inventory | register it in each inventory |
+     | `ToolsetsTest`, `ToolGroupTest`, `WriteScopeInventoryTest` | a new tool lacks a section or a writer is missing from the write inventory | register it in each inventory |
      | `ProjectContextAdoptionRatchetTest` | a new `ResourcesPlugin.getWorkspace()` in `tools/impl` | resolve through `ProjectContext` |
      | `ToolImplementationPackageRatchetTest` | a production top-level class in `tools/impl` or a subpackage does not implement `IMcpTool`, directly or by inheritance | move helpers to `utils/` and abstract bases to `tools/base/` |
      | e2e runner `test_fixture_hygiene` | fixture objects were added on purpose | `EDT_MCP_UPDATE_FIXTURE_DECLARATIONS=1 python -m unittest discover -s tests/e2e/runner_tests -p "test_*.py"`, commit the pin |
@@ -43,9 +43,8 @@ Run this when a piece of work is finished — it is the gate that proves the who
      - harness/runner changes: `python -m unittest discover -s tests/e2e/runner_tests -p "test_*.py"` (output-schema validator and call-path contracts live there);
      - doc generator changes: `python -m unittest discover -s docs/tests -p "test_*.py"`;
      - release workflow changes: `python .github/scripts/test_release_workflows.py`.
-   - **Then run the agent-pack validator: `python docs/validate_agent_skills.py`.** It is a step of the CI build job (`Validate business-project skills`) that `compile.sh` does not run, and it owns its own ratchets — the tool-docs↔registrar match and the single-word tool-name list. On Windows ignore its `CR/CRLF is not allowed` lines: those are the local checkout's line endings, and the committed blobs are LF (`git show HEAD:<file> | grep -c $'\r'` → 0).
 
-4. **Documentation updated** — keep README as a landing page with a compact toolset summary and a link to `docs/tools/README.md`. Update preference-group membership in `docs/tool-management.md`, usage summaries in `docs/tool-overviews.md`, and feature articles under `docs/`; parameters must match the schema. Regeneration refreshes both detailed tool indexes and their counts, leaving README unchanged. Tool counts live only in the generated indexes and are checked by `ToolDocsRatchetTest`; nobody updates counts in `docs/tool-management.md`.
+4. **Documentation updated** — keep README as a landing page with a compact toolset summary and a link to `docs/tools/README.md`. Update `docs/tool-management.md` when a preset or default changes, usage summaries in `docs/tool-overviews.md`, and feature articles under `docs/`; parameters must match the schema. Regeneration refreshes both detailed tool indexes and their counts, leaving README unchanged. Tool counts live only in the generated indexes and are checked by `ToolDocsRatchetTest`; nobody updates counts in `docs/tool-management.md`.
 
 5. **Live redeploy (Tier 2)** — redeploy the freshly built bundle to the non-elevated dev EDT copy (`edt-redeploy.ps1`; signal `MCP server UP on 8765`, exit 1 ≠ failure). **Anti-stale:** confirm the DEPLOYED jar contains your change (`unzip -p <jar> path/Class.class | grep <literal>`). Wait for both projects `ready`. If EDT wedges → kill + `-clean` relaunch.
 
@@ -67,7 +66,7 @@ Run this when a piece of work is finished — it is the gate that proves the who
 ## Quick "definition of done"
 - [ ] No stray Cyrillic / English surface / lowerCamelCase / `ToolResult.error` / tx boundary
 - [ ] Unit `XxxToolTest` + e2e `test_<tool>.py` (+ bilingual case if resolution changed)
-- [ ] Branch rebased onto `origin/master`; `compile.sh` BUILD SUCCESS + targeted unit classes and affected ratchets green; touched Python contract tests and `docs/validate_agent_skills.py` clean
+- [ ] Branch rebased onto `origin/master`; `compile.sh` BUILD SUCCESS + targeted unit classes and affected ratchets green; touched Python contract tests clean
 - [ ] README toolset summary + detailed docs/indexes updated
 - [ ] Redeployed live; deployed jar verified (anti-stale); projects `ready`
 - [ ] Golden regenerated + committed (if `tools/list` changed); `docs/tools/<tool>.md` regenerated for every tool whose description/schema/guide changed

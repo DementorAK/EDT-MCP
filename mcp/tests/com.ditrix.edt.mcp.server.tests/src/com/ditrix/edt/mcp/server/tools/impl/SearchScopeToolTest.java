@@ -6,6 +6,7 @@
 
 package com.ditrix.edt.mcp.server.tools.impl;
 
+import com.ditrix.edt.mcp.server.tools.search.DcsTextSearch;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -179,7 +180,7 @@ public class SearchScopeToolTest
     public void testObjectsAndObjectFqnsAreExclusive()
     {
         for (SearchToolCall tool : List.<SearchToolCall> of(p -> new SearchInCodeTool().execute(p),
-            p -> new SearchInDcsTool().execute(p)))
+            p -> new DcsTextSearch().execute(p)))
         {
             String text = tool.run(params("objects", "[\"Alpha\"]", "objectFqns", "[\"CommonModule.Alpha\"]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             assertTrue(text, text.contains("not both")); //$NON-NLS-1$
@@ -226,7 +227,7 @@ public class SearchScopeToolTest
     @Test
     public void testDcsHitsAreNamedByTheTemplateFqnInEveryMode()
     {
-        SearchInDcsTool dcs = new SearchInDcsTool();
+        DcsTextSearch dcs = new DcsTextSearch();
         String full = dcs.execute(params());
         assertTrue(full, full.contains("### Report.Stock.Template.Main\n")); //$NON-NLS-1$
         assertTrue(full, full.contains("### CommonTemplate.Analytics\n")); //$NON-NLS-1$
@@ -245,7 +246,7 @@ public class SearchScopeToolTest
     {
         for (String owner : new String[] { "Report.Stock", "\u041e\u0442\u0447\u0435\u0442.Stock" }) //$NON-NLS-1$ //$NON-NLS-2$
         {
-            String text = new SearchInDcsTool().execute(params("objects", "[\"" + owner + "\"]", "outputMode", "files")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+            String text = new DcsTextSearch().execute(params("objects", "[\"" + owner + "\"]", "outputMode", "files")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
             assertTrue(text, text.contains("**Total matching lines:** 1 in **1** files")); //$NON-NLS-1$
             assertTrue(text, text.contains("| Report.Stock.Template.Main | 1 |")); //$NON-NLS-1$
             assertFalse(text, text.contains("CommonTemplate")); //$NON-NLS-1$
@@ -255,7 +256,7 @@ public class SearchScopeToolTest
     @Test
     public void testDcsWarnsWhenTheScopeSelectsNoFile()
     {
-        String text = new SearchInDcsTool().execute(params("objects", "[\"DataProcessor.\"]")); //$NON-NLS-1$ //$NON-NLS-2$
+        String text = new DcsTextSearch().execute(params("objects", "[\"DataProcessor.\"]")); //$NON-NLS-1$ //$NON-NLS-2$
         assertTrue(text, text.contains("**Warning:** the scope ('objects' or 'objectFqns') selected none of the 2 " //$NON-NLS-1$
             + "files, so nothing was searched (files are named like `CommonTemplate.Analytics`)\n")); //$NON-NLS-1$
         assertTrue(text, text.contains("No matches found.")); //$NON-NLS-1$

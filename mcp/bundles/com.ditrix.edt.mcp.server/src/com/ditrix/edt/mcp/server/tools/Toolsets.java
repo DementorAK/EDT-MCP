@@ -13,17 +13,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.ditrix.edt.mcp.server.utils.WorkmateGateway;
 
 /**
  * Static catalogue that groups every built-in tool into a named <em>toolset</em>,
  * the unit of progressive tool disclosure (dynamic toolsets).
  * <p>
  * When progressive disclosure is on,
- * {@code tools/list} exposes only the {@link #CORE} toolset plus whatever toolsets
+ * {@code tools/list} exposes only the {@link #ALWAYS_VISIBLE} toolset plus whatever toolsets
  * were enabled at runtime ({@link ToolsetState}); when off (the default), the full
- * tool list is exposed exactly as before. The {@code list_toolsets} and
- * {@code enable_toolset} meta-tools live in {@link #CORE}, so they are always
+ * tool list is exposed exactly as before. The {@code toolsets}
+ * tool lives in {@link #ALWAYS_VISIBLE}, so it is always
  * reachable to drive disclosure.
  * <p>
  * This is the single source of truth for tool grouping. {@code ToolsetsTest}
@@ -33,32 +32,29 @@ import com.ditrix.edt.mcp.server.utils.WorkmateGateway;
  */
 public final class Toolsets
 {
-    /** The always-on toolset id (navigation/read essentials + toolset management). */
-    public static final String CORE = "core"; //$NON-NLS-1$
-    /** Metadata objects: discovery, CRUD, subsystems, configuration. */
-    public static final String METADATA = "metadata"; //$NON-NLS-1$
-    /** BSL code: write/read methods, navigation, references, content assist, queries. */
+    /** Projects in the workspace, import and export, background jobs, server state, guides, toolsets and EDT dialogs. */
+    public static final String PROJECTS = "projects"; //$NON-NLS-1$
+    /** Configuration problems, the checks that report them and their quick fixes. */
+    public static final String ERRORS = "errors"; //$NON-NLS-1$
+    /** BSL modules: structure, reading, writing, search, navigation, call hierarchy, queries, documentation and markers. */
     public static final String CODE = "code"; //$NON-NLS-1$
-    /** Runtime debugging: launches, breakpoints, suspended-state inspection. */
-    public static final String DEBUG = "debug"; //$NON-NLS-1$
-    /** YAXUnit unit testing and 1C:Workmate assistance. */
-    public static final String TESTING = "testing"; //$NON-NLS-1$
-    /** Performance profiling (start / stop / results). */
-    public static final String PROFILING = "profiling"; //$NON-NLS-1$
-    /** Form rendering (layout snapshot / screenshot) and structural validation. */
+    /** Metadata objects: discovery, properties, subsystems, pictures, references, creating, changing, deleting, renaming, cloning and adopting. */
+    public static final String METADATA = "metadata"; //$NON-NLS-1$
+    /** Form layout and pictures, form validation, templates and data composition schemas. */
     public static final String FORMS = "forms"; //$NON-NLS-1$
-    /** Tag-based organization and lookup. */
-    public static final String TAGS = "tags"; //$NON-NLS-1$
-    /** Configuration translation (LanguageTool). */
-    public static final String TRANSLATION = "translation"; //$NON-NLS-1$
-    /** Project operations: build/validate/update DB, export/import, problems. */
-    public static final String PROJECT = "project"; //$NON-NLS-1$
-    /** Reading a three-way configuration comparison and its merge-rules file. */
+    /** Launch configurations, running applications, infobases, their update, sessions and extensions. */
+    public static final String APPLICATIONS = "applications"; //$NON-NLS-1$
+    /** Working in a running test client, screenshots, breakpoints, stepping, variables and expression evaluation. */
+    public static final String DEBUG = "debug"; //$NON-NLS-1$
+    /** Performance measurements, the event log and the 1C technological log. */
+    public static final String PERFORMANCE = "performance"; //$NON-NLS-1$
+    /** Three-way configuration comparison: start one against two git revisions, expand a node, and read or author the merge-rules file. Nothing is ever merged. */
     public static final String COMPARISON = "comparison"; //$NON-NLS-1$
-
-    /** Raw git command tool (its own group; disabled by default via PreferenceConstants). */
-    public static final String WORKMATE = "workmate";
+    /** Raw git commands ('git', disabled by default), branches and the branch-to-infobase binding. */
     public static final String GIT = "git"; //$NON-NLS-1$
+
+    /** The section that progressive disclosure never hides: it holds {@code toolsets}, which reveals the others. */
+    public static final String ALWAYS_VISIBLE = PROJECTS;
 
     /** A toolset: a stable id plus a human-readable title and description. */
     public static final class Toolset
@@ -90,7 +86,7 @@ public final class Toolsets
         }
     }
 
-    /** Toolset id -> metadata, in display order (core first). */
+    /** Toolset id -> metadata, in display order (the always visible one first). */
     private static final Map<String, Toolset> TOOLSETS = new LinkedHashMap<>();
 
     /** Tool name -> toolset id (explicit; no implicit defaulting for the ratchet). */
@@ -98,108 +94,72 @@ public final class Toolsets
 
     static
     {
-        define(CORE, "Core",
-            "Always-on essentials: project/module navigation, source read, metadata discovery, " //$NON-NLS-1$
-                + "and the toolset-management tools (list_toolsets / enable_toolset)."); //$NON-NLS-1$
-        define(METADATA, "Metadata",
-            "Metadata objects: discovery, create/modify/delete/rename/adopt, subsystems, configuration."); //$NON-NLS-1$
+        define(PROJECTS, "Projects & Server",
+            "Projects in the workspace, import and export, background jobs, server state, guides, "
+                + "toolsets and EDT dialogs.");
+        define(ERRORS, "Errors & Checks",
+            "Configuration problems, the checks that report them and their quick fixes.");
         define(CODE, "Code",
-            "BSL code: write/read methods, call hierarchy, go-to-definition, references, content assist, queries."); //$NON-NLS-1$
-        define(DEBUG, "Debug",
-            "Runtime debugging: launch/attach, breakpoints, step/resume/pause, variables, expression evaluation."); //$NON-NLS-1$
-        define(TESTING, "Testing",
-            "YAXUnit unit testing, 1C:Workmate assistance, and shared background-job polling."); //$NON-NLS-1$
-        define(PROFILING, "Profiling",
-            "Performance profiling and 1C technological logs: capture, inspect, compare and exchange."); //$NON-NLS-1$
-        define(FORMS, "Forms",
-            "Forms: layout snapshot, form screenshot, template screenshot, and structural " //$NON-NLS-1$
-                + "validation of a form model."); //$NON-NLS-1$
-        define(TAGS, "Tags",
-            "Tag-based organization: list tags and find objects by tag."); //$NON-NLS-1$
-        define(TRANSLATION, "Translation",
-            "Configuration translation via LanguageTool: extract, translate, project info."); //$NON-NLS-1$
-        define(PROJECT, "Project",
-            "Project operations: clean/revalidate, inspect infobase sessions/update DB, " //$NON-NLS-1$
-                + "export/import XML, problems and markers, docs."); //$NON-NLS-1$
+            "BSL modules: structure, reading, writing, search, navigation, call hierarchy, queries, "
+                + "documentation and markers.");
+        define(METADATA, "Metadata",
+            "Metadata objects: discovery, properties, subsystems, pictures, references, creating, "
+                + "changing, deleting, renaming, cloning and adopting.");
+        define(FORMS, "Forms, Templates & DCS",
+            "Form layout and pictures, form validation, templates and data composition schemas.");
+        define(APPLICATIONS, "Applications & Infobases",
+            "Launch configurations, running applications, infobases, their update, sessions and "
+                + "extensions.");
+        define(DEBUG, "Testing & Debugging",
+            "Working in a running test client, screenshots, breakpoints, stepping, variables and "
+                + "expression evaluation.");
+        define(PERFORMANCE, "Performance & Logs",
+            "Performance measurements, the event log and the 1C technological log.");
         define(COMPARISON, "Comparison",
-            "Read a three-way configuration comparison: start one against two git revisions, " //$NON-NLS-1$
-                + "expand a node's differences, and read or author the merge-rules file EDT " //$NON-NLS-1$
-                + "re-applies. Nothing is ever merged - running a merge stays a human action " //$NON-NLS-1$
-                + "in EDT's comparison window."); //$NON-NLS-1$
-        define(WORKMATE, "Workmate", "Optional Workmate registry including file writes and metadata edits.");
+            "Three-way configuration comparison: start one against two git revisions, expand a node, "
+                + "and read or author the merge-rules file. Nothing is ever merged.");
         define(GIT, "Git",
-            "Run raw git commands (status/diff/commit/push/pull/...) in a project's repository via the " //$NON-NLS-1$
-            + "'git' tool. Powerful (it can push, checkout, stash); DISABLED by default - check it in the " //$NON-NLS-1$
-            + "MCP Server Tools preference tab to enable."); //$NON-NLS-1$
+            "Raw git commands ('git', disabled by default), branches and the branch-to-infobase "
+                + "binding.");
 
-        assign(CORE,
-            "edt_dialog",
-            "list_toolsets", "enable_toolset", //$NON-NLS-1$ //$NON-NLS-2$
-            "get_tool_guide", "get_server_status", "get_edt_version", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            "list_projects", "list_modules", "get_module_structure", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            "read_module_source", "search_in_code", //$NON-NLS-1$ //$NON-NLS-2$
-            "get_metadata_objects", "get_metadata_details"); //$NON-NLS-1$ //$NON-NLS-2$
-
-        assign(METADATA,
-            "set_extension_object_mapping", //$NON-NLS-1$
-            "sort_metadata", "create_metadata", "modify_metadata", "apply_metadata_changes", "template_content", "delete_metadata", "dcs", "business_process_route_map", "search_in_dcs", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$
-            "rename_metadata_object", "clone_metadata_object", "clone_metadata_set", "adopt_metadata_object", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            "list_common_pictures", "export_common_picture", //$NON-NLS-1$ //$NON-NLS-2$
-            "get_subsystem_content", "list_subsystems", //$NON-NLS-1$ //$NON-NLS-2$
-            "get_configuration_properties", "list_configurations", //$NON-NLS-1$ //$NON-NLS-2$
-            "create_launch_config", "delete_launch_config"); //$NON-NLS-1$ //$NON-NLS-2$
-
+        assign(PROJECTS,
+            "list_projects", "create_project", "delete_project", "set_extension_base_project",
+            "import_project", "export_configuration_to_xml", "build_external_objects", "clean_project",
+            "revalidate_objects", "resync_to_disk", "get_job_status", "cancel_job", "get_server_status",
+            "get_tool_guide", "toolsets", "edt_dialog", "get_mcp_history", "get_bm_activity");
+        assign(ERRORS,
+            "get_project_errors", "get_check_description", "project_checks", "apply_quick_fix");
         assign(CODE,
-            "semantic_search", "semantic_index",
-            "open_editor",
-            "write_module_source", "read_method_source", "get_method_call_hierarchy", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            "get_outgoing_structures", "go_to_definition", "get_symbol_info", "find_references", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-            "get_content_assist", "validate_query"); //$NON-NLS-1$ //$NON-NLS-2$
-
-        assign(DEBUG,
-            "launch", "debug_status", "set_breakpoint", "set_error_breakpoint", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-            "remove_breakpoint", "list_breakpoints", "wait_for_break", "get_variables", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-            "set_variable", //$NON-NLS-1$
-            "step", "resume", "debug_pause", "evaluate_expression", "get_applications", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
-            "terminate_launch", "get_client_screenshot", "get_client_ui", "client_ui_action"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-
-        assign(TESTING,
-            "run_yaxunit_tests", "ask_workmate", //$NON-NLS-1$ //$NON-NLS-2$
-            "get_job_status", "cancel_job"); //$NON-NLS-1$ //$NON-NLS-2$
-
-        assign(PROFILING,
-            "get_tech_log", "manage_tech_log", //$NON-NLS-1$ //$NON-NLS-2$
-            "start_profiling", "stop_profiling", "get_profiling_results", "manage_profiling_results"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-
+            "list_modules", "get_module_structure", "read_module_source", "write_module_source",
+            "move_methods", "validate_query", "search_in_code", "go_to_definition", "get_symbol_info",
+            "get_method_call_hierarchy", "open_editor", "get_content_assist", "get_platform_documentation",
+            "get_markers", "set_markers");
+        assign(METADATA,
+            "get_metadata_objects", "get_metadata_details", "get_configuration_properties",
+            "get_subsystems", "get_common_pictures", "find_references", "create_metadata",
+            "modify_metadata", "delete_metadata", "rename_metadata_object", "clone_metadata",
+            "sort_metadata", "apply_metadata_changes", "adopt_metadata_object",
+            "set_extension_object_mapping", "business_process_route_map");
         assign(FORMS,
-            "get_form_layout_snapshot", "get_form_screenshot", "get_template_screenshot", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            "validate_form_model"); //$NON-NLS-1$
-
-        assign(TAGS,
-            "get_tags", "get_objects_by_tags"); //$NON-NLS-1$ //$NON-NLS-2$
-
-        assign(TRANSLATION,
-            "generate_translation_strings", "translate_configuration", "get_translation_project_info"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-
-        assign(PROJECT,
-            "clean_project", "revalidate_objects", "resync_to_disk", "update_database", "delete_project", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
-            "export_configuration_to_xml", "import_configuration_from_xml", "build_external_objects", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            "export_configuration_to_file", //$NON-NLS-1$
-            "create_infobase", "delete_infobase", "infobase_sessions", "infobase_extensions", "standalone_server", "set_infobase_credentials", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-            "create_project", "set_extension_base_project", //$NON-NLS-1$ //$NON-NLS-2$
-            "import_project_from_file", "import_existing_project", //$NON-NLS-1$ //$NON-NLS-2$
-            "get_problem_summary", "get_project_errors", "validate_xdto_package", "get_markers", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-            "get_event_log", //$NON-NLS-1$
-            "get_mcp_history", "get_bm_activity", //$NON-NLS-1$ //$NON-NLS-2$
-            "list_git_branches", "switch_git_branch", "set_branch_infobase", "create_git_branch", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-            "project_checks", //$NON-NLS-1$
-            "get_check_description", "apply_quick_fix", "get_platform_documentation"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-
+            "get_form_layout_snapshot", "get_form_screenshot", "validate_form_model",
+            "get_template_screenshot", "template_content", "dcs");
+        assign(APPLICATIONS,
+            "list_launch_configs", "create_launch_config", "delete_launch_config", "launch",
+            "terminate_launch", "get_applications", "standalone_server", "create_infobase",
+            "delete_infobase", "update_database", "infobase_sessions", "infobase_extensions",
+            "set_infobase_credentials", "export_configuration_to_file");
+        assign(DEBUG,
+            "get_client_ui", "client_ui_action", "get_client_screenshot", "set_breakpoint",
+            "set_error_breakpoint", "remove_breakpoint", "list_breakpoints", "debug_status",
+            "wait_for_break", "debug_pause", "step", "resume", "get_variables", "set_variable",
+            "evaluate_expression");
+        assign(PERFORMANCE,
+            "profiling", "get_profiling_results", "manage_profiling_results", "get_event_log",
+            "get_tech_log", "manage_tech_log");
         assign(COMPARISON,
-            "compare_configurations", "get_comparison_node", "merge_rules"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-
+            "compare_configurations", "get_comparison_node", "merge_rules");
         assign(GIT,
-            "git"); //$NON-NLS-1$
+            "git", "list_git_branches", "switch_git_branch", "create_git_branch", "set_branch_infobase");
     }
 
     private Toolsets()
@@ -221,7 +181,7 @@ public final class Toolsets
     }
 
     /**
-     * The toolset id a tool belongs to, or {@link #CORE} when the tool is not
+     * The toolset id a tool belongs to, or {@link #ALWAYS_VISIBLE} when the tool is not
      * explicitly mapped (so an as-yet-uncategorized tool is never hidden at
      * runtime — the build-time ratchet is what forces explicit categorization).
      *
@@ -230,23 +190,23 @@ public final class Toolsets
      */
     public static String toolsetOf(String toolName)
     {
-        return TOOL_TO_TOOLSET.getOrDefault(toolName, WorkmateGateway.forwarded(toolName) ? WORKMATE : CORE);
+        return TOOL_TO_TOOLSET.getOrDefault(toolName, ALWAYS_VISIBLE);
     }
 
     /**
      * Whether the tool is EXPLICITLY assigned to a toolset (used by the ratchet to
-     * forbid silent CORE-defaulting of a new/renamed tool).
+     * forbid silent defaulting of a new/renamed tool).
      *
      * @param toolName the tool name
      * @return {@code true} if explicitly mapped
      */
     public static boolean isExplicitlyMapped(String toolName)
     {
-        return TOOL_TO_TOOLSET.containsKey(toolName) || WorkmateGateway.forwarded(toolName);
+        return TOOL_TO_TOOLSET.containsKey(toolName);
     }
 
     /**
-     * All defined toolsets in display order (core first).
+     * All defined toolsets in display order (the always visible one first).
      *
      * @return the toolsets, unmodifiable
      */
@@ -285,10 +245,6 @@ public final class Toolsets
      */
     public static List<String> toolNamesOf(String toolsetId)
     {
-        if (WORKMATE.equals(toolsetId))
-        {
-            return McpToolRegistry.getInstance().workmate().names();
-        }
         List<String> names = new ArrayList<>();
         for (Map.Entry<String, String> entry : TOOL_TO_TOOLSET.entrySet())
         {

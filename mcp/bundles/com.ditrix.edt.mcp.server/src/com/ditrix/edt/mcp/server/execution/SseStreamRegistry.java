@@ -31,10 +31,10 @@ import com.ditrix.edt.mcp.server.protocol.jsonrpc.JsonRpcResponse;
  * <p>
  * This is how the server delivers notifications it originates — currently
  * {@code notifications/tools/list_changed}, from the two things that change the
- * {@code tools/list} surface: {@code enable_toolset} revealing a toolset to its caller under
+ * {@code tools/list} surface: {@code toolsets} revealing a toolset to its caller under
  * progressive disclosure, and the Tools preference tab enabling/disabling tools for everybody. A
  * client only receives it if it keeps a GET SSE stream open; clients that don't fall
- * back to re-requesting {@code tools/list} (the pull path that {@code enable_toolset}
+ * back to re-requesting {@code tools/list} (the pull path that {@code toolsets}
  * points them to).
  * <p>
  * Thread-safe: streams are added/removed from a concurrent set, and each stream's

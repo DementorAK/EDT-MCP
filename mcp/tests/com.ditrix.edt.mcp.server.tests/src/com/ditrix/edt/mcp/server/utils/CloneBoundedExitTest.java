@@ -32,8 +32,7 @@ import com._1c.g5.v8.bm.integration.IBmGlobalEditingContext;
 import com._1c.g5.v8.bm.integration.IBmModel;
 import com._1c.g5.v8.bm.integration.IBmTask;
 import com._1c.g5.v8.bm.integration.event.IBmSyncEventListener;
-import com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool;
-import com.ditrix.edt.mcp.server.tools.impl.CloneMetadataSetTool;
+import com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool;
 import com.google.gson.JsonObject;
 
 /** Real clone completion, BM helper and workspace wrapper, with only platform edges controlled. */
@@ -146,7 +145,7 @@ public class CloneBoundedExitTest
 
     private String call() throws Exception
     {
-        class ObjectTool extends CloneMetadataObjectTool
+        class ObjectTool extends CloneMetadataTool
         {
             @Override protected String executeClone(Map<String, String> params, CloneCallEvidence evidence)
                 throws Exception { return CloneBoundedExitTest.this.execute(evidence); }
@@ -160,7 +159,7 @@ public class CloneBoundedExitTest
                 }), () -> invocation.execute(PARAMS, evidence));
             }
         }
-        class SetTool extends CloneMetadataSetTool
+        class SetTool extends CloneMetadataTool
         {
             @Override protected String executeClone(Map<String, String> params, CloneCallEvidence evidence)
                 throws Exception { return CloneBoundedExitTest.this.execute(evidence); }

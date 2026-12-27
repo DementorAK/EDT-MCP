@@ -22,14 +22,12 @@ Root: `mcp/bundles/com.ditrix.edt.mcp.server/src/com/ditrix/edt/mcp/server`
 | `utils/` | shared helpers, including `WriteScope`, `WriteExportBarrier`, `MetadataReferenceService` | keep independent of tool implementations and UI |
 | `host/` | host kind, lifetime, logging and thread factories | keep the bootstrap thread factory independent of Eclipse |
 | `settings/` | shared keys and `ToolPolicy` | the preference UI implements policy outside the registry |
-| `navigator/` | shared selection and folder contracts | neither feature depends on its sibling |
 | `protocol/` | MCP/JSON-RPC layer: `ToolResult`, `JsonUtils`, `JsonSchemaBuilder` | response/schema assembly |
-| `dispatch/` | `McpProtocolHandler`, guided workflows | dispatch calls and assemble responses above the wire types |
+| `dispatch/` | `McpProtocolHandler` | dispatch calls and assemble responses above the wire types |
 | `skills/` | `SkillCatalogue`: the bundled `SKILL.md` files, their covered tools and the guide/error pointers | the one reader of `skills/`; the dispatcher, the guide renderer and the preference tab use it |
 | `execution/` | call state, cancellation, queueing and delivery | share one lifecycle across transports |
 | `ipc/` | Java 17 bootstrap, framing, private registry, handshake and Windows GUI starter | no Eclipse/OSGi dependency in the embedded runtime |
 | `transport/` | HTTP handlers, plugin-side IPC listener and bootstrap extraction | use the shared `McpProtocolHandler`; IPC failure must not stop HTTP |
-| `tags/`, `groups/` | two Navigator features | keep independent and use shared `navigator/` contracts |
 | Root package | `Activator`, `EdtServices`, `McpServer` | compose the plugin, service trackers and server lifecycle here. Other packages consume narrow contracts |
 
 ## Canonical shared APIs (use, don't duplicate)
@@ -44,7 +42,7 @@ Root: `mcp/bundles/com.ditrix.edt.mcp.server/src/com/ditrix/edt/mcp/server`
 - **Canonical key names** → `McpKeys` (`protocol/McpKeys.java`) for the param/result keys shared across many tools: `PROJECT_NAME`, `APPLICATION_ID`, `MODULE_PATH`, `LIMIT` (input params) and `MESSAGE`, `ACTION`, `PROJECT`, `ERROR` (result keys). Use these in `getInputSchema()`/`execute()`/result-building instead of bare `"projectName"` literals; file-specific keys stay as `private static final String` constants in the tool. (`error`/`success` are owned by `ToolResult` — only hand-built error fields outside it use `McpKeys.ERROR`.)
 - **Metadata object/type resolution (bilingual)** → `MetadataTypeUtils` (`findObject`, `normalizeFqn`); an existing node/member by FQN — `MetadataNodeResolver.resolveExisting`/`resolveForCreate`; a form — `FormStructureReader.resolveMdForm`. These are the shared bilingual resolvers — don't write your own.
 - **Collection order** → `MetadataOrdering` for bilingual levels, moves and insert bounds; `MetadataAutoSort.forProject` for optional V8 code style policy. Reuse its native comparator and shared notice/refusal; autosort preferences are read-only to tools. Ask the user through the notice’s EDT UI path for any manual-order setting change.
-- **Address rendering** → `MetadataTypeUtils.toCanonicalEnglishFqn` for write refusals/echoes and form-structure headings. Navigator tags/groups persist EClass-token/name pairs (`CatalogAttribute.Width`); retain `EObjectFqnNavigator` for these instead of substituting `MetadataNodeResolver` kind aliases.
+- **Address rendering** → `MetadataTypeUtils.toCanonicalEnglishFqn` for write refusals/echoes and form-structure headings.
 - **Stored queries** → `ModuleQueryExtractor` for detached saved-BSL literal extraction and module-coordinate mapping; `QueryValidationService` for the verdict in both text and module modes. DCS auto-fill belongs in `DcsQueryAutoFill`, inside the existing write transaction, not a queued designer job.
 - **Platform failures** → `PlatformFailures.describe(Throwable)`; reuse its status/exception traversal, including debug exception precedence, instead of tool-local unwrapping.
 - **Shared primitives for jobs and failures** → `BoundedJob` (bounded runs; `Deadline.remainingMs()`; `DeferredCleanup` when two completion paths release one guard), `Runnables.once`, `SharedRelease`, `PlatformFailures` (platform exception signatures), `Refusals.Marker` (our own refusals), `JsonNumbers.parseIntegralInt`/`parseIntegralLong` (`protocol/`). The full owner table is in the `edt-mcp-code-review` skill, §1.
@@ -73,7 +71,6 @@ Root: `mcp/bundles/com.ditrix.edt.mcp.server/src/com/ditrix/edt/mcp/server`
 - Don't copy project/module/BM resolution into each tool — call the shared helper.
 - Don't put utilities or abstract bases in `tools/impl/` — only `IMcpTool` classes.
 - Keep domain logic behind the tool, for example in `utils/MetadataReferenceService` or `tools/rename/MetadataRenameService`. Never import a root implementation into a feature package.
-- Keep `tags/` and `groups/` independent in both directions. Move shared selection or folder contracts into `navigator/`.
 - Run the [architecture and PMD checks](references/checks.md) when moving responsibilities. Check callers, tests, reflection and documentation for old entry points.
 
 ## Related

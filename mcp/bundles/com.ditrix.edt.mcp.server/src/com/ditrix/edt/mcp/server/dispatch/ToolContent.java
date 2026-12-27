@@ -78,12 +78,7 @@ final class ToolContent
      */
     static String buildToolCallTextResponse(String result, Object requestId)
     {
-        return forwardedText(OutputSizeGuard.cap(result), requestId);
-    }
-
-    static String forwardedText(String result, Object requestId)
-    {
-        ToolCallResult toolResult = ToolCallResult.text(result);
+        ToolCallResult toolResult = ToolCallResult.text(OutputSizeGuard.cap(result));
         return GsonProvider.toJson(JsonRpcResponse.success(requestId, toolResult));
     }
 

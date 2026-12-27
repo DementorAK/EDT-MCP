@@ -49,8 +49,7 @@ final class ProblemObjectScope
             return "XDTO members cannot scope a problem query: EDT reports every problem of an XDTO" //$NON-NLS-1$
                 + " package on the package itself (location 'XDTOPackage.<Package>.Package')," //$NON-NLS-1$
                 + " never on an ObjectType or a Property, so this address can never match a" //$NON-NLS-1$
-                + " marker. Scope to the package instead ('XDTOPackage.<Package>'), or call" //$NON-NLS-1$
-                + " validate_xdto_package."; //$NON-NLS-1$
+                + " marker. Scope to the package instead ('XDTOPackage.<Package>')."; //$NON-NLS-1$
         }
         return null;
     }

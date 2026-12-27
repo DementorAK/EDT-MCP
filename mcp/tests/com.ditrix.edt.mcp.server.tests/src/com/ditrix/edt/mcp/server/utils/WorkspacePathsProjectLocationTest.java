@@ -29,7 +29,7 @@ import com.ditrix.edt.mcp.server.tools.impl.CreateProjectTool;
 import com.ditrix.edt.mcp.server.tools.impl.ExportConfigurationToXmlTool;
 import com.ditrix.edt.mcp.server.tools.impl.GetEventLogTool;
 import com.ditrix.edt.mcp.server.tools.impl.GetTechLogTool;
-import com.ditrix.edt.mcp.server.tools.impl.ImportExistingProjectTool;
+import com.ditrix.edt.mcp.server.tools.project.ExistingProjectImport;
 import com.ditrix.edt.mcp.server.tools.impl.ManageTechLogTool;
 
 public class WorkspacePathsProjectLocationTest
@@ -200,7 +200,7 @@ public class WorkspacePathsProjectLocationTest
     {
         String project = "NoSuchPathProbe";
         for (String result : new String[] {
-            new ImportExistingProjectTool().execute(Map.of("path", path)),
+            new ExistingProjectImport().execute(Map.of("path", path)),
             new CreateProjectTool().execute(Map.of("projectKind", "configuration", "name", project,
                 "location", path)),
             new CreateInfobaseTool().execute(Map.of("projectName", project, "infobaseFile", path)),

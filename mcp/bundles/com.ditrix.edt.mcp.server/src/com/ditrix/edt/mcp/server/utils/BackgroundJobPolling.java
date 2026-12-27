@@ -23,6 +23,12 @@ public final class BackgroundJobPolling
     /** Output key: the background job's id. */
     public static final String KEY_JOB_ID = "jobId"; //$NON-NLS-1$
 
+    /** How long a poll waits when the call does not say. */
+    public static final int DEFAULT_WAIT_SECONDS = 5;
+
+    /** The longest wait one poll may ask for, short of the usual client timeouts. */
+    public static final int MAX_WAIT_SECONDS = 45;
+
     private BackgroundJobPolling()
     {
         // Utility class
@@ -80,21 +86,35 @@ public final class BackgroundJobPolling
     }
 
     /**
-     * Waits for the job this call started: returns immediately for zero, otherwise waits up to the validated
-     * per-call budget. A client cancellation of the call ends the wait and cancels the job if its work was not
+     * The wait the calling thread may make: none on the UI thread, where a wait freezes EDT and the job may need
+     * that thread to end.
+     *
+     * @param waitSeconds the validated per-call wait
+     * @param onUiThread whether the caller is the UI thread ({@link ProjectLifecycle#onUiThread()})
+     * @return {@code waitSeconds}, or 0 on the UI thread
+     */
+    public static int callerWait(int waitSeconds, boolean onUiThread)
+    {
+        return onUiThread ? 0 : waitSeconds;
+    }
+
+    /**
+     * Waits for the job this call started: returns immediately for zero and on the UI thread
+     * ({@link #callerWait}), otherwise waits up to the validated per-call budget. A client cancellation of the call ends the wait and cancels the job if its work was not
      * handed over yet ({@link BackgroundJobs#cancelBeforeCommit}): the client never got its id.
      */
     public static JobSnapshot await(BackgroundJobs jobs, String jobId, int waitSeconds)
     {
-        return awaitFor(jobs, jobId, waitSeconds, ExecutingToolCall.current());
+        return awaitFor(jobs, jobId, waitSeconds, ExecutingToolCall.current(), ProjectLifecycle.onUiThread());
     }
 
-    /** As {@link #await(BackgroundJobs, String, int)} for the given call. Package-visible for tests. */
-    static JobSnapshot awaitFor(BackgroundJobs jobs, String jobId, int waitSeconds, ActiveToolCall call)
+    /** As {@link #await(BackgroundJobs, String, int)} for the given call and thread. Package-visible for tests. */
+    static JobSnapshot awaitFor(BackgroundJobs jobs, String jobId, int waitSeconds, ActiveToolCall call,
+        boolean onUiThread)
     {
-        if (waitSeconds == 0 || call == null)
+        if (callerWait(waitSeconds, onUiThread) == 0 || call == null)
         {
-            return poll(jobs, jobId, waitSeconds);
+            return poll(jobs, jobId, waitSeconds, onUiThread);
         }
         ClientCancellation watch = new ClientCancellation(call);
         call.whenSelected(watch);
@@ -124,11 +144,20 @@ public final class BackgroundJobPolling
         return startedByThisCall ? await(jobs, jobId, waitSeconds) : poll(jobs, jobId, waitSeconds);
     }
 
-    /** Waits for a job the client already holds (get_job_status): a cancellation of this call leaves it alone. */
+    /**
+     * Waits for a job the client already holds (get_job_status), by the rule of {@link #callerWait}: a cancellation
+     * of this call leaves it alone.
+     */
     public static JobSnapshot poll(BackgroundJobs jobs, String jobId, int waitSeconds)
     {
-        return waitSeconds == 0 ? jobs.get(jobId)
-            : jobs.await(jobId, TimeUnit.SECONDS.toMillis(waitSeconds));
+        return poll(jobs, jobId, waitSeconds, ProjectLifecycle.onUiThread());
+    }
+
+    /** As {@link #poll(BackgroundJobs, String, int)} for the given thread. Package-visible for tests. */
+    static JobSnapshot poll(BackgroundJobs jobs, String jobId, int waitSeconds, boolean onUiThread)
+    {
+        int wait = callerWait(waitSeconds, onUiThread);
+        return wait == 0 ? jobs.get(jobId) : jobs.await(jobId, TimeUnit.SECONDS.toMillis(wait));
     }
 
     /**
@@ -211,7 +240,7 @@ public final class BackgroundJobPolling
 
     /**
      * The error answer of a FAILED job: its error JSON (or its message as one) with the {@code jobId}, marked
-     * {@code mutationOutcomeUnknown} when the job's failure carries a marker.
+     * {@code mutationCommitted} or {@code mutationOutcomeUnknown} when the job's failure carries a marker.
      *
      * @param failed the snapshot of the failed job
      * @return error result JSON
@@ -221,7 +250,12 @@ public final class BackgroundJobPolling
         String error = failed.getErrorMessage();
         String answer = ToolResult.isErrorPayload(error) ? withJobId(error, failed.getId())
             : ToolResult.error(error).put(KEY_JOB_ID, failed.getId()).toJson();
-        return failed.getErrorMarker() == null ? answer : MutationMarkers.markErrorWithUnknownMutationOutcome(answer);
+        if (failed.getErrorMarker() == null)
+        {
+            return answer;
+        }
+        return ToolResult.KEY_MUTATION_COMMITTED.equals(failed.getErrorMarker())
+            ? MutationMarkers.markErrorAfterMutation(answer) : MutationMarkers.markErrorWithUnknownMutationOutcome(answer);
     }
 
     private static String withJobId(String errorJson, String jobId)

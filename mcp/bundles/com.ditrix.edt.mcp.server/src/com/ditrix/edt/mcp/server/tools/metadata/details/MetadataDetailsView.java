@@ -20,7 +20,6 @@ import com.ditrix.edt.mcp.server.utils.ConfigurationRoot;
 import com.ditrix.edt.mcp.server.utils.ExtensionOriginUtils;
 import com.ditrix.edt.mcp.server.utils.ExtensionServices;
 import com.ditrix.edt.mcp.server.utils.FormElementWriter;
-import com.ditrix.edt.mcp.server.utils.FormKindTokens;
 import com.ditrix.edt.mcp.server.utils.FormMemberAddress;
 import com.ditrix.edt.mcp.server.utils.FormStructureReader;
 import com.ditrix.edt.mcp.server.utils.MetadataNodeResolver;
@@ -93,9 +92,7 @@ final class MetadataDetailsView
         }
 
         // A FQN that addresses a FORM ITSELF (Type.Object.Form.FormName or CommonForm.FormName)
-        // renders the form's STRUCTURE (items / attributes / commands) via the cross-model hop
-        // (FormStructureReader). Form MEMBERS use their own create/modify/delete FQNs; this branch
-        // is for the whole form.
+        // renders the form's STRUCTURE; its members and handlers render from their own FQNs below.
         String formPath = FormMemberAddress.parseFormPath(MetadataTypeUtils.normalizeFqn(fqn));
         if (formPath != null)
         {
@@ -137,18 +134,41 @@ final class MetadataDetailsView
     private static void appendForm(String fqn, StringBuilder sb, List<String[]> failures, RenderContext ctx,
         String formPath)
     {
-        String formStructure = FormDetails.renderFormStructure(ctx.scope, ctx.bmModel, formPath, ctx.effectiveLanguage);
+        String formStructure = FormDetails.renderFormStructure(ctx, formPath);
         if (formStructure == null)
         {
-            // A form that is not there (never created, or deleted) says so; only a form that exists
-            // without a content model gets the content-model reason (#1149).
-            boolean absent = ctx.scope != null && FormStructureReader.resolveMdForm(ctx.scope, formPath) == null;
-            failures.add(new String[] { fqn, absent ? FormDetails.formRootNotFoundReason(formPath)
-                : "the form has no editable content model (it may " //$NON-NLS-1$
-                    + "be empty, an ordinary/legacy form, or not yet built)" }); //$NON-NLS-1$
+            failures.add(new String[] { fqn, unreadableFormReason(ctx, formPath) });
             return;
         }
         sb.append(formStructure);
+        sb.append(SECTION_SEPARATOR);
+    }
+
+    /**
+     * A form that is not there (never created, or deleted) says so; only a form that exists without a
+     * content model gets the content-model reason (#1149).
+     */
+    private static String unreadableFormReason(RenderContext ctx, String formPath)
+    {
+        boolean absent = ctx.scope != null && FormStructureReader.resolveMdForm(ctx.scope, formPath) == null;
+        return absent ? FormDetails.formRootNotFoundReason(formPath)
+            : "the form has no editable content model (it may " //$NON-NLS-1$
+                + "be empty, an ordinary/legacy form, or not yet built)"; //$NON-NLS-1$
+    }
+
+    /** Renders a form member or a handler; its miss is a failure row, never the owning object's details (#343). */
+    private static void appendFormMember(String fqn, StringBuilder sb, List<String[]> failures, RenderContext ctx,
+        String normFqn, FormElementWriter.FormMemberRef ref)
+    {
+        String[] refusal = new String[1];
+        String rendered = FormDetails.renderFormMember(ctx, normFqn, ref, refusal);
+        if (rendered == null)
+        {
+            failures.add(new String[] { fqn,
+                refusal[0] != null ? refusal[0] : unreadableFormReason(ctx, ref.formPath) });
+            return;
+        }
+        sb.append(rendered);
         sb.append(SECTION_SEPARATOR);
     }
 
@@ -168,27 +188,12 @@ final class MetadataDetailsView
             return;
         }
 
-        // A FORM MEMBER FQN must not fall through to resolveObject either: like the predefined-item
-        // branch above, resolveObject reads only the first two segments, so it would silently render
-        // the OWNING object's details for an address the caller meant as a member - and would do so
-        // whatever the kind segment said, which is the very thing issue #343 is about. The member view
-        // lives behind assignable=true, so say that instead of answering about something else.
-        FormElementWriter.FormMemberRef defaultMemberRef =
-            FormMemberAddress.parse(MetadataTypeUtils.normalizeFqn(fqn));
-        if (defaultMemberRef != null)
+        // A FORM MEMBER FQN must not fall through to resolveObject either: that reads only the first two
+        // segments, so it would render the OWNING object for the member's address (issue #343).
+        FormElementWriter.FormMemberRef memberRef = FormMemberAddress.parse(normFqnForPredefined);
+        if (memberRef != null)
         {
-            // A HANDLER address is not renderable by either view (the assignable view never renders
-            // handlers), so it must not be told to retry there - the form's structure is what lists
-            // handlers.
-            boolean handlerRef = FormKindTokens.isHandlerToken(defaultMemberRef.kindToken);
-            failures.add(new String[] { fqn, "this addresses a form " //$NON-NLS-1$
-                + (handlerRef ? "event HANDLER, which this tool renders as part of the form's " //$NON-NLS-1$
-                    + "structure - read the form's own FQN ('" + defaultMemberRef.formPath + "')" //$NON-NLS-1$ //$NON-NLS-2$
-                    : "MEMBER, whose properties render with assignable=true (which also names the " //$NON-NLS-1$
-                        + "kind when the FQN's kind segment is wrong); the whole form's structure " //$NON-NLS-1$
-                        + "renders from the form's own FQN ('" + defaultMemberRef.formPath + "')") //$NON-NLS-1$ //$NON-NLS-2$
-                + ". Rendering the owning object's details instead would answer about something " //$NON-NLS-1$
-                + "else." }); //$NON-NLS-1$
+            appendFormMember(fqn, sb, failures, ctx, normFqnForPredefined, memberRef);
             return;
         }
         appendResolvedObject(fqn, sb, failures, ctx, content);
@@ -239,6 +244,8 @@ final class MetadataDetailsView
             && ExtensionServices.isAdopted(referenced.object))
         {
             sb.append(MetadataFormatterRegistry.format(referenced.object, ctx.full, ctx.effectiveLanguage, ctx.project));
+            appendOrigin(sb, referenced.object, ctx);
+            sb.append(SECTION_SEPARATOR);
             return;
         }
         failures.add(new String[] { fqn, MetadataResolution.memberAddressReason(ctx.scope, normalizedFqn) });
@@ -289,19 +296,7 @@ final class MetadataDetailsView
         // the template/DCS branch above, the package's own properties - namespace, comment, synonym -
         // stay useful, so this augments rather than replaces the generic render).
         if (content.xdto() != null) { sb.append(content.xdto()); }
-        // ORIGIN footer: core / core (adopted) / extension. For a base
-        // configuration this is always "core"; for an extension it distinguishes
-        // an adopted base object from one the extension itself owns.
-        String origin = ExtensionOriginUtils.originLabel(mdObject.getObjectBelonging(),
-            ctx.isExtensionProject, ctx.scope.isExternalObjects());
-        sb.append("\n**Origin:** ").append(origin); //$NON-NLS-1$
-        if (ExtensionOriginUtils.ORIGIN_ADOPTED.equals(origin))
-        {
-            // An adopted copy holds only what the extension adopted or added, yet renders like a whole
-            // object: say so, and where the rest is read.
-            sb.append(adoptedCopyNote(ExtensionOriginUtils.baseProjectName(ctx.project)));
-        }
-        sb.append("\n"); //$NON-NLS-1$
+        appendOrigin(sb, mdObject, ctx);
         // Present only for an object vendor support locks, so an agent sees it before writing (#642).
         sb.append(VendorSupportGuard.detailsLine(mdObject, ctx.scope));
         sb.append(SECTION_SEPARATOR);
@@ -319,5 +314,32 @@ final class MetadataDetailsView
             + "read the object in the base project " //$NON-NLS-1$
             + (baseProjectName != null ? "'" + baseProjectName + "' " : "") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + "for the rest."; //$NON-NLS-1$
+    }
+
+    static void appendOrigin(StringBuilder sb, MdObject mdObject, RenderContext ctx)
+    {
+        String origin = ExtensionOriginUtils.originLabel(mdObject.getObjectBelonging(),
+            ctx.isExtensionProject, ctx.scope.isExternalObjects());
+        sb.append("\n**Origin:** ").append(origin); //$NON-NLS-1$
+        if (ExtensionOriginUtils.ORIGIN_ADOPTED.equals(origin))
+        {
+            // An adopted copy holds only what the extension adopted or added, yet renders like a whole
+            // object: say so, and where the rest is read.
+            sb.append(adoptedCopyNote(ExtensionOriginUtils.baseProjectName(ctx.project)));
+        }
+        sb.append("\n"); //$NON-NLS-1$
+        if (ctx.adopters != null && ExtensionOriginUtils.ORIGIN_CORE.equals(origin))
+        {
+            var copies = ctx.adopters.lookup(mdObject);
+            if (!copies.getAdopters().isEmpty())
+            {
+                sb.append("**Adopted copies:** Read this object separately in ")
+                    .append(String.join(", ", copies.getAdopters())).append(".\n");
+            }
+            if (!copies.isComplete())
+            {
+                sb.append("**Extension coverage incomplete:** ").append(copies.getFailureReason()).append(".\n");
+            }
+        }
     }
 }

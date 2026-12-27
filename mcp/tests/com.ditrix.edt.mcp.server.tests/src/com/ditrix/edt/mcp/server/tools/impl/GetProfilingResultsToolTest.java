@@ -117,7 +117,7 @@ public class GetProfilingResultsToolTest
         while (root != null && !Files.isRegularFile(root.resolve("tests/e2e/tools_list.golden.json"))) { root = root.getParent(); }
         assertNotNull("Repository root with the committed golden", root);
         var golden = JsonParser.parseString(Files.readString(root.resolve("tests/e2e/tools_list.golden.json"))).getAsJsonArray();
-        for (com.ditrix.edt.mcp.server.tools.IMcpTool actual : List.of(tool, new StopProfilingTool(), new ManageProfilingResultsTool()))
+        for (com.ditrix.edt.mcp.server.tools.IMcpTool actual : List.of(tool, new ProfilingTool(), new ManageProfilingResultsTool()))
         {
             var entry = java.util.stream.StreamSupport.stream(golden.spliterator(), false)
                 .map(com.google.gson.JsonElement::getAsJsonObject)

@@ -132,5 +132,5 @@ their state (for example `Project is building: stage ..., model sync active`). N
   Missing services or unreadable natures do not prove a project is plain.
 - A named BM-model project that EDT has never STARTED (no DtProject) is refused. Clean-all skips such projects, names
   them in the message; they are left out of `projectsCleaned`.
-- Read results with `get_problem_summary` or `get_project_errors`. This rebuild changes workspace state,
+- Read results with `get_project_errors` or `get_project_errors`. This rebuild changes workspace state,
   not tracked source files.

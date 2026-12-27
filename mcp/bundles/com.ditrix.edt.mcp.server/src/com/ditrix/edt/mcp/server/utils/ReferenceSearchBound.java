@@ -6,7 +6,7 @@
 
 package com.ditrix.edt.mcp.server.utils;
 
-import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 
@@ -23,7 +23,7 @@ import org.eclipse.core.runtime.NullProgressMonitor;
  * reference collected under that cap paid a parse of its module to resolve its line.
  * <p>
  * Only the diagnostic {@code find_references} path is bounded. The strict scans that guard a mutation
- * ({@code delete_metadata}, {@code clone_metadata_object}) run {@link #unbounded()}: a search stopped by
+ * ({@code delete_metadata}, {@code clone_metadata}) run {@link #unbounded()}: a search stopped by
  * a clock could otherwise turn an unseen reference into "no references", which their fail-closed
  * contract forbids.
  * <p>
@@ -39,7 +39,9 @@ public final class ReferenceSearchBound
         /** One reference more than the limit was collected: more exist, the total is unknown. */
         LIMIT,
         /** The time budget ran out: more may exist, the total is unknown. */
-        TIME_BUDGET
+        TIME_BUDGET,
+        /** The job of the search was cancelled. */
+        CANCELLED
     }
 
     /** Default {@code limit} of {@code find_references}. */
@@ -48,52 +50,51 @@ public final class ReferenceSearchBound
     /** Upper clamp of {@code find_references}'s {@code limit}. */
     public static final int MAX_LIMIT = 500;
 
-    /**
-     * Wall-clock budget of one {@code find_references} call, counted from the call's start, so the
-     * search-scope settle is paid out of it: {@link ServerTiming#CLIENT_ANSWER_BUDGET_MS}. The budget cannot
-     * preempt a single module parse already under way, so a call may overrun it by that one parse.
-     */
-    public static final long TIME_BUDGET_MS = ServerTiming.CLIENT_ANSWER_BUDGET_MS;
-
     private static final ReferenceSearchBound UNBOUNDED =
-        new ReferenceSearchBound(false, Integer.MAX_VALUE, 0L, 0L, () -> 0L);
+        new ReferenceSearchBound(false, Integer.MAX_VALUE, 0L, () -> 0L, () -> false);
 
     private final boolean bounded;
     private final int limit;
     private final long budgetMillis;
-    private final long deadlineNanos;
-    private final LongSupplier nanoClock;
+    private final BoundedJob.Deadline deadline;
+    private final BooleanSupplier cancelled;
     private StopReason stopReason = StopReason.NONE;
 
-    private ReferenceSearchBound(boolean bounded, int limit, long budgetMillis, long deadlineNanos,
-        LongSupplier nanoClock)
+    private ReferenceSearchBound(boolean bounded, int limit, long budgetMillis, LongSupplier nanoClock,
+        BooleanSupplier cancelled)
     {
         this.bounded = bounded;
         this.limit = limit;
         this.budgetMillis = budgetMillis;
-        this.deadlineNanos = deadlineNanos;
-        this.nanoClock = nanoClock;
+        this.deadline = new BoundedJob.Deadline(budgetMillis, nanoClock);
+        this.cancelled = cancelled;
     }
 
-
+    /** {@link #of(int, long, LongSupplier, BooleanSupplier)} for a search nothing cancels. */
+    public static ReferenceSearchBound of(int limit, long budgetMillis, LongSupplier nanoClock)
+    {
+        return of(limit, budgetMillis, nanoClock, () -> false);
+    }
 
     /**
-     * A bound whose time budget starts now on the given clock.
+     * A bound whose time budget starts now on the given clock. The budget cannot preempt a single module parse
+     * already under way, so a search may overrun it by that one parse.
      *
      * @param limit the number of references the search reports; at least 1
      * @param budgetMillis the wall-clock budget, counted from this call
      * @param nanoClock a monotonic nanosecond clock ({@link System#nanoTime} in production)
+     * @param cancelled whether the search was cancelled
      * @return the bound
      */
-    public static ReferenceSearchBound of(int limit, long budgetMillis, LongSupplier nanoClock)
+    public static ReferenceSearchBound of(int limit, long budgetMillis, LongSupplier nanoClock,
+        BooleanSupplier cancelled)
     {
         if (limit < 1)
         {
             throw new IllegalArgumentException("a bounded reference search reports at least 1 reference, got " //$NON-NLS-1$
                 + limit);
         }
-        long deadline = nanoClock.getAsLong() + TimeUnit.MILLISECONDS.toNanos(budgetMillis);
-        return new ReferenceSearchBound(true, limit, budgetMillis, deadline, nanoClock);
+        return new ReferenceSearchBound(true, limit, budgetMillis, nanoClock, cancelled);
     }
 
     /** The bound of a strict scan: it never stops early. */
@@ -144,16 +145,36 @@ public final class ReferenceSearchBound
         }
         if (!timeLeft())
         {
-            stopReason = StopReason.TIME_BUDGET;
+            stopReason = cancelled.getAsBoolean() ? StopReason.CANCELLED : StopReason.TIME_BUDGET;
             return true;
         }
         return false;
     }
 
-    /** @return whether the time budget lasts; unlike {@link #shouldStop} this never stops the search */
+    /** @return whether the search was cancelled, noticed by a poll or not */
+    public boolean isCancelled()
+    {
+        return bounded && cancelled.getAsBoolean();
+    }
+
+    /** @return whether the search may work on: not cancelled and in time; unlike {@link #shouldStop} it stops nothing */
     public boolean timeLeft()
     {
-        return !bounded || nanoClock.getAsLong() - deadlineNanos < 0;
+        return !bounded || !cancelled.getAsBoolean() && deadline.remainingMs() > 0L;
+    }
+
+    /**
+     * A copy of this bound's deadline, for a wait that cannot poll the bound.
+     *
+     * @return the deadline; an unbounded search has none
+     */
+    public BoundedJob.Deadline deadline()
+    {
+        if (!bounded)
+        {
+            throw new IllegalStateException("an unbounded search has no deadline"); //$NON-NLS-1$
+        }
+        return deadline.copy();
     }
 
     /**

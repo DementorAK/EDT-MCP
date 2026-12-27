@@ -9,6 +9,7 @@ import static org.junit.Assert.*;
 
 import com.ditrix.edt.mcp.server.tools.metadata.clone.ClonePreview;
 import com.ditrix.edt.mcp.server.tools.metadata.clone.CloneValidation;
+import com.ditrix.edt.mcp.server.tools.metadata.clone.CloneSetProblems;
 import com.ditrix.edt.mcp.server.tools.metadata.clone.CloneProjects;
 import java.util.List;
 import java.util.Map;
@@ -17,8 +18,12 @@ import org.eclipse.emf.common.util.URI;
 import org.junit.Test;
 
 import com._1c.g5.v8.bm.core.BmUriUtil;
+import com._1c.g5.v8.dt.metadata.mdclass.Catalog;
+import com._1c.g5.v8.dt.metadata.mdclass.Configuration;
+import com._1c.g5.v8.dt.metadata.mdclass.MdClassFactory;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.utils.MetadataCloneDestination;
+import com.ditrix.edt.mcp.server.utils.PrefixRename;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -56,13 +61,13 @@ public class CloneMetadataObjectCrossProjectTest
         assertNull("Inside one project transfer keeps working",
             CloneProjects.targetRequestError("Base", true, "Base", List.of(selection)));
 
-        String viaExecute = new CloneMetadataObjectTool().execute(Map.of("projectName", "NoProject",
-            "fqn", "Catalog.Source", "targetProjectName", "NoTarget",
+        String viaExecute = new CloneMetadataTool().execute(Map.of("projectName", "NoProject",
+            "fqns", "[\"Catalog.Source\"]", "targetProjectName", "NoTarget",
             "transfer", "[{\"kind\":\"subsystem\",\"owner\":\"Subsystem.S\"}]"));
         assertTrue(viaExecute, ToolResult.isErrorPayload(viaExecute));
         assertTrue(viaExecute, viaExecute.contains("transfer is not supported"));
-        String blankViaExecute = new CloneMetadataObjectTool().execute(Map.of("projectName", "NoProject",
-            "fqn", "Catalog.Source", "targetProjectName", ""));
+        String blankViaExecute = new CloneMetadataTool().execute(Map.of("projectName", "NoProject",
+            "fqns", "[\"Catalog.Source\"]", "targetProjectName", ""));
         assertTrue(blankViaExecute, blankViaExecute.contains("targetProjectName is blank"));
     }
 
@@ -99,6 +104,24 @@ public class CloneMetadataObjectCrossProjectTest
         assertEquals("AccumulationRegister.Stock", json.getAsJsonArray("missingReferences").get(0).getAsString());
         assertTrue(result, json.get("error").getAsString().startsWith("Cannot clone 'Document.Order': "));
         assertFalse("A missing reference is final, not a stale source", result.contains("resync_to_disk"));
+    }
+
+    @Test
+    public void aMissingReferenceThatIsInTheSourceIsAdvisedForFqns()
+    {
+        Configuration source = MdClassFactory.eINSTANCE.createConfiguration();
+        Catalog units = MdClassFactory.eINSTANCE.createCatalog();
+        units.setName("Units");
+        source.getCatalogs().add(units);
+        List<String> references = List.of("AccumulationRegister.Stock", "Catalog.Units");
+        String result = ClonePreview.previewError("Document.Order", new IllegalStateException(
+            CloneSetProblems.missingRefusal(source, references, PrefixRename.NONE, missing(references).getMessage())));
+        JsonObject json = JsonParser.parseString(result).getAsJsonObject();
+        assertEquals(2, json.getAsJsonArray("missingReferences").size());
+        assertEquals("[\"Catalog.Units\"]", json.get("addToSet").toString());
+        String error = json.get("error").getAsString();
+        assertTrue(error, error.startsWith("Cannot clone 'Document.Order': "));
+        assertTrue(error, error.endsWith("add Catalog.Units to fqns, then preview again."));
     }
 
     private static MetadataCloneDestination.MissingReferences missing(List<String> references)

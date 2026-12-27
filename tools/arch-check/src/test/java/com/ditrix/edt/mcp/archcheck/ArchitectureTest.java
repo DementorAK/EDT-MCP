@@ -31,20 +31,9 @@ class ArchitectureTest
 {
     private static final String ROOT = "com.ditrix.edt.mcp.server"; //$NON-NLS-1$
 
-    private static final String TAGS_GROUPS_REASON =
-        "tags and groups are sibling features; shared code goes to a common base"; //$NON-NLS-1$
-
     static final ArchRule PACKAGE_CYCLES = classes().should(PackageCycleEdges.notCloseAPackageCycle(ROOT))
         .as("package dependencies form no cycle") //$NON-NLS-1$
         .because("a cycle ties every package on it into one unit that cannot change alone"); //$NON-NLS-1$
-
-    static final ArchRule TAGS_TO_GROUPS = noClasses().that().resideInAPackage(ROOT + ".tags..") //$NON-NLS-1$
-        .should().dependOnClassesThat().resideInAPackage(ROOT + ".groups..") //$NON-NLS-1$
-        .because(TAGS_GROUPS_REASON);
-
-    static final ArchRule GROUPS_TO_TAGS = noClasses().that().resideInAPackage(ROOT + ".groups..") //$NON-NLS-1$
-        .should().dependOnClassesThat().resideInAPackage(ROOT + ".tags..") //$NON-NLS-1$
-        .because(TAGS_GROUPS_REASON);
 
     private static JavaClasses classes;
 
@@ -76,7 +65,7 @@ class ArchitectureTest
     {
         noClasses().that().resideInAPackage(ROOT + ".ipc..") //$NON-NLS-1$
             .should().dependOnClassesThat().resideInAnyPackage("org.eclipse..", "org.osgi..", //$NON-NLS-1$ //$NON-NLS-2$
-                "com._1c..", "com.e1c..", ROOT + ".tags..", ROOT + ".groups..") //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                "com._1c..", "com.e1c..") //$NON-NLS-1$ //$NON-NLS-2$
             .because("ipc runs in the stdio bootstrap process, outside OSGi") //$NON-NLS-1$
             .check(classes);
     }
@@ -160,18 +149,6 @@ class ArchitectureTest
         JavaClasses one = new ClassFileImporter().importClasses(String.class);
         assertFalse(rule.allowEmptyShould(true).evaluate(one).hasViolation(),
             "edges from the previous evaluation leaked into this one"); //$NON-NLS-1$
-    }
-
-    @Test
-    void tagsDoNotDependOnGroups()
-    {
-        TAGS_TO_GROUPS.check(classes);
-    }
-
-    @Test
-    void groupsDoNotDependOnTags()
-    {
-        GROUPS_TO_TAGS.check(classes);
     }
 
     private static DescribedPredicate<JavaAccess<?>> workspaceRootGetProject()

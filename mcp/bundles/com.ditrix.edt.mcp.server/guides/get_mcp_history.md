@@ -5,7 +5,7 @@ Return this server's recorded **MCP call history** — the in-memory ring of req
 - Find your slow calls: `minDurationMs: 2000`.
 - Review only what failed: `status: "error"`.
 - Zoom into one tool: `tool: "get_metadata_details"` (substring, case-insensitive).
-- Inspect a specific exchange's raw payloads: `includeBodies: true` (see the PII note).
+- Inspect a specific exchange's raw payloads: `includeBodies: true` (they may contain sensitive data).
 
 ## How recording works
 History is an in-memory **ring buffer** (bounded; default 500 exchanges), configured in *Preferences → MCP Server → History*. When the ring is full the oldest exchange is evicted. If `recording` comes back `false` in the result, recording is switched off and the ring is not being filled — nothing to introspect until you enable it. The result always echoes `recording`, `bufferSize`, and `totalRecorded` (the live ring size) so an empty page is never ambiguous.
@@ -27,7 +27,7 @@ An interrupted call creates exactly one row when its signal response is sent: `i
 ## Bodies vs metadata
 By default records contain metadata: `timestampMs`, `method`, `tool`, `durationMs`, `status` (`ok`/`error`), and full payload sizes `requestChars` / `responseChars`. `includeBodies:true` adds `requestJson` / `responseJson`, each capped at 20000 characters plus a truncation marker. Status is classified from the complete delivered response before capping and preserved on background completion; filters and statistics use that stored classification. Capped bodies may not parse as JSON. Keep bodies off unless needed; they may contain sensitive data.
 
-For `set_infobase_credentials`, `create_infobase`, `git`, `ask_workmate` and `workmate_*` tools,
+For `set_infobase_credentials`, `create_infobase`, and `git`,
 the recorder replaces both bodies with `{}` before storing them, including for rejected
 calls and for `get_job_status` / `cancel_job` calls about their jobs. The original character counts, status and duration remain available.
 
@@ -51,7 +51,7 @@ A JSON result (`structuredContent`):
 ```
 (`stats` is present only with `includeStats: true`; `requestJson`/`responseJson` are added to each record only with `includeBodies: true`.)
 
-## PII note
+## Sensitive data
 With `includeBodies: true` other recorded bodies may include infobase data / personal data (e.g. a recorded `get_variables`, `evaluate_expression`, or `wait_for_break` response). Treat that output as sensitive. The default (metadata only) carries none of it.
 
 ## Errors (actionable)

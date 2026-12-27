@@ -1866,7 +1866,7 @@ def _exercise_nested_subsystem_delete(address, preview_only=False, force=False):
         assert_no_diff_rel(PROJECT_REL + "/" + _CONFIGURATION_MDO,
                            "nested create and preview must leave Configuration.mdo unchanged")
 
-        model = call("list_subsystems", {"projectName": PROJECT})
+        model = call("get_subsystems", {"projectName": PROJECT})
         assert_ok(model, "read back the unmodified subsystem tree after preview")
         assert_contains(model.text, _SUBSYSTEM_CHILD_FQN, "preview must keep the child in the model")
         return
@@ -1893,7 +1893,7 @@ def _exercise_nested_subsystem_delete(address, preview_only=False, force=False):
                         ctx="EDT must remove the deleted child's separate top-object file")
     assert_no_diff_rel(PROJECT_REL + "/" + _CONFIGURATION_MDO,
                        "nested delete must not rewrite Configuration.mdo")
-    after = call("list_subsystems", {"projectName": PROJECT})
+    after = call("get_subsystems", {"projectName": PROJECT})
     assert_ok(after, "read the subsystem tree after deleting the child")
     assert_not_contains(after.text, "E2EDelChild", "the child must also be absent from the model")
     assert_contains(after.text, _SUBSYSTEM_PARENT_FQN, "the parent must remain in the model")
@@ -1923,7 +1923,7 @@ def test_missing_nested_subsystem_explains_the_whole_chain():
     address = "Subsystem.Subsystem.Subsystem.E2ENoSuchDeleteChild"
     result = call("delete_metadata", {"projectName": PROJECT, "fqn": address, "confirm": True})
     error = assert_error(result, "a missing nested subsystem must be refused")
-    assert_error_quality(error, names=[address], suggests=["list_subsystems"])
+    assert_error_quality(error, names=[address], suggests=["get_subsystems"])
     assert_contains(error, "Subsystem.<Parent>.Subsystem.<Child>", "the error must teach the chain grammar")
     assert_not_contains(error, "Any node create_metadata can address", "remove the old false promise")
     assert_no_diff("a missing nested-subsystem delete must write nothing")
@@ -1988,7 +1988,7 @@ def _exercise_subsystem_parent_cascade(nested_parent):
     for fqn, _, _ in descendants:
         assert_contains(preview.structured.get("message", ""), fqn,
                         "the preview message must disclose every nested descendant by chain FQN")
-    before = call("list_subsystems", {"projectName": PROJECT})
+    before = call("get_subsystems", {"projectName": PROJECT})
     assert_ok(before, "read the tree preserved by the preview")
     assert_contains(before.text, parent_fqn, "preview must preserve the parent in the model")
     for fqn, _, _ in descendants:
@@ -2010,7 +2010,7 @@ def _exercise_subsystem_parent_cascade(nested_parent):
     poll_disk_path_gone(parent_folder, ctx="EDT must remove the deleted parent's folder")
     for _, folder, _ in descendants:
         poll_disk_path_gone(folder, ctx="EDT must remove every descendant folder")
-    after = call("list_subsystems", {"projectName": PROJECT})
+    after = call("get_subsystems", {"projectName": PROJECT})
     assert_ok(after, "read the subsystem tree after the cascade")
     assert_not_contains(after.text, parent_name, "the parent must be absent from the model")
     for _, _, name in descendants:

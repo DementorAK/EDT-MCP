@@ -15,7 +15,6 @@ import com.ditrix.edt.mcp.server.protocol.McpConstants;
 import com.ditrix.edt.mcp.server.host.HeadlessLifetime;
 import com.ditrix.edt.mcp.server.history.McpCallHistory;
 import com.ditrix.edt.mcp.server.protocol.jsonrpc.JsonRpcRequest;
-import com.ditrix.edt.mcp.server.tools.McpToolRegistry;
 import com.ditrix.edt.mcp.server.utils.EdtDialogs;
 import com.ditrix.edt.mcp.server.host.Log;
 import com.google.gson.JsonSyntaxException;
@@ -54,13 +53,7 @@ public class McpProtocolHandler
      */
     public McpProtocolHandler()
     {
-        this("true".equalsIgnoreCase(System.getenv("EDT_MCP_GUIDED_WORKFLOWS")) //$NON-NLS-1$ //$NON-NLS-2$
-            ? new GuidedWorkflows(McpToolRegistry.getInstance()) : null);
-    }
-
-    McpProtocolHandler(GuidedWorkflows guidedWorkflows)
-    {
-        router = new McpRequestRouter(guidedWorkflows, clientCapabilities);
+        router = new McpRequestRouter(clientCapabilities);
     }
 
     /**
@@ -229,7 +222,7 @@ public class McpProtocolHandler
      * <p>
      * It deliberately does NOT live in the HTTP handler: requests also arrive through
      * the in-process bridge, and counting them at the transport made the status bar
-     * stand still while Workmate was driving tool after tool. Package-private and
+     * stand still while an in-process caller was driving tool after tool. Package-private and
      * overridable so the guard around it is unit-testable; a missing plugin context
      * (shutdown race, headless test) is tolerated exactly like the recorder above.
      */

@@ -6,7 +6,7 @@
 package com.ditrix.edt.mcp.server.tools.metadata.clone;
 
 import static com.ditrix.edt.mcp.server.tools.base.AbstractMetadataWriteTool.unwrapCauseMessage;
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataSetTool.NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.NAME;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -97,7 +97,7 @@ final class CloneSetWrite
             Captured current = CloneSetCapture.capture(tx, s, projectName, targetName, request);
             if (!ContentHash.matches(current.fingerprint.toString(), request.expectedHash()))
             {
-                throw new IllegalArgumentException("Preview scope changed. Run clone_metadata_set without "
+                throw new IllegalArgumentException("Preview scope changed. Run clone_metadata without "
                     + "confirm again with the same arguments, then use its new contentHash.");
             }
             WriteScope.recordUndeterminable("native copy may write external files before failure",

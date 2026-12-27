@@ -244,8 +244,8 @@ def test_subsystem_content_reject_subsystem_member():
 @e2e_test(tool="modify_metadata", kind="write")
 def test_subsystem_content_on_a_missing_chain_teaches_how_subsystems_are_addressed():
     # A nested chain under the fixture's Subsystem.Subsystem that names no subsystem is refused BY
-    # NAME, with the "subsystem not found" get_subsystem_content gives for the same address (#708,
-    # SubsystemUtils.notFoundMessage): the chain form and list_subsystems, which lists the existing
+    # NAME, with the "subsystem not found" get_subsystems gives for the same address (#708,
+    # SubsystemUtils.notFoundMessage): the chain form and get_subsystems, which lists the existing
     # ones in that form. get_metadata_objects is not named any more - it lists top-level subsystems
     # only, so it cannot find a nested chain. No unit test reaches this call site (it sits inside
     # executeOnUiThread, which needs a live project): this test is its pin.
@@ -257,7 +257,7 @@ def test_subsystem_content_on_a_missing_chain_teaches_how_subsystems_are_address
     e = assert_error(r, "a content payload on a nested chain that names no subsystem")
     assert_error_quality(e, names=[fqn],
                          suggests=["Subsystem not found", "'Subsystem.<Parent>.Subsystem.<Child>'",
-                                   "list_subsystems lists the existing ones"],
+                                   "get_subsystems lists the existing ones"],
                          ctx="the refusal names the address and teaches the chain")
     assert_not_contains(e, "get_metadata_objects",
                         "the refusal must not send the caller to a tool that lists top-level "
@@ -391,7 +391,7 @@ def test_subsystem_properties_on_a_nested_subsystem():
         "a Russian chain is reported in its canonical English form: %r" % (r.structured,)
     poll_disk_lacks(child_mdo, help_flag,
                     ctx="includeHelpInContents=false must land in the CHILD's own .mdo")
-    model = call("get_subsystem_content", {"projectName": PROJECT, "subsystemFqn": child_fqn})
+    model = call("get_subsystems", {"projectName": PROJECT, "subsystemFqn": child_fqn})
     assert_ok(model, "read the nested subsystem back from the model")
     assert_contains(model.text, "Include In Command Interface | No",
                     "the model must hold the flag the write set, not only the file")
@@ -426,7 +426,7 @@ def test_subsystem_properties_on_a_missing_chain_teaches_how_subsystems_are_addr
     e = assert_error(r, "properties on a nested chain that names no subsystem")
     assert_error_quality(e, names=[fqn],
                          suggests=["Subsystem not found", "'Subsystem.<Parent>.Subsystem.<Child>'",
-                                   "list_subsystems lists the existing ones"],
+                                   "get_subsystems lists the existing ones"],
                          ctx="the refusal names the address and teaches the chain")
     assert_not_contains(e, "Node not found",
                         "a nested chain is refused by the subsystem text, not the generic one")

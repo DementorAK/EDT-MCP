@@ -21,7 +21,6 @@ public class GetClientUiToolTest
     {
         assertEquals("get_client_ui", tool.getName());
         assertEquals(ResponseType.JSON, tool.getResponseType());
-        assertTrue(tool.returnsInfobaseData());
         String schema = tool.getInputSchema();
         for (String name : List.of("applicationId", "launchConfigurationName", "window", "table", "columns", "includeHidden", "limit"))
         {

@@ -46,15 +46,15 @@ import com.e1c.g5.dt.applications.IApplicationManager;
  * Creates a 1C:EDT runtime-client launch configuration (thin / thick / web client).
  *
  * <p>The same configuration is usable for BOTH run and debug: run vs debug is the launch
- * <em>mode string</em> passed to {@code launch} / {@code run_yaxunit_tests}, never a
+ * <em>mode string</em> passed to {@code launch}, never a
  * different config type or attribute. There is therefore no separate "debug configuration" type —
  * this one tool covers all launch / debug use-cases for runtime clients. (Attach-to-server configs
  * can also be created explicitly with clientType=attach.)
  *
  * <p>The created config carries a real {@code ATTR_APPLICATION_ID} (resolved from
  * {@link IApplicationManager} if the caller omits it) so it round-trips through
- * {@link ListConfigurationsTool} and is addressable by both name and
- * {@code projectName + applicationId} in {@code launch} / {@code run_yaxunit_tests}.
+ * {@link ListLaunchConfigsTool} and is addressable by both name and
+ * {@code projectName + applicationId} in {@code launch}.
  *
  * <p>Mirrors the recipe used by EDT's own
  * {@code AbstractRuntimeClientLaunchShortcut.createLaunchConfiguration} (decompiled from
@@ -309,8 +309,8 @@ public class CreateLaunchConfigTool implements IMcpTool
                 .put(McpKeys.APPLICATION_ID, effectiveApplicationId)
                 .put("type", LaunchConfigUtils.LAUNCH_CONFIG_TYPE_ID) //$NON-NLS-1$
                 .put("message", "Created '" + saved.getName() + "' (" + clientLabel //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-                    + ") for project '" + projectName + "'. Use launch or " //$NON-NLS-1$ //$NON-NLS-2$
-                    + "run_yaxunit_tests with launchConfigurationName='" + saved.getName() //$NON-NLS-1$
+                    + ") for project '" + projectName + "'. Use launch " //$NON-NLS-1$ //$NON-NLS-2$
+                    + "with launchConfigurationName='" + saved.getName() //$NON-NLS-1$
                     + "' to launch it."); //$NON-NLS-1$
             putAutomatedTesting(result, testingOverrides, saved);
             return result.toJson();
@@ -691,7 +691,7 @@ public class CreateLaunchConfigTool implements IMcpTool
             if (existing != null)
             {
                 return NameResolution.error(ToolResult.error("A launch configuration named '" + nameParam //$NON-NLS-1$
-                    + "' already exists. Use list_configurations to see existing configs, " //$NON-NLS-1$
+                    + "' already exists. Use list_launch_configs to see existing configs, " //$NON-NLS-1$
                     + "or omit 'name' to auto-generate a unique name.").toJson()); //$NON-NLS-1$
             }
             return NameResolution.name(nameParam);

@@ -32,7 +32,7 @@ public class ToolAnnotationClassifierTest
             "delete_metadata",
             "update_database",
             "infobase_sessions",
-            "rename_metadata_object",
+            "move_methods", "rename_metadata_object",
             "delete_project",
             "cancel_job" })
         {
@@ -90,7 +90,6 @@ public class ToolAnnotationClassifierTest
             "list_projects",
             "read_module_source",
             "search_in_code",
-            "semantic_search",
             "find_references",
             "validate_query" })
         {

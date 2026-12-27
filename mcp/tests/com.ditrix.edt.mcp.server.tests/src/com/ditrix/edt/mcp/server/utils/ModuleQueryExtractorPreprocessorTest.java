@@ -130,7 +130,7 @@ public class ModuleQueryExtractorPreprocessorTest
             String message = e.getMessage();
             assertTrue(message, message.contains("syntax error at line 9"));
             assertTrue(message, message.contains("Method 'хВОСТ' in the stored BSL module was found in saved source at lines 13-15"));
-            assertTrue(message, message.contains("read_method_source"));
+            assertTrue(message, message.contains("read_module_source"));
             assertTrue(message, message.contains("- Хвост"));
         }
     }

@@ -24,11 +24,9 @@ import org.junit.Before;
 import org.junit.Test;
 
 import com._1c.g5.v8.dt.core.platform.IBmModelManager;
-import com._1c.g5.v8.dt.core.platform.IDtProject;
 import com._1c.g5.v8.dt.core.platform.IDtProjectManager;
 import com._1c.g5.v8.dt.validation.marker.IMarkerManager;
 import com.ditrix.edt.mcp.server.Activator;
-import com.ditrix.edt.mcp.server.utils.ProjectContext;
 import com.e1c.g5.v8.dt.check.ICheckScheduler;
 import com.e1c.g5.v8.dt.check.qfix.IFixManager;
 import com.e1c.g5.v8.dt.check.settings.ICheckRepository;
@@ -44,7 +42,6 @@ public class SiblingContextReasonTest
     private Activator activator;
     private IProject project;
     private IProjectDescription description;
-    private ProjectContext context;
 
     @Before
     public void setUp() throws Exception
@@ -68,10 +65,6 @@ public class SiblingContextReasonTest
         when(activator.getMarkerManager()).thenReturn(mock(IMarkerManager.class));
         when(activator.getFixManager()).thenReturn(mock(IFixManager.class));
         when(activator.getCheckRepository()).thenReturn(mock(ICheckRepository.class));
-        Constructor<ProjectContext> constructor =
-            ProjectContext.class.getDeclaredConstructor(String.class, IProject.class);
-        constructor.setAccessible(true);
-        context = constructor.newInstance("Demo", project);
     }
 
     @After
@@ -81,70 +74,11 @@ public class SiblingContextReasonTest
     }
 
     @Test
-    public void getTranslationProjectInfoWiresTheSharedContextReason() throws Exception
-    {
-        assertContextReason(new GetTranslationProjectInfoTool().execute(projectParams(), ignored -> context),
-            "Not an EDT project: Demo.");
-        makePlain();
-        assertEquals("Not an EDT project: Demo",
-            error(new GetTranslationProjectInfoTool().execute(projectParams(), ignored -> context)));
-    }
-
-    @Test
-    public void translateConfigurationWiresTheSharedContextReason() throws Exception
-    {
-        assertContextReason(new TranslateConfigurationTool().execute(translationParams(), ignored -> context),
-            "Not an EDT project: Demo.");
-        makePlain();
-        assertEquals("Not an EDT project: Demo",
-            error(new TranslateConfigurationTool().execute(translationParams(), ignored -> context)));
-    }
-
-    @Test
     public void revalidateObjectsWiresTheSharedContextReason() throws Exception
     {
         assertContextReason(revalidationError(), "Not an EDT project: Demo.");
         makePlain();
         assertEquals("Not an EDT project: Demo", error(revalidationError()));
-    }
-
-    @Test
-    public void generateTranslationStringsWiresTheReasonWithoutContradictoryRetryAdvice()
-    {
-        String json = new GenerateTranslationStringsTool().execute(translationParams(), ignored -> context);
-        assertContextReason(json, "EDT has not yet resolved an IDtProject for: Demo.");
-        assertFalse(error(json), error(json).toLowerCase().contains("please retry"));
-        assertFalse(error(json), error(json).contains("may still be indexing"));
-    }
-
-    @Test
-    public void generateTranslationStringsKeepsItsOriginalTextWithoutAContextReason()
-    {
-        when(activator.getDtProjectManager()).thenReturn(null);
-        assertEquals("EDT has not yet resolved an IDtProject for: Demo. "
-            + "The project may still be indexing \u2014 please retry.",
-            error(new GenerateTranslationStringsTool().execute(translationParams(), ignored -> context)));
-    }
-
-    @Test
-    public void generateTranslationStringsAnswersAMissingLanguageToolInlineEvenWithoutAWait()
-    {
-        // The job mode (#1080) starts only after every refusal: waitSeconds=0 still gets the refusal, not a jobId.
-        when(activator.getDtProjectManager().getDtProject(project)).thenReturn(mock(IDtProject.class));
-        Map<String, String> params = Map.of("projectName", "Demo", "targetLanguages", "[\"en\"]", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-            "waitSeconds", "0"); //$NON-NLS-1$ //$NON-NLS-2$
-        assertEquals("LanguageTool IGenerateTranslationStringsApi is not available. Install LanguageTool in EDT.", //$NON-NLS-1$
-            error(new GenerateTranslationStringsTool().execute(params, ignored -> context)));
-    }
-
-    @Test
-    public void generateTranslationStringsKeepsItsPlainProjectRefusal() throws Exception
-    {
-        makePlain();
-        when(project.hasNature(CONFIGURATION_NATURE)).thenReturn(false);
-        assertEquals("Not a V8 configuration project: Demo. This action must be run on the configuration "
-            + "project (V8ConfigurationNature), not on a dictionary storage project or extension.",
-            error(new GenerateTranslationStringsTool().execute(translationParams(), ignored -> context)));
     }
 
     @Test
@@ -172,16 +106,6 @@ public class SiblingContextReasonTest
         Field failure = services.getClass().getDeclaredField("error");
         failure.setAccessible(true);
         return (String)failure.get(services);
-    }
-
-    private static Map<String, String> projectParams()
-    {
-        return Map.of("projectName", "Demo");
-    }
-
-    private static Map<String, String> translationParams()
-    {
-        return Map.of("projectName", "Demo", "targetLanguages", "[\"en\"]");
     }
 
     private static String error(String json)

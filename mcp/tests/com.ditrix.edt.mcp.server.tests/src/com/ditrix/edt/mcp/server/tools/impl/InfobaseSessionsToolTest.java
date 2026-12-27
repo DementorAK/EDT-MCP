@@ -63,7 +63,6 @@ public class InfobaseSessionsToolTest
         assertEquals("infobase_sessions", tool.getName()); //$NON-NLS-1$
         assertEquals(InfobaseSessionsTool.NAME, tool.getName());
         assertEquals(ResponseType.JSON, tool.getResponseType());
-        assertTrue(tool.returnsInfobaseData());
         assertTrue(tool.getDescription().contains("get_tool_guide('infobase_sessions')")); //$NON-NLS-1$
         assertTrue(tool.getDescription().contains("Designer")); //$NON-NLS-1$
     }

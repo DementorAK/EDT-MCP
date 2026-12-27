@@ -55,6 +55,6 @@ public class ProjectImportValidationContainmentTest
         AllowedRoots.environment = name -> AllowedRoots.ENV.equals(name) ? "r=" + temporary.getRoot().toPath() : null;
         String contained = ProjectImportValidation.validateXmlDump(dump, null, null, new AtomicReference<>());
         assertTrue(contained, contained.contains("Subdirectories with a Configuration.xml: Linked, Sales."));
-        assertTrue(contained, contained.contains("pass importPath with /ExternalDataProcessors."));
+        assertTrue(contained, contained.contains("pass path with /ExternalDataProcessors."));
     }
 }

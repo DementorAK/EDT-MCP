@@ -5,8 +5,8 @@
  */
 package com.ditrix.edt.mcp.server.tools.metadata.clone;
 
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool.NAME;
-import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataObjectTool.TARGET_PROJECT_NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.NAME;
+import static com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool.TARGET_PROJECT_NAME;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -23,11 +23,14 @@ import com.ditrix.edt.mcp.server.utils.BmTransactions;
 import com.ditrix.edt.mcp.server.utils.CloneCallEvidence;
 import com.ditrix.edt.mcp.server.utils.ConsentPreview;
 import com.ditrix.edt.mcp.server.utils.ContentHash;
+import com.ditrix.edt.mcp.server.utils.MetadataAutoSort;
 import com.ditrix.edt.mcp.server.utils.MetadataCloneDestination;
 import com.ditrix.edt.mcp.server.utils.MetadataCloneEditors;
 import com.ditrix.edt.mcp.server.utils.MetadataClonePlan;
+import com.ditrix.edt.mcp.server.utils.MetadataOrdering;
 import com.ditrix.edt.mcp.server.utils.MetadataScope;
 import com.ditrix.edt.mcp.server.utils.NativeMetadataClone;
+import com.ditrix.edt.mcp.server.utils.PrefixRename;
 import com.ditrix.edt.mcp.server.utils.VendorSupportGuard;
 import com.ditrix.edt.mcp.server.utils.WriteScope;
 import com.google.gson.JsonArray;
@@ -61,9 +64,18 @@ record CrossClone(IProject source, IProject target, String projectName, String t
                 MetadataCloneDestination destination = state.destination();
                 MdObject object = state.object();
                 vendorCheck(destination.configuration, object, MetadataCloneDestination.effectiveName(object, newName));
-                return MetadataClonePlan.captureInto(destination,
-                    new MetadataClonePlan.Origin(source, sourceModel, state.sourceConfig(), object, sourceFs), newName,
-                    true);
+                try
+                {
+                    return MetadataClonePlan.captureInto(destination,
+                        new MetadataClonePlan.Origin(source, sourceModel, state.sourceConfig(), object, sourceFs),
+                        newName, true);
+                }
+                catch (MetadataCloneDestination.MissingReferences e)
+                {
+                    // A set takes no newName, so a renamed clone keeps the plain advice.
+                    throw newName != null ? e : CloneSetProblems.missingRefusal(state.sourceConfig(), e.references,
+                        PrefixRename.NONE, e.getMessage());
+                }
             });
         }
         catch (RuntimeException e)
@@ -114,7 +126,7 @@ record CrossClone(IProject source, IProject target, String projectName, String t
             new MetadataClonePlan.Origin(source, sourceModel, state.sourceConfig(), object, sourceFs), newName, false);
         if (!ContentHash.matches(current.fingerprint, expectedHash))
         {
-            throw new IllegalArgumentException("Preview scope changed. Run clone_metadata_object without "
+            throw new IllegalArgumentException("Preview scope changed. Run clone_metadata without "
                 + "confirm again with the same targetProjectName, then use its new contentHash.");
         }
         WriteScope.recordUndeterminable("native copy may write external files before failure",
@@ -140,6 +152,8 @@ record CrossClone(IProject source, IProject target, String projectName, String t
                 + "' in '" + targetName + "'. Inspect the destination and choose an unused name.");
         }
         CloneValidation.validateClone(object, clone, name, sourceNamespace);
+        MetadataOrdering.keepAutosorted(config, MetadataClonePlan.collection(config, object),
+            MetadataAutoSort.forAdditions(target));
         Set<String> exports = new LinkedHashSet<>(copier.attachedTopFqns());
         exports.add(created);
         exports.addAll(MetadataClonePlan.collectTopFqns(MetadataClonePlan.graph(clone)));

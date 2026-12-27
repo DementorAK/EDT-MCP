@@ -37,6 +37,11 @@ import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.EcoreFactory;
 import org.eclipse.emf.ecore.EcorePackage;
 import org.junit.Test;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import com._1c.g5.v8.dt.rights.IRightInfosService;
+import com._1c.g5.v8.dt.rights.model.RightsFactory;
+import com.ditrix.edt.mcp.server.utils.EdtAccess;
 
 import com._1c.g5.v8.dt.metadata.mdclass.Catalog;
 import com._1c.g5.v8.dt.metadata.mdclass.CatalogCodeType;
@@ -78,6 +83,71 @@ import com.google.gson.JsonPrimitive;
  */
 public class GetMetadataDetailsToolTest
 {
+    @Test
+    public void objectRightReadsDefaultsInBothDialectsAndPagesRoles() throws Exception
+    {
+        try (var fixture = new HeadlessReadFixture())
+        {
+            var tool = new GetMetadataDetailsTool();
+            var md = MdClassFactory.eINSTANCE;
+            var target = md.createCatalog();
+            target.setName("Товары");
+            target.getSynonym().put("en", "Goods");
+            fixture.config.getCatalogs().add(target);
+            var attribute = md.createCatalogAttribute();
+            attribute.setName("Price");
+            target.getAttributes().add(attribute);
+            var infos = mock(IRightInfosService.class);
+            when(EdtAccess.editors().getRightInfosService()).thenReturn(infos);
+            var rights = RightsFactory.eINSTANCE;
+            var read = rights.createRight();
+            read.setName("Read");
+            read.setNameRu("Чтение");
+            var view = rights.createRight();
+            view.setName("View");
+            when(infos.getEClassRights(target, target.eClass())).thenReturn(java.util.Set.of(read));
+            when(infos.getEClassRights(attribute, attribute.eClass())).thenReturn(java.util.Set.of(view));
+            for (String name : List.of("Sales", "Кассир"))
+            {
+                var role = md.createRole();
+                role.setName(name);
+                var matrix = rights.createRoleDescription();
+                matrix.setSetForNewObjects(name.equals("Sales"));
+                matrix.setSetForAttributesByDefault(name.equals("Кассир"));
+                role.setRights(matrix);
+                fixture.config.getRoles().add(role);
+            }
+            String first = fixture.callWindowed(tool, Map.of("objectFqns", "[\"Catalog.Товары\"]", "right", "Read", "limit", "1"));
+            fixture.assertWindowedReadsStayedOnCaller(false);
+            assertTrue(first, first.contains("**Roles:** 2 (showing 1-1 of 2; next page: offset=1)"));
+            assertTrue(first, first.contains("| Role.Sales | Read | allowed | set rights for new objects | no |"));
+            assertFalse(first, first.contains("Кассир"));
+            String second = fixture.call(tool, Map.of("objectFqns", "[\"Справочник.Товары\"]",
+                "right", "Чтение", "offset", "1"));
+            assertTrue(second, second.contains("| Role.Кассир | Read | denied | set rights for new objects | no |"));
+            assertFalse(second, second.contains("Sales"));
+            String member = fixture.call(tool, Map.of("objectFqns", "[\"Catalog.Товары.Attribute.Price\"]", "right", "View"));
+            assertTrue(member, member.contains("| Role.Кассир | View | allowed | set rights for attributes by default | no |"));
+            assertTrue(member, member.contains("| Role.Sales | View | denied | set rights for attributes by default | no |"));
+            String refused = fixture.call(tool, Map.of("objectFqns", "[\"Catalog.Goods\"]", "right", "Read"));
+            assertTrue(refused, refused.contains("Cannot resolve rights target 'Catalog.Goods'"));
+            target.setObjectBelonging(ObjectBelonging.ADOPTED);
+            String adopted = fixture.call(tool, Map.of("objectFqns", "[\"Catalog.Товары\"]", "right", "Read"));
+            assertTrue(adopted, adopted.contains("| Role.Sales | Read | denied | adoption default | no |"));
+        }
+    }
+
+    @Test
+    public void rightRequiresOneTargetAndExcludesOtherViews()
+    {
+        for (String key : List.of("assignable", "full", "controlledMismatches", "roleObjectOffset"))
+        {
+            String result = new GetMetadataDetailsTool().execute(Map.of("projectName", "Test",
+                "objectFqns", "[\"Catalog.Goods\"]", "right", "Read", key, key.equals("roleObjectOffset") ? "1" : "true"));
+            assertTrue(result, result.contains("Omit full, assignable, controlledMismatches and roleObjectOffset"));
+        }
+    }
+
     @Test
     public void testName()
     {
@@ -275,6 +345,22 @@ public class GetMetadataDetailsToolTest
      * With a project name the EmbeddedResource file name carries the project,
      * lower-cased, between the fixed prefix and the {@code .md} extension.
      */
+    @Test
+    public void testOnlyAnAbsentLimitLeavesThePageSizeToTheDefault()
+    {
+        assertEquals(0, GetMetadataDetailsTool.pageLimit(Map.of()));
+        for (String unusable : new String[] {"", "abc", "1.5"})
+        {
+            assertEquals(unusable, 0, GetMetadataDetailsTool.pageLimit(Map.of("limit", unusable)));
+        }
+        for (String least : new String[] {"-2147483648", "-2.147483648E9", "-1", "0", "1", "1.0"})
+        {
+            assertEquals(least, 1, GetMetadataDetailsTool.pageLimit(Map.of("limit", least)));
+        }
+        assertEquals(2, GetMetadataDetailsTool.pageLimit(Map.of("limit", "2")));
+        assertEquals(Integer.MAX_VALUE, GetMetadataDetailsTool.pageLimit(Map.of("limit", "2147483647")));
+    }
+
     @Test
     public void testResultFileNameIncludesLowerCasedProject()
     {
@@ -944,19 +1030,19 @@ public class GetMetadataDetailsToolTest
 
         assertTrue("must render the Properties section", md.contains("### Properties")); //$NON-NLS-1$ //$NON-NLS-2$
         assertTrue("methodName must be present", //$NON-NLS-1$
-            md.contains("Method Name") && md.contains("CommonModule.MyJob.Execute")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("use=true must render as Yes", md.contains("| Use | Yes |")); //$NON-NLS-1$ //$NON-NLS-2$
+            md.contains("| methodName | CommonModule.MyJob.Execute |")); //$NON-NLS-1$
+        assertTrue("use=true must render as Yes", md.contains("| use | Yes |")); //$NON-NLS-1$ //$NON-NLS-2$
         assertTrue("predefined=false must render as No, not be omitted", //$NON-NLS-1$
-            md.contains("| Predefined | No |")); //$NON-NLS-1$
+            md.contains("| predefined | No |")); //$NON-NLS-1$
         assertTrue("restartCountOnFailure must render its int value", //$NON-NLS-1$
-            md.contains("| Restart Count On Failure | 3 |")); //$NON-NLS-1$
+            md.contains("| restartCountOnFailure | 3 |")); //$NON-NLS-1$
         assertTrue("restartIntervalOnFailure must render its int value", //$NON-NLS-1$
-            md.contains("| Restart Interval On Failure | 60 |")); //$NON-NLS-1$
-        assertTrue("key must be present", md.contains("| Key | JobKey |")); //$NON-NLS-1$ //$NON-NLS-2$
+            md.contains("| restartIntervalOnFailure | 60 |")); //$NON-NLS-1$
+        assertTrue("key must be present", md.contains("| key | JobKey |")); //$NON-NLS-1$ //$NON-NLS-2$
         // No Schedule was set on this job, so its presence row must show the dash placeholder,
         // never a raw toString() dump of an absent/unresolvable cross-model object.
         assertTrue("an unset Schedule must render as the dash placeholder", //$NON-NLS-1$
-            md.contains("| Schedule | - |")); //$NON-NLS-1$
+            md.contains("| schedule | - |")); //$NON-NLS-1$
         // A reference set to a proxy of a missing file (eIsSet true) is not a schedule either.
         com._1c.g5.v8.dt.schedule.model.Schedule proxy =
             com._1c.g5.v8.dt.schedule.model.ScheduleFactory.eINSTANCE.createSchedule();
@@ -964,11 +1050,11 @@ public class GetMetadataDetailsToolTest
             com._1c.g5.v8.bm.core.BmUriUtil.createTopBmObjectUri("P", "ScheduledJob.Missing.Schedule")); //$NON-NLS-1$ //$NON-NLS-2$
         job.eSet(com._1c.g5.v8.dt.metadata.mdclass.MdClassPackage.Literals.SCHEDULED_JOB__SCHEDULE, proxy);
         assertTrue("a proxy of a missing file renders as the dash placeholder", //$NON-NLS-1$
-            TypeSpecificProperties.formatTypeSpecificProperties(job).contains("| Schedule | - |")); //$NON-NLS-1$
+            TypeSpecificProperties.formatTypeSpecificProperties(job).contains("| schedule | - |")); //$NON-NLS-1$
         job.eSet(com._1c.g5.v8.dt.metadata.mdclass.MdClassPackage.Literals.SCHEDULED_JOB__SCHEDULE,
             com._1c.g5.v8.dt.schedule.model.ScheduleFactory.eINSTANCE.createSchedule());
         assertTrue("a resolved Schedule renders as set", //$NON-NLS-1$
-            TypeSpecificProperties.formatTypeSpecificProperties(job).contains("| Schedule | set |")); //$NON-NLS-1$
+            TypeSpecificProperties.formatTypeSpecificProperties(job).contains("| schedule | set |")); //$NON-NLS-1$
     }
 
     /**
@@ -983,10 +1069,10 @@ public class GetMetadataDetailsToolTest
 
         String md = TypeSpecificProperties.formatTypeSpecificProperties(job);
 
-        assertTrue("an unset Method Name must render as the dash placeholder", //$NON-NLS-1$
-            md.contains("| Method Name | - |")); //$NON-NLS-1$
-        assertTrue("an unset Key must render as the dash placeholder", //$NON-NLS-1$
-            md.contains("| Key | - |")); //$NON-NLS-1$
+        assertTrue("an unset methodName must render as the dash placeholder", //$NON-NLS-1$
+            md.contains("| methodName | - |")); //$NON-NLS-1$
+        assertTrue("an unset key must render as the dash placeholder", //$NON-NLS-1$
+            md.contains("| key | - |")); //$NON-NLS-1$
     }
 
     @Test
@@ -1005,21 +1091,21 @@ public class GetMetadataDetailsToolTest
         String md = TypeSpecificProperties.formatTypeSpecificProperties(module);
 
         assertTrue("must render the Properties section", md.contains("### Properties")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("server=true must render as Yes", md.contains("| Server | Yes |")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue("server=true must render as Yes", md.contains("| server | Yes |")); //$NON-NLS-1$ //$NON-NLS-2$
         // false is a real, meaningful value for these flags - it must render as No, never be omitted.
         assertTrue("serverCall=false must render as No, not be omitted", //$NON-NLS-1$
-            md.contains("| Server Call | No |")); //$NON-NLS-1$
+            md.contains("| serverCall | No |")); //$NON-NLS-1$
         assertTrue("clientManagedApplication=true must render as Yes", //$NON-NLS-1$
-            md.contains("| Client (Managed Application) | Yes |")); //$NON-NLS-1$
+            md.contains("| clientManagedApplication | Yes |")); //$NON-NLS-1$
         assertTrue("clientOrdinaryApplication=false must render as No", //$NON-NLS-1$
-            md.contains("| Client (Ordinary Application) | No |")); //$NON-NLS-1$
-        assertTrue("externalConnection=false must render as No", md.contains("| External Connection | No |")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("global=true must render as Yes", md.contains("| Global | Yes |")); //$NON-NLS-1$ //$NON-NLS-2$
-        assertTrue("privileged=false must render as No", md.contains("| Privileged | No |")); //$NON-NLS-1$ //$NON-NLS-2$
+            md.contains("| clientOrdinaryApplication | No |")); //$NON-NLS-1$
+        assertTrue("externalConnection=false must render as No", md.contains("| externalConnection | No |")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue("global=true must render as Yes", md.contains("| global | Yes |")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue("privileged=false must render as No", md.contains("| privileged | No |")); //$NON-NLS-1$ //$NON-NLS-2$
         // The enum must render its LITERAL name (whatever ReturnValuesReuse.DURING_SESSION.toString()
         // is), never a raw Java object dump (e.g. containing '@' + a hashcode).
         assertTrue("returnValuesReuse must render its literal name", //$NON-NLS-1$
-            md.contains(ReturnValuesReuse.DURING_SESSION.toString()));
+            md.contains("| returnValuesReuse | DuringSession |")); //$NON-NLS-1$
         assertFalse("the enum cell must not be a raw object dump", md.contains("@")); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
@@ -1108,6 +1194,7 @@ public class GetMetadataDetailsToolTest
         catalog.setCodeType(CatalogCodeType.STRING);
         catalog.setCodeLength(9);
 
+        catalog.setHierarchical(true);
         PredefinedWriter.ItemProps folderProps = new PredefinedWriter.ItemProps();
         folderProps.isFolder = true;
         folderProps.isFolderSet = true;
@@ -1529,5 +1616,39 @@ public class GetMetadataDetailsToolTest
         assertTrue(result, result.contains("| Configuration | compatibilityMode | Checked: 8.3.27 | 8.5.1 | MISMATCH |"));
         assertTrue(result, result.contains("| Configuration | interfaceCompatibilityMode | Checked: Taxi | Taxi | MATCH |"));
         assertTrue(result, result.contains("| Configuration | defaultRoles | Extended: R | - | UNCHECKED |"));
+    }
+
+    @Test
+    public void assignableUsesWriteNamesAndTargetTypes()
+    {
+        var factory = MdClassFactory.eINSTANCE;
+        var forms = com._1c.g5.v8.dt.form.model.FormFactory.eINSTANCE;
+        assertTrue(AssignableProperties.formatAssignable("CommonForm.F", forms.createForm()).contains("| scale | DOUBLE |"));
+        for (var item : List.<org.eclipse.emf.ecore.EObject>of(forms.createFormGroup(), forms.createFormAttribute()))
+        {
+            String md = AssignableProperties.formatAssignable("CommonForm.F.Group.G", item);
+            assertTrue(md, md.contains("| name | STRING |"));
+            assertFalse(md, md.contains("| id |"));
+        }
+        for (var template : List.of(factory.createCommonTemplate(), factory.createTemplate()))
+        {
+            String md = AssignableProperties.formatAssignable("Template", template);
+            assertTrue(md, md.contains("| TextDocument, SpreadsheetDocument, DataCompositionSchema |"));
+            assertFalse(md, md.contains("AddIn"));
+        }
+        var option = factory.createFunctionalOption();
+        var location = factory.createConstant();
+        location.setName("Enabled");
+        option.setLocation(location);
+        var cat = factory.createCatalog();
+        cat.setName("Товар");
+        var doc = factory.createDocument();
+        doc.setName("Товар");
+        option.getContent().add(cat);
+        option.getContent().add(doc);
+        String md = AssignableProperties.formatAssignable("FunctionalOption.F", option);
+        assertTrue(md, md.contains("| location | REFERENCE | Constant.Enabled |"));
+        assertTrue(md, md.contains("| content | MANY_REFERENCE | [\"Catalog.Товар\",\"Document.Товар\"] |"));
+        assertFalse(md, md.contains("| Товар, Товар |"));
     }
 }

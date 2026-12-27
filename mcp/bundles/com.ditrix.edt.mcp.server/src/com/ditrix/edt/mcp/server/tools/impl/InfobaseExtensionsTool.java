@@ -179,12 +179,6 @@ public class InfobaseExtensionsTool implements IMcpTool
     }
 
     @Override
-    public boolean returnsInfobaseData()
-    {
-        return true;
-    }
-
-    @Override
     public String execute(Map<String, String> params)
     {
         // Answers name a location by its Allowed root, never by the folder.

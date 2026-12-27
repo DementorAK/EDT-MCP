@@ -15,7 +15,7 @@
 
 **Preconditions.**
 - Live EDT with the profiling bundle, MCP up. No project parameter — the tool reads EDT's global measurement store.
-- For data, a measurement must exist: either a profiled run (`start_profiling` on a live debug session → execute BSL → `stop_profiling`, see [start_profiling](start_profiling.md)) or an import of the committed fixture `tests/fixtures/profiling` through `manage_profiling_results(mode="import", importPath=...)`. The import adds two measurements to EDT's store (it needs that write tool's own permission and consent); take their UUIDs from the import answer or from `mode=list`.
+- For data, a measurement must exist: either a profiled run (`profiling` `action=start` on a live debug session → execute BSL → `action=stop`, see [profiling](profiling.md)) or an import of the committed fixture `tests/fixtures/profiling` through `manage_profiling_results(mode="import", importPath=...)`. The import adds two measurements to EDT's store (it needs that write tool's own permission and consent); take their UUIDs from the import answer or from `mode=list`.
 - No project-file mutation; no fixture revert needed.
 
 **Calls (real).**
@@ -33,7 +33,7 @@ get_profiling_results(mode="compare", baseId="<base uuid>", comparedId="<compare
   ```
   Measurement: none. Time unit: ms.
 
-  No profiling results available. Use manage_profiling_results mode=import or start_profiling before executing BSL.
+  No profiling results available. Use manage_profiling_results mode=import or profiling action=start before executing BSL.
 
   profilingActive: false.
   ```
@@ -55,7 +55,7 @@ Times are milliseconds with three decimals; percentages have two.
 **Gotchas.**
 - **Empty is success.** The "No profiling results available" answer is the normal state on a store with no measurements. Seed one; do not retry.
 - **`list` does not take the empty branch.** On an empty store it renders an empty table with `Showing 0 of 0.`; an explicit `measurementId` that is not loaded is an error in every mode.
-- **Latest is a guess.** Without `measurementId` the newest session wins, which can be a measurement from another run. Read the UUID that `stop_profiling` or the import reported, and pass it.
+- **Latest is a guess.** Without `measurementId` the newest session wins, which can be a measurement from another run. Read the UUID that `profiling` `action=stop` or the import reported, and pass it.
 - **Filters narrow rows, not totals.** `moduleFilter` / `methodFilter` / `minFrequency` narrow tops and pages; header totals stay those of the whole measurement. A filter that matches nothing returns an empty page, not an error.
 - **No line cap.** Every line record is reachable through `lines` paging; only the detailed source cell is shortened at 100 characters (with an explicit notice). Use `manage_profiling_results` export for full text.
 - **Callers are text matches.** EDT stores no call graph; `callers` matches `<name>(` on the source line, so a same-named method in another module matches too.

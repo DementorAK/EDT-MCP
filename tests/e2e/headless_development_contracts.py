@@ -6,19 +6,19 @@ import subprocess
 import tempfile
 from pathlib import Path
 import xml.etree.ElementTree as ET
-from harness import (PENDING_PREFIX, assert_ok, assert_contains, poll_disk_contains_all, rooted,
+from harness import (PENDING_PREFIX, assert_ok, assert_contains, assert_object_fix_execution, poll_disk_contains_all, rooted,
                      wait_for_named_projects_ready)
 
 
 READ_TOOLS = ("go_to_definition", "find_references", "get_method_call_hierarchy", "validate_query",
-              "get_configuration_properties", "get_outgoing_structures", "list_subsystems",
-              "get_subsystem_content", "get_platform_documentation")
-WRITE_TOOLS = ("create_metadata", "modify_metadata", "sort_metadata", "clone_metadata_object",
+              "get_configuration_properties", "get_subsystems",
+              "get_platform_documentation")
+WRITE_TOOLS = ("create_metadata", "modify_metadata", "sort_metadata", "clone_metadata",
                "rename_metadata_object", "delete_metadata", "resync_to_disk", "dcs",
                "business_process_route_map", "adopt_metadata_object", "project_checks", "merge_rules", "git",
                "apply_quick_fix", "delete_project", "delete_infobase", "update_database",
-               "evaluate_expression", "infobase_sessions", "infobase_extensions", "ask_workmate")
-READY_WRITES = ("create_metadata", "modify_metadata", "sort_metadata", "clone_metadata_object",
+               "evaluate_expression", "infobase_sessions", "infobase_extensions")
+READY_WRITES = ("create_metadata", "modify_metadata", "sort_metadata", "clone_metadata",
                 "rename_metadata_object", "delete_metadata", "dcs", "business_process_route_map",
                 "adopt_metadata_object", "project_checks", "delete_project", "apply_quick_fix")
 
@@ -48,6 +48,7 @@ def run_quick_fix(invoke, project):
         "checkId": "md-object-duplicate-uuid", "index": 1})
     after = [path.read_bytes() for path in files]
     assert before != after, "a real quick fix must reach disk before another MCP call"
+    assert_object_fix_execution(result, "md-object-duplicate-uuid")
     assert result.structured["appliedVariant"], result.structured
     assert all(_registered(project, "Catalog." + name) for name in ("HeadlessFixEnglish", "ИсправлениеБезОкна"))
 
@@ -143,9 +144,9 @@ def run_metadata_writes(invoke, project, extension=None):
         assert children == ["Alpha", "Zulu", "Альфа"], "alphabetical sorting must persist the changed collection"
         assert children == next(row["order"] for row in sorted_result.structured["collections"] if row["fqn"].endswith(".attributes"))
         clone_name = name + "Copy"
-        clone_args = dict(args, newName=clone_name)
-        preview = _ok(invoke, "clone_metadata_object", clone_args)
-        _ok(invoke, "clone_metadata_object", dict(clone_args, confirm=True,
+        clone_args = {"projectName": p, "fqns": [args["fqn"]], "newName": clone_name}
+        preview = _ok(invoke, "clone_metadata", clone_args)
+        _ok(invoke, "clone_metadata", dict(clone_args, confirm=True,
             expectedHash=preview.structured["contentHash"]))
         clone_file = src / "Catalogs" / clone_name / (clone_name + ".mdo")
         assert clone_file.is_file() and _registered(project, "Catalog." + clone_name), "clone must export both files"
@@ -264,7 +265,7 @@ def seed_and_read_modules(invoke, project):
             "source": source, "mode": "create"})
         assert "ProofKey" in file.read_text(encoding="utf-8")
         for tool, args, expected in (
-            ("read_method_source", {"fqn": token + "." + name, "methodName": "Build"}, "ProofKey"),
+            ("read_module_source", {"fqn": token + "." + name, "methodNames": ["Build"]}, "ProofKey"),
             ("get_module_structure", {"fqn": token + "." + name, "moduleType": "Module"}, "Build"),
             ("get_symbol_info", {"fqn": token + "." + name, "line": 1, "column": 2}, "Send"),
             ("go_to_definition", {"symbol": name + ".Send"}, "Send"),
@@ -278,8 +279,6 @@ def seed_and_read_modules(invoke, project):
                         "get_symbol_info must answer the canonical English module address")
         refs = _ok(invoke, "find_references", {"projectName": p, "objectFqn": token + "." + name})
         assert_contains(refs.text, name, "references must resolve the stored Name")
-        outgoing = _ok(invoke, "get_outgoing_structures", {"projectName": p, "fqn": token + "." + name})
-        assert any("ProofKey" in row["keys"] for row in outgoing.structured["structures"]), outgoing.structured
 
 
 def run_designer_writes(invoke, project):
@@ -320,9 +319,9 @@ def run_additional_reads(invoke):
         assert result.structured["sources"], "query must resolve a real catalog"
     for name, token in (("HeadlessSubsystem", "Subsystem"), ("ПодсистемаБезОкна", "Подсистема")):
         _ok(invoke, "create_metadata", {"projectName": p, "fqn": token + "." + name})
-        result = _ok(invoke, "list_subsystems", {"projectName": p})
+        result = _ok(invoke, "get_subsystems", {"projectName": p})
         assert_contains(result.text, name, "subsystem Name must resolve")
-        result = _ok(invoke, "get_subsystem_content", {"projectName": p, "subsystemFqn": token + "." + name})
+        result = _ok(invoke, "get_subsystems", {"projectName": p, "subsystemFqn": token + "." + name})
         assert_contains(result.text, name, "subsystem content must identify the resolved object")
     for name in ("Array", "Массив"):
         result = _ok(invoke, "get_platform_documentation", {"projectName": p, "typeName": name})

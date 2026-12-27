@@ -143,11 +143,11 @@ public final class ProfilingSupport
             catch (ReflectiveOperationException | RuntimeException e)
             {
                 Log.warning("Profiling session id is unreadable (" + PlatformFailures.describe(e) //$NON-NLS-1$
-                    + "); stop_profiling will not name measurements."); //$NON-NLS-1$
+                    + "); profiling action=stop will not name measurements."); //$NON-NLS-1$
                 return null;
             }
         }
-        Log.warning("IProfilingService has no session map in this EDT build; stop_profiling will not name measurements."); //$NON-NLS-1$
+        Log.warning("IProfilingService has no session map in this EDT build; profiling action=stop will not name measurements."); //$NON-NLS-1$
         return null;
     }
 

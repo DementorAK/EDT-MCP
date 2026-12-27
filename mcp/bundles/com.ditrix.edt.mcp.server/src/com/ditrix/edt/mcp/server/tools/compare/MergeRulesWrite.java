@@ -340,7 +340,7 @@ final class MergeRulesWrite
         // after every refusal above, so the human is never asked to authorize a write that was
         // going to be refused anyway. Only the SAME-PATH rewrite is gated, because it is the only
         // write here that destroys something: a write to a free path adds a file, which is why
-        // import_configuration_from_xml is not destructive and write_module_source is not gated.
+        // import_project is not destructive and write_module_source is not gated.
         // The preview costs no new work - existingDecisions, replaced and requested are already
         // computed for the report. Holding the path mutex across the dialog is deliberate: a
         // second rewrite of the same path must wait and re-read, not race this one.

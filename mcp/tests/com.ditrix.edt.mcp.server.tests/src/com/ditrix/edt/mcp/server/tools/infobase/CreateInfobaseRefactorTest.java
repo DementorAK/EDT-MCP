@@ -133,8 +133,8 @@ public class CreateInfobaseRefactorTest
                     expected.addProperty("message", subject + " at '" + AllowedRootsFixture.rooted(directory) + "'"
                         + (register ? " and bound it to project 'Project'" : " and bound to project 'Project'")
                         + " (web port 8314). Web URL for HTTP testing: http://localhost:8314/base."
-                        + " To load the configuration, use the coordinated launch flow (launch or"
-                        + " run_yaxunit_tests with updateBeforeLaunch=true) rather than a bare update_database,"
+                        + " To load the configuration, use the coordinated launch flow (launch"
+                        + " with updateBeforeLaunch=true) rather than a bare update_database,"
                         + " which would start the server in RUN mode.");
                 }
                 else

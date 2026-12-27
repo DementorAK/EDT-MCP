@@ -11,12 +11,9 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.RejectedExecutionException;
@@ -25,7 +22,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
-import org.eclipse.debug.core.ILaunch;
 import org.junit.Test;
 
 import com.ditrix.edt.mcp.server.utils.BackgroundJobs.CancellationCapability;
@@ -1249,60 +1245,6 @@ public class BackgroundJobsTest
             JobSnapshot cancelled = jobs.await(started.getId(), 2_000L);
             assertEquals(Status.CANCELLED, cancelled.getStatus());
             assertEquals("near-miss partial report", cancelled.getResult()); //$NON-NLS-1$
-        }
-    }
-
-    @Test
-    public void testInterruptedYaxunitVerificationPreservesIrreversibleTerminationRequest()
-        throws Exception
-    {
-        ILaunch launch = mock(ILaunch.class);
-        when(launch.canTerminate()).thenReturn(true);
-        when(launch.isTerminated()).thenReturn(false);
-        CountDownLatch terminateReturned = new CountDownLatch(1);
-        doAnswer(invocation -> {
-            terminateReturned.countDown();
-            return null;
-        }).when(launch).terminate();
-
-        Path reportDir = Files.createTempDirectory("edt-mcp-yaxunit-interrupted-stop-test-"); //$NON-NLS-1$
-        YaxunitJobCancellation cancellation = new YaxunitJobCancellation(null, 10);
-        cancellation.track(launch, reportDir);
-        try (BackgroundJobs jobs = new BackgroundJobs(20, 1, 100L))
-        {
-            CountDownLatch committed = new CountDownLatch(1);
-            CountDownLatch releaseWork = new CountDownLatch(1);
-            JobSnapshot started = jobs.start("interrupted_yaxunit", 60_000L, "start", //$NON-NLS-1$ //$NON-NLS-2$
-                cancellation.capability(), progress -> {
-                    assertTrue(progress.tryCommit());
-                    committed.countDown();
-                    releaseWork.await();
-                    return "clean-looking result"; //$NON-NLS-1$
-                });
-            assertTrue(committed.await(2, TimeUnit.SECONDS));
-
-            CancellationResult requested = jobs.cancel(started.getId());
-            assertTrue(terminateReturned.await(2, TimeUnit.SECONDS));
-            assertEquals(Status.RUNNING, requested.getSnapshot().getStatus());
-            assertTrue("the interrupted YAXUnit handler did not actually exit", //$NON-NLS-1$
-                waitForHandlerExit(jobs, started.getId()));
-            CancellationResult reconciled = jobs.cancel(started.getId());
-            assertEquals(CancellationOutcome.TERMINATION_REQUESTED,
-                reconciled.getOutcome());
-            assertTrue(reconciled.getDetail().contains(
-                "termination verification was interrupted")); //$NON-NLS-1$
-
-            releaseWork.countDown();
-            JobSnapshot cancelled = jobs.await(started.getId(), 2_000L);
-            assertEquals(Status.CANCELLED, cancelled.getStatus());
-            assertTrue(cancelled.getResult().toString().contains(
-                "termination verification was interrupted")); //$NON-NLS-1$
-            assertTrue(!cancelled.getResult().toString().contains("clean-looking result")); //$NON-NLS-1$
-        }
-        finally
-        {
-            verify(launch).terminate();
-            Files.deleteIfExists(reportDir);
         }
     }
 

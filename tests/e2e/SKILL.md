@@ -67,7 +67,7 @@ tests/e2e/
 | **write** (file-write) | write_module_source | `assert_diff_contains(...)` — the change is on disk (synchronous `.bsl` flush) |
 | **write-metadata** | create / add / delete / rename metadata | **MODEL READ-BACK + on-disk structure.** (1) `call(...)` a read tool (get_metadata_objects / get_metadata_details / get_module_structure) and assert the change in the MODEL (object present/absent, attribute present, renamed). (2) Assert it landed on disk. When the CALL ITSELF submitted the export (create/modify, and the specialized delete branches - they call `forceExportToDisk`), the queue is already drained when it returns unless the export state was unobservable (§3), so assert DIRECTLY (`assert_diff_contains` / `read_disk` / `assert_disk_lacks` / `assert_disk_path_gone`) and do it BEFORE any other MCP round trip - an intervening call is time an early-returning build could use to finish, which is how the assertion stops testing anything. Poll for TWO different reasons: `rename_metadata_object` / `build_external_objects` do not extend that base at all, and the generic `delete_metadata` path submits only its CONTAINER's export — the deleted object's own file stays unsubmittable (see the comment in `test_delete_metadata.py`). **Assert the STRUCTURE, not just the name** — e.g. `"<name>E2EWeight</name>"` / `"<catalogs>Catalog.<name></catalogs>"`, never the bare name (which can false-match the parent's collection reference). For a **delete** (removal, not addition) check that the object file is gone AND that the collection reference is removed from `Configuration.mdo`; for a top-object delete assert `Configuration.mdo` immediately (the call submits that export) and POLL for the object's own file (nobody but the refactoring can schedule its removal). For delete/rename cover preview (no mutation) + confirm. For rejected/preview calls, `assert_no_diff()`. |
 | **action** | clean_project, revalidate_objects, import/export_configuration, update_database | usually `assert_no_diff()` (they touch validation markers / the infobase DB / an external XML dump, NOT project files) + assert the status. Do NOT run a destructive happy mutation (import/update_database) that could corrupt the fixture — cover the error/sentinel matrix. |
-| **env-dependent** | get_form_screenshot / get_form_layout_snapshot (JVM render flag), translate_configuration / generate_translation_strings / get_translation_project_info (LanguageTool plugin), debug/profiling (no session/infobase in this env) | **env-robust branch:** assert the REAL observed contract — a structured result IF the dependency is present, OR a clear, actionable **SENTINEL** ("LanguageTool ... not available. Install ...", "no active debug session") if not. Both branches must be mutation-sensitive (a wrong/blank payload fails). |
+| **env-dependent** | get_form_screenshot / get_form_layout_snapshot (JVM render flag), debug/profiling (no session/infobase in this env) | **env-robust branch:** assert the REAL observed contract — a structured result IF the dependency is present, OR a clear, actionable **SENTINEL** ("LanguageTool ... not available. Install ...", "no active debug session") if not. Both branches must be mutation-sensitive (a wrong/blank payload fails). |
 | **round-trip ID** | get_applications → launch, find_references → read_* | assert the returned ID is consumable by the sibling tool |
 
 **Ground truth depends on the tool:** a **file-write** is proven by the git diff; a **metadata-write** by the model read-back (semantic) AND the on-disk structure (asserting the specific element - directly when the call submitted its own export, polled when it did not; see §3). Always assert WHAT changed (the structural element), never merely that *a* diff exists or that the bare name appears somewhere; and never use `assert_no_diff()` as the *only* assertion (it must accompany a real content/sentinel check).
@@ -162,7 +162,6 @@ from harness import (
 # default selection in EDT for live acceptance.
 # Gated live-infobase helpers (see §8.1; infobase mutation probes also use this gate):
 #   requires_live_infobase(reason)   # first line; raises E2ESkip unless EDT_MCP_LIVE_INFOBASE=1
-#   parse_yaxunit_counts(text)       # YAXUnit Markdown summary -> {total,passed,failed,errors,skipped,result}
 #   extract_application_id(text)     # pull applicationId out of a debug-launch handle
 #   wait_until_no_running_launch(config_name=...) / any_launch_running(config_name=...)  # infobase quiet
 #   terminate_all_live_launches()    # blanket all=true kill — available, but the suite prefers a
@@ -210,7 +209,6 @@ The orchestrator discovers `@e2e_test` functions, runs them serially, `reset_fix
 - Non-base fixtures: `assert_no_diff_rel`, `assert_diff_contains_rel`, `reset_fixture_rel`, `read_fixture_file`.
 - Markers: `assert_marker_contract` / `assert_no_marker_fields`; `poll_project_error_check`.
 - Markdown tables: `split_markdown_row`.
-- LanguageTool: `languagetool_unavailable_sentinel`, `languagetool_installed`, `assert_languagetool_error`, `assert_languagetool_success_allowed`.
 - Wire level: `rpc_message`, `raw_request`, `open_raw_session`, `raw_tool_call` — the public alternative to `harness._post`.
 - Formatter pins: `read_host_contracts.py` checks read tools against `resources/stdio-read-*.json`; a formatter change updates those baselines.
 
@@ -246,13 +244,13 @@ def test_create_attribute_appears_in_model_and_on_disk():
     after = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [parent], "full": True})
     assert_contains(after.text, new_attr, "MODEL read-back: new attribute is in the model")
 
-@e2e_test(tool="get_translation_project_info", kind="read")
+@e2e_test(tool="get_variables", kind="read")
 def test_env_dependent_sentinel_or_real():
-    r = call("get_translation_project_info", {"projectName": PROJECT})
-    if r.is_error:   # LanguageTool plugin absent in this EDT -> a clear, actionable sentinel
-        assert_error_quality(r.error_text(), names=["LanguageTool"], suggests=["Install"])
-    else:            # plugin present -> the real structured contract
-        assert_contains(r.text, "## Storages", "translation info document")
+    r = call("get_variables", {"threadId": 1})
+    if r.is_error:   # no debug session in this EDT -> a clear, actionable sentinel
+        assert_error_quality(r.error_text(), names=["threadId"], suggests=["wait_for_break"])
+    else:            # a session is suspended -> the real structured contract
+        assert "variables" in r.structured
     assert_no_diff()
 ```
 
@@ -281,34 +279,33 @@ python tests/e2e/run_all.py --project TestConfiguration --junit-xml tests/e2e/e2
 
 ### Launch-preset tools/list checks
 
-`tools/test_preset_launch.py` checks read-only presets selected at EDT startup through
-`EDT_MCP_TOOL_PRESET=analysis-only` or `EDT_MCP_TOOL_PRESET=code-review`. Pass the same
+`tools/test_preset_launch.py` checks the read-only preset selected at EDT startup through
+`EDT_MCP_TOOL_PRESET=read-only`. Pass the same
 variable to the test process and launch EDT with `EDT_MCP_PROGRESSIVE_DISCLOSURE=false`.
 The launch preset is session-only; stored Tools preferences are untouched by its resolution
 and registry reads, including migration state. IDs are case-insensitive and trimmed. The value
 is resolved once on first use, including bridge calls and manual starts without early startup.
-Predefined override IDs are `all-tools`, `analysis-only`, `code-review`, and `development`.
+Predefined override IDs are `all-tools`, `standard` and `read-only`.
 Unknown IDs produce one WARNING listing only those IDs and the stored-selection hint, then
 are ignored. Missing/blank values and `custom` use the stored selection; explicit `custom`
 logs one INFO line explaining that there is no launch override. The wire tests report a clear
-skip without a selected read-only preset. The Tools tab edits saved settings and shows a
+skip without the `read-only` preset. The Tools tab edits saved settings and shows a
 read-only launch-preset note; its normal migrations still run. Unchanged OK/Apply preserves
 the saved selection and preset ID; deliberate edits apply on a launch without the override.
 Use a fresh workspace for CI launches: wire checks prove the catalogue, and unit tests prove
 that the launch override is not persisted.
 
-From `tests/e2e`, run `EDT_MCP_TOOL_PRESET=analysis-only python -m tools.test_preset_launch`;
-restart EDT with `code-review` and repeat with that value. This module's read-only entry
+From `tests/e2e`, run `EDT_MCP_TOOL_PRESET=read-only python -m tools.test_preset_launch`. This module's read-only entry
 point uses the shared handshake, transport and cleanliness helpers. It checks the complete
-`tools/list` annotations, the three explicit keep-list tools, all six workspace and git writers and a
-preset-specific source-reading control. It requires clean fixtures and verifies them at
+`tools/list` annotations, the three explicit keep-list tools, all six workspace and git writers and the
+source-reading tools. It requires clean fixtures and verifies them at
 both ends without calling a writer. Do not use `run_all.py` for a read-only launch: its
-mandatory `clean_project` setup/cleanup is disabled by these presets. See
+mandatory `clean_project` setup/cleanup is disabled by this preset. See
 [`tests/TESTING.md`](../TESTING.md#launch-preset-wire-checks) for the full recipe.
 
 ### 8.1 The gated live-infobase round-trip suite (`tools/test_live_roundtrip.py`)
 
-Most runtime tools (YAXUnit, debug, profiling) have **no infobase/session in CI**, so their per-tool files assert the realistic *no-session SENTINEL* (see §4 env-dependent). What a headless run **cannot** prove is a real **end-to-end round-trip**: a real YAXUnit run → parsed pass/fail counts, a real breakpoint **suspend → inspect → resume**, and a launch/session **id minted by one tool and consumed by its siblings**. Those live in **one deliberately cross-tool file** (the tools it touches are already covered by their own sentinel files; this file is *supplementary* round-trip coverage).
+Most runtime tools (debug, profiling) have **no infobase/session in CI**, so their per-tool files assert the realistic *no-session SENTINEL* (see §4 env-dependent). What a headless run **cannot** prove is a real **end-to-end round-trip**: a real breakpoint **suspend → inspect → resume**, and a launch/session **id minted by one tool and consumed by its siblings**. Those live in **one deliberately cross-tool file** (the tools it touches are already covered by their own sentinel files; this file is *supplementary* round-trip coverage).
 
 It is **gated** behind `requires_live_infobase()` (first line of every test): each test raises `E2ESkip` — reported as **`[SKIP]`, NOT a failure**, and excluded from the pass/fail denominator — unless `EDT_MCP_LIVE_INFOBASE=1`. So a normal `run_all.py` runs them as skips and stays green; an **attended** operator runs them explicitly:
 
@@ -316,7 +313,7 @@ It is **gated** behind `requires_live_infobase()` (first line of every test): ea
 EDT_MCP_LIVE_INFOBASE=1 python tests/e2e/run_all.py --project TestConfiguration --filter test_live_
 ```
 
-Attended preconditions (the operator owns these): EDT open on the TestConfiguration workspace + MCP up; a runtime-client launch config (default `"TestConfiguration Thin Client"`, override `MCP_LIVE_LAUNCH_CONFIG`); the **YAXUnit engine (`YAxUnit.cfe`) loaded** in the infobase and the `tests` extension applied. The fail-count round-trip uses a dedicated **`tests_FailureDemo`** module (one passing + one *deliberately failing* test, kept separate so `tests_SampleTests` stays green) — a default no-filter YAXUnit run therefore includes one **intentional** failure (that is the point: it proves failures surface). Each live test quiets the infobase at **both** ends — a TARGETED `terminate_launch` on its own config name (a blanket `all=true` kill can disturb EDT's shared infobase-connection registry and break the next launch), plus `wait_for_project_ready` so a debug launch is not fired at a still-indexing project — and passes the launch's minted `applicationId` explicitly to `wait_for_break`. None touch the git source tree, but a live EDT may CRLF-touch a metadata `.mdo` while updating the infobase, so they end with `assert_no_substantive_diff()` (tolerant of a line-ending-only touch, strict on real content/structure changes).
+Attended preconditions (the operator owns these): EDT open on the TestConfiguration workspace + MCP up; a runtime-client launch config (default `"TestConfiguration Thin Client"`, override `MCP_LIVE_LAUNCH_CONFIG`); the infobase holds the current configuration. Each live test quiets the infobase at **both** ends — a TARGETED `terminate_launch` on its own config name (a blanket `all=true` kill can disturb EDT's shared infobase-connection registry and break the next launch), plus `wait_for_project_ready` so a debug launch is not fired at a still-indexing project — and passes the launch's minted `applicationId` explicitly to `wait_for_break`. None touch the git source tree, but a live EDT may CRLF-touch a metadata `.mdo` while updating the infobase, so they end with `assert_no_substantive_diff()` (tolerant of a line-ending-only touch, strict on real content/structure changes).
 
 ---
 

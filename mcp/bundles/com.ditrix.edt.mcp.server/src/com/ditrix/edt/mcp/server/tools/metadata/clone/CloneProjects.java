@@ -45,7 +45,7 @@ public final class CloneProjects
 
     /**
      * The shared pre-flight of a clone: both projects exist, the destination is not rebuilding and both exports
-     * are drained. Used by {@code clone_metadata_set} too.
+     * are drained. Used by {@code clone_metadata} too.
      *
      * @param target the destination project, {@code null} or the source name for a clone in one project
      * @return the refusal text, {@code null} when the projects are ready

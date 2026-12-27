@@ -42,7 +42,6 @@ public class InfobaseExtensionsToolTest
         assertEquals("infobase_extensions", tool.getName());
         assertEquals(ResponseType.JSON, tool.getResponseType());
         assertTrue(tool.connectsToInfobase());
-        assertTrue(tool.returnsInfobaseData());
         assertTrue(tool.getDescription().contains("get_tool_guide('infobase_extensions')"));
         assertTrue(tool.getDescription().contains("WITHOUT confirm"));
         assertTrue(tool.getDescription().contains("expectedHash"));

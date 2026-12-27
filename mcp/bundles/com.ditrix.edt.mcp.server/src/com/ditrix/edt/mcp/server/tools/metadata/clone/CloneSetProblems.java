@@ -12,9 +12,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
+import com._1c.g5.v8.dt.metadata.mdclass.Configuration;
 import com._1c.g5.v8.dt.metadata.mdclass.MdObject;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
-import com.ditrix.edt.mcp.server.tools.metadata.clone.CloneSetPlan.Captured;
 import com.ditrix.edt.mcp.server.utils.MetadataClonePlan;
 import com.ditrix.edt.mcp.server.utils.MetadataTypeUtils;
 import com.ditrix.edt.mcp.server.utils.PrefixRename;
@@ -27,7 +27,7 @@ public final class CloneSetProblems
     private CloneSetProblems() { }
 
     /** The refusal for references the destination lacks, with the source objects that would close the gap. */
-    private static final class SetMissingReferences extends MetadataClonePlan.Refusal
+    static final class SetMissingReferences extends MetadataClonePlan.Refusal
     {
         private static final long serialVersionUID = 1L;
 
@@ -71,7 +71,7 @@ public final class CloneSetProblems
                 CHOOSE_ANOTHER_TO_PREFIX_OR);
     }
 
-    static MetadataClonePlan.Refusal missingRefusal(Captured captured, List<String> missing,
+    public static MetadataClonePlan.Refusal missingRefusal(Configuration sourceConfig, List<String> missing,
         PrefixRename rename, String message)
     {
         Set<String> addToSet = new TreeSet<>();
@@ -83,7 +83,7 @@ public final class CloneSetProblems
             {
                 continue;
             }
-            MdObject object = MetadataTypeUtils.findObject(captured.sourceConfig, parts[0], parts[1]);
+            MdObject object = MetadataTypeUtils.findObject(sourceConfig, parts[0], parts[1]);
             boolean wanted = object != null && (!rename.active() || !rename.name(object.getName())
                 .equals(object.getName()));
             if (wanted && !com.ditrix.edt.mcp.server.utils.ExtensionServices.isAdopted(object))
@@ -124,7 +124,7 @@ public final class CloneSetProblems
 
     static String drift()
     {
-        return ToolResult.error("expectedHash does not match the preview scope. Run clone_metadata_set without "
+        return ToolResult.error("expectedHash does not match the preview scope. Run clone_metadata without "
             + "confirm again with the same arguments, then use its contentHash.").toJson();
     }
 }

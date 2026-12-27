@@ -33,16 +33,6 @@ public class PreferenceInitializer extends AbstractPreferenceInitializer
         store.setDefault(ToolPreferences.PREF_ALLOW_UI_NAVIGATION,
             ToolPreferences.DEFAULT_ALLOW_UI_NAVIGATION);
 
-        // Navigator tree contributions
-        store.setDefault(PreferenceConstants.PREF_ENHANCE_NAVIGATOR,
-            PreferenceConstants.DEFAULT_ENHANCE_NAVIGATOR);
-        
-        // Tag decoration preferences
-        store.setDefault(PreferenceConstants.PREF_TAGS_SHOW_IN_NAVIGATOR, 
-            PreferenceConstants.DEFAULT_TAGS_SHOW_IN_NAVIGATOR);
-        store.setDefault(PreferenceConstants.PREF_TAGS_DECORATION_STYLE, 
-            PreferenceConstants.DEFAULT_TAGS_DECORATION_STYLE);
-
         // Update check interval
         store.setDefault(PreferenceConstants.PREF_UPDATE_CHECK_INTERVAL,
             PreferenceConstants.DEFAULT_UPDATE_CHECK_INTERVAL);
@@ -71,13 +61,6 @@ public class PreferenceInitializer extends AbstractPreferenceInitializer
 
         // MCP request/response history recorder (record ON by default; file log OFF for privacy)
         HistoryConfig.initializeDefaults(store);
-
-        // PII redaction rule table + pseudonymiser salt (the master toggle
-        // PREF_PII_REDACTION_ENABLED stays OFF via the boolean default).
-        store.setDefault(PreferenceConstants.PREF_PII_RULES_JSON,
-            PreferenceConstants.DEFAULT_PII_RULES_JSON);
-        store.setDefault(PreferenceConstants.PREF_PII_SALT,
-            PreferenceConstants.DEFAULT_PII_SALT);
 
         // Per-tool parameter defaults
         ToolParameterSettings.getInstance().initializeDefaults(store);

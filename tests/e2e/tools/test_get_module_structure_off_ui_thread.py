@@ -1,6 +1,6 @@
 """BSL reads off EDT's UI thread while another session parses a large module (#1225).
 
-Before #1225 get_module_structure, read_method_source and the other BSL read tools ran inside
+Before #1225 get_module_structure, read_module_source and the other BSL read tools ran inside
 Display.syncExec in a windowed EDT, so one heavy parse queued every other MCP call behind it and
 froze the IDE: a short get_module_structure took 0.26 s alone and 3.69 s (p50) while another
 session parsed a 10 MB module. They now run on the calling thread, inside the same BM reads.
@@ -92,22 +92,22 @@ def _seed_big_module():
 
 
 def _short_reads():
-    """One short get_module_structure and one short read_method_source; their total seconds."""
+    """One short get_module_structure and one short read_module_source; their total seconds."""
     started = time.monotonic()
     structure = call("get_module_structure", {"projectName": PROJECT, **module_address(_SHORT_PATH)})
-    method = call("read_method_source", {"projectName": PROJECT, **module_address(_SHORT_PATH),
-                                         "methodName": _SHORT_METHOD})
+    method = call("read_module_source", {"projectName": PROJECT, **module_address(_SHORT_PATH),
+                                         "methodNames": [_SHORT_METHOD]})
     seconds = time.monotonic() - started
     assert_ok(structure, "short get_module_structure")
     assert_contains(structure.text, "## Module Structure: CommonModule.Calc Module", "short get_module_structure header")
     assert_contains(structure.text, "### Methods", "short get_module_structure methods table")
     for name in (_SHORT_METHOD, "Test"):
         assert_contains(structure.text, name, "short get_module_structure must list %s" % name)
-    assert_ok(method, "short read_method_source")
-    assert_contains(method.text, "method: " + _SHORT_METHOD, "short read_method_source front matter")
+    assert_ok(method, "short read_module_source")
+    assert_contains(method.text, "method: " + _SHORT_METHOD, "short read_module_source front matter")
     assert_contains(method.text, "Функция Add(A, B) Экспорт",
-                    "short read_method_source signature")
-    assert_contains(method.text, "Возврат A + B;", "short read_method_source body")
+                    "short read_module_source signature")
+    assert_contains(method.text, "Возврат A + B;", "short read_module_source body")
     return seconds
 
 

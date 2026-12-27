@@ -12,7 +12,6 @@ import com.ditrix.edt.mcp.server.execution.UserSignal;
 import com.ditrix.edt.mcp.server.protocol.ClientCapabilities;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
-import com.ditrix.edt.mcp.server.tools.WorkmateTools.Forwarded;
 
 /** Selects delivery channels and resources for each declared tool response type. */
 final class ToolResponses
@@ -161,11 +160,6 @@ final class ToolResponses
         if (ToolResult.isErrorPayload(result))
         {
             return ToolContent.buildToolCallJsonResponse(result, requestId, tool.getName());
-        }
-        if (tool instanceof Forwarded)
-        {
-            return ToolContent.forwardedText(com.google.gson.JsonParser.parseString(result).getAsString(),
-                requestId);
         }
         // Append user signal as text
         if (signal != null)

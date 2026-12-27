@@ -19,7 +19,7 @@ and infobases are registered via Window -> Preferences, not tracked in git). Thi
 handles both environments:
 
 1. If the project has a default application (a live infobase is registered): run the full
-   happy path — create -> list_configurations verifies the real applicationId -> delete.
+   happy path — create -> list_launch_configs verifies the real applicationId -> delete.
 2. If the project has NO application: assert the actionable "no applications" error path
    (this is the validation gate that prevents saving a useless config). The test is honest
    about what it checks in each environment and does NOT fake a green result.
@@ -64,7 +64,7 @@ def _check_created_testing_settings(mode, port, expected_port):
             assert "automatedTestingPort" not in sc, sc
         else:
             assert sc.get("automatedTestingPort") == expected_port, sc
-        listed = call("list_configurations", {"projectName": PROJECT, "type": "client"})
+        listed = call("list_launch_configs", {"projectName": PROJECT, "type": "client"})
         assert_ok(listed, "read back saved testing configuration")
         matches = [c for c in listed.structured["configurations"] if c.get("name") == name]
         assert len(matches) == 1 and matches[0].get("applicationId") == sc.get("applicationId"), matches
@@ -114,7 +114,7 @@ def _get_default_app_id():
 @e2e_test(tool="create_launch_config", kind="action")
 def test_create_thin_client_config_happy_path():
     """
-    Full round-trip: create_launch_config -> list_configurations verifies the real
+    Full round-trip: create_launch_config -> list_launch_configs verifies the real
     applicationId (NOT the synthetic 'launch:<name>' fallback) -> delete_launch_config cleanup.
 
     If the fixture project has no registered infobase (headless CI without an EDT stand),
@@ -163,22 +163,22 @@ def test_create_thin_client_config_happy_path():
             ("applicationId in create result must be a REAL id (not the synthetic 'launch:' " +
              "fallback): %r") % created_app_id
 
-        # 2) list_configurations: verify the config is visible with the real applicationId.
+        # 2) list_launch_configs: verify the config is visible with the real applicationId.
         #    This is the CRITICAL assertion (point 3 from the brief): a config saved WITHOUT
         #    ATTR_APPLICATION_ID would show 'launch:<name>' here, which breaks launch.
-        lc = call("list_configurations", {"projectName": PROJECT, "type": "client"})
-        assert_ok(lc, "list_configurations after create")
+        lc = call("list_launch_configs", {"projectName": PROJECT, "type": "client"})
+        assert_ok(lc, "list_launch_configs after create")
         configs = lc.structured.get("configurations", []) if lc.structured else []
         created_entry = next((c for c in configs if c.get("name") == _CONFIG_NAME), None)
         assert created_entry is not None, \
-            ("The created config '%s' must appear in list_configurations" % _CONFIG_NAME)
+            ("The created config '%s' must appear in list_launch_configs" % _CONFIG_NAME)
         entry_app_id = created_entry.get("applicationId", "")
         assert entry_app_id == created_app_id, \
-            ("list_configurations must show the REAL applicationId '%s', got '%s'. "
+            ("list_launch_configs must show the REAL applicationId '%s', got '%s'. "
              "A synthetic 'launch:' id means ATTR_APPLICATION_ID was not persisted.") % (
                  created_app_id, entry_app_id)
         assert not entry_app_id.startswith("launch:"), \
-            ("applicationId in list_configurations must not be synthetic: '%s'" % entry_app_id)
+            ("applicationId in list_launch_configs must not be synthetic: '%s'" % entry_app_id)
 
         assert_no_diff("create must not touch the git-tracked fixture tree")
 
@@ -242,7 +242,7 @@ def test_invalid_application_id_errors_with_hint():
 def test_duplicate_name_errors_with_hint():
     """
     If a config with the given name already exists, the call must be rejected with a
-    list_configurations hint. Needs a registered infobase to create the first config;
+    list_launch_configs hint. Needs a registered infobase to create the first config;
     skips gracefully (asserts the no-application error) if none is registered.
     """
     _ensure_config_absent()
@@ -266,8 +266,8 @@ def test_duplicate_name_errors_with_hint():
         assert_error_quality(
             e,
             names=[_CONFIG_NAME],
-            suggests=["list_configurations"],
-            ctx="duplicate name names the conflicting name and steers to list_configurations",
+            suggests=["list_launch_configs"],
+            ctx="duplicate name names the conflicting name and steers to list_launch_configs",
         )
         assert_no_diff("rejected duplicate must not touch the fixture")
     finally:
@@ -342,7 +342,7 @@ def test_attach_requires_explicit_application_without_saving_configuration():
     })
     error = assert_error(result, "Attach without an explicit application")
     assert_error_quality(error, names=["applicationId"], ctx="Attach requires an explicit application")
-    listed = call("list_configurations", {"projectName": PROJECT, "type": "attach"})
+    listed = call("list_launch_configs", {"projectName": PROJECT, "type": "attach"})
     assert_ok(listed, "Attach configurations after validation failure")
     assert all(config.get("name") != name for config in listed.structured["configurations"])
     assert_no_diff("Invalid Attach must not change project sources")

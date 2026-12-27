@@ -28,7 +28,7 @@ public class ToolPresetLaunchDiagnosticsTest extends ToolPresetSessionTestSuppor
         assertEquals("one diagnostic for repeated reads", 1, messages.size());
         assertEquals(IStatus.WARNING, messages.get(0).getSeverity());
         assertEquals("Invalid EDT_MCP_TOOL_PRESET value: analysis_only_typo. Valid preset ids: "
-            + "all-tools, analysis-only, code-review, development. "
+            + "all-tools, standard, read-only. "
             + "Unset or custom uses the stored tool selection. Ignoring launch override.",
             messages.get(0).getMessage());
         assertEquals("resolution must be cached", 1, environmentReads.get());

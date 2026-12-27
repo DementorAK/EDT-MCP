@@ -1,4 +1,4 @@
-Creates a 1C:EDT runtime-client launch configuration (thin / thick / web client) and persists it in the workspace metadata. The configuration is immediately visible in `list_configurations` and usable by `launch`. Runtime-client configurations can also be used by `run_yaxunit_tests` and `update_database`.
+Creates a 1C:EDT runtime-client launch configuration (thin / thick / web client) and persists it in the workspace metadata. The configuration is immediately visible in `list_launch_configs` and usable by `launch`. Runtime-client configurations can also be used by `update_database`.
 
 ## Attach to an existing debug server
 
@@ -15,7 +15,7 @@ Automated testing options are only for runtime-client configurations.
 There is **no separate debug configuration type** for a runtime client. The same `RuntimeClient` config works for both run and debug:
 
 - `launch({launchConfigurationName: "<name>"})` — launches and attaches the debugger.
-- `run_yaxunit_tests({launchConfigurationName: "<name>"})` — runs YAXUnit tests.
+- `launch({launchConfigurationName: "<name>", mode: "run"})` — launches without the debugger.
 
 Run mode vs debug mode is chosen at launch time (the mode string), never a different config or attribute. Attach-to-server configs (`RemoteRuntime` / `LocalRuntime`) connect EDT to the debug server separately from runtime-client launches.
 
@@ -23,7 +23,7 @@ Run mode vs debug mode is chosen at launch time (the mode string), never a diffe
 
 - **projectName** (required): must be a V8 **configuration** project (V8ConfigurationNature). Extension projects, dictionary storage projects, and external-objects projects are rejected — a runtime client targets a configuration. Use `list_projects` to discover available projects and their type.
 - **clientType** (enum, default `thin`): `thin` / `thick` / `web` / `attach`. For runtime clients, determines which 1C:Enterprise client executable is launched. Web client configs additionally require a published PWA/web application on the infobase, which is outside the scope of this tool.
-- **name** (optional): exact name for the new config. Required for Attach. Otherwise, if omitted a unique name is generated: `<Project> Thin|Thick|Web Client` (uniquified if a conflict exists). If a config with the supplied name already exists the call is rejected — use `list_configurations` to check.
+- **name** (optional): exact name for the new config. Required for Attach. Otherwise, if omitted a unique name is generated: `<Project> Thin|Thick|Web Client` (uniquified if a conflict exists). If a config with the supplied name already exists the call is rejected — use `list_launch_configs` to check.
 - **applicationId** (optional): the infobase/application ID from `get_applications`. Required for Attach. For a runtime client, omitting it selects the project's **default application**. If the project has no applications the call is rejected with a hint to create an infobase first.
 
 ## Automated testing
@@ -52,7 +52,7 @@ but cannot clear it. To clear a saved mode, delete and recreate the configuratio
 
 ## Why applicationId is required (internal)
 
-The saved `applicationId` is the infobase binding. Runtime-client configurations use it for selection by `projectName + applicationId`. Attach configurations use `attach:<name>` in `list_configurations` and debug tools, so a runtime client bound to the same infobase has independent debugger state.
+The saved `applicationId` is the infobase binding. Runtime-client configurations use it for selection by `projectName + applicationId`. Attach configurations use `attach:<name>` in `list_launch_configs` and debug tools, so a runtime client bound to the same infobase has independent debugger state.
 
 ## Result
 

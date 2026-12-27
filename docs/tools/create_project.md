@@ -36,8 +36,8 @@ a base project, or an external data processors/reports project.
   immediately for metadata authoring via `create_metadata`.
 - **extension** — create a configuration extension project bound to a base configuration.
   Use this to override metadata objects (`adopt_metadata_object`) or add BSL interceptors
-  without modifying the base configuration, or to create an empty extension such as a YAXUnit
-  test extension without a prebuilt `.cfe`. Deploy it with `update_database` on the base project's
+  without modifying the base configuration, or to create an empty extension for tests
+  without a prebuilt `.cfe`. Deploy it with `update_database` on the base project's
   application (see Workflow). Its root is built the way EDT's own
   new-extension wizard builds it — see **Extension root** below.
 - **externalObjects** — create an external data processors/reports project. The project
@@ -245,7 +245,7 @@ External objects with version:
 
 ## Workflow (extension)
 
-To create and deploy a new empty extension, including a YAXUnit test extension:
+To create and deploy a new empty extension:
 
 1. Resolve the existing open base configuration with `list_projects`. Create the extension:
 
@@ -254,7 +254,7 @@ To create and deploy a new empty extension, including a YAXUnit test extension:
    ```
 
    No `.cfe` is needed. Retain the returned `project` (by default `MyConfig.tests`) for authoring;
-   `name:"tests"` is the extension configuration name used by YAXUnit filters and infobase inventory.
+   `name:"tests"` is the extension configuration name used by the infobase inventory.
 2. Wait until `list_projects` reports that exact project `ready`; reconcile any
    `verificationRequired` response as described below instead of repeating creation.
    An empty extension needs no adopted objects. For test modules, use `create_metadata` and
@@ -276,8 +276,7 @@ To create and deploy a new empty extension, including a YAXUnit test extension:
    applicationId=<the same id>)`. A ready project or a successful create is not proof of installation.
 
 This route needs neither `infobase_extensions(action="install")` nor a manual `ibcmd`/`ibsrv` step.
-Use that tool to install an **existing compiled CFE**, for example the separate YAXUnit engine;
-creating an empty test extension does not supply the engine. This workflow creates an EDT project,
+Use that tool to install an **existing compiled CFE**, for example a third-party test framework. This workflow creates an EDT project,
 not an infobase-only extension. Project deletion is a separate authorized maintenance operation.
 
 ## Workflow (configuration)

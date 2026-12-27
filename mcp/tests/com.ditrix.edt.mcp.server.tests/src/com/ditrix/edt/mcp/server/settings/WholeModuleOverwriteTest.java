@@ -39,17 +39,15 @@ public class WholeModuleOverwriteTest
     }
 
     @Test
-    public void theEnvSwitchFamiliesAreThePiiRedactionOnes()
+    public void theEnvironmentSwitchKnowsTheUsualWords()
     {
         for (String on : new String[] { "on", "true", "1", "yes", "enabled" }) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
         {
             assertTrue(on, EnvSwitch.forcesOn(on));
-            assertTrue(on, PiiRedactionSettings.PiiRedactionGate.envForcesOn(on));
         }
         for (String off : new String[] { "off", "false", "0", "no", "disabled" }) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
         {
             assertTrue(off, EnvSwitch.forcesOff(off));
-            assertTrue(off, PiiRedactionSettings.PiiRedactionGate.envForcesOff(off));
         }
         assertFalse(EnvSwitch.forcesOn(null));
         assertFalse(EnvSwitch.forcesOff("maybe")); //$NON-NLS-1$

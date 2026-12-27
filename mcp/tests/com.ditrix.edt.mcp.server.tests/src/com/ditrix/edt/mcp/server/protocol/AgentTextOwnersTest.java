@@ -50,7 +50,6 @@ public class AgentTextOwnersTest
     private static final String MASTER = "master tool text, not taken"; //$NON-NLS-1$
     private static final String OWN = "a process, job or message of the tool's own, not the call"; //$NON-NLS-1$
     private static final String NOT_AN_ANSWER = "a log line or the description of a parameter or result, not an answer"; //$NON-NLS-1$
-    private static final String INPUT = "the in-process callTool API's advice to fix its own input, before anything is called"; //$NON-NLS-1$
     private static final String STATE = "the state of EDT, its projects, plugins and servers, or a 1C client, not of the call"; //$NON-NLS-1$
     private static final String POLICY = "what a tool or EDT never runs, whatever the call"; //$NON-NLS-1$
     private static final String TOOL_STEP = "a step inside a tool's operation that may already have changed something, not the operation"; //$NON-NLS-1$
@@ -82,9 +81,9 @@ public class AgentTextOwnersTest
         excluded(MASTER, "did not START within ", "tools/impl/CleanProjectTool.java", "tools/metadata/write/DeleteMetadataDeadline.java", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             "tools/rename/RenameOutcome.java"), //$NON-NLS-1$
         excluded(MASTER, "Clean build did not finish within ", "tools/impl/CleanProjectTool.java"), //$NON-NLS-1$ //$NON-NLS-2$
-        excluded(MASTER, "Could not start ", "tools/impl/AskWorkmateTool.java", "tools/compare/ComparisonJob.java", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            "tools/fileexport/FileExport.java", "tools/impl/ImportProjectFromFileTool.java", //$NON-NLS-1$ //$NON-NLS-2$
-            "tools/rename/RenamePreviewJobs.java", "tools/launch/YaxunitJobSubmission.java", //$NON-NLS-1$ //$NON-NLS-2$
+        excluded(MASTER, "Could not start ", "tools/compare/ComparisonJob.java", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            "tools/fileexport/FileExport.java", "tools/project/BinaryFileImport.java", //$NON-NLS-1$ //$NON-NLS-2$
+            "tools/rename/RenamePreviewJobs.java", //$NON-NLS-1$ //$NON-NLS-2$
             "tools/extension/BaseProjectWrite.java", "tools/launch/UpdateDatabaseTool.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(MASTER, "but project creation did not finish within the wait window.", "tools/impl/CreateProjectTool.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(MASTER, "Nothing was exported; retrying is safe.", "tools/fileexport/FileExportPreparation.java"), //$NON-NLS-1$ //$NON-NLS-2$
@@ -155,7 +154,6 @@ public class AgentTextOwnersTest
         excluded(OWN, "could not start the standalone-server bundle", "utils/StandaloneServerSupport.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(OWN, " did not start within ", "utils/StandaloneServerSupport.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(OWN, "starting it did not finish within ", "utils/StandaloneServerSupport.java"), //$NON-NLS-1$ //$NON-NLS-2$
-        excluded(OWN, "so it was not sent", "utils/WorkmatePrompts.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(OWN, "git was not started", "tools/git/GitClone.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(OWN, "and was not started by this tool (EDT's UI)", "tools/launch/StartingClientLaunch.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(OWN, "The server was not started", "tools/impl/StandaloneServerTool.java"), //$NON-NLS-1$ //$NON-NLS-2$
@@ -175,14 +173,13 @@ public class AgentTextOwnersTest
         excluded(TOOL_STEP, "' did not run: ", "tools/impl/CreateGitBranchTool.java"), //$NON-NLS-1$ //$NON-NLS-2$
         // A later write of a call whose earlier write committed (#1352).
         excluded(TOOL_STEP, " stopped before its next write: ", "utils/WorkspaceModelWrite.java"), //$NON-NLS-1$ //$NON-NLS-2$
-        // The build drain of a test launch's preparation, a step of run_yaxunit_tests (#1352).
-        excluded(TOOL_STEP, "did not finish within ", "utils/LaunchBuildPreparation.java", //$NON-NLS-1$ //$NON-NLS-2$
-            "utils/LanguageToolJobs.java"), //$NON-NLS-1$
+        // The build drain of a test launch's preparation, a step of launch (#1352).
+        excluded(TOOL_STEP, "did not finish within ", "utils/LaunchBuildPreparation.java"), //$NON-NLS-1$ //$NON-NLS-2$
         // Per-object steps of one build: earlier objects may already be stamped and built.
         excluded(TOOL_STEP, "Requested objects not attempted", "tools/impl/BuildExternalObjectsTool.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(TOOL_STEP, " Not attempted after the failure: ", "tools/impl/BuildExternalObjectsTool.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(TOOL_STEP, "bounded store operation never ran (", "tools/infobase/InfobaseCreationCredentials.java"), //$NON-NLS-1$ //$NON-NLS-2$
-        excluded(TOOL_STEP, "EDT's job scheduler never ran it", "tools/impl/ImportConfigurationFromXmlTool.java"), //$NON-NLS-1$ //$NON-NLS-2$
+        excluded(TOOL_STEP, "EDT's job scheduler never ran it", "tools/project/XmlConfigurationImport.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(TOOL_STEP, "was not run: Eclipse automatic build is off", "utils/ModuleMarkers.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(TOOL_STEP, "the rollback must not run on the UI thread; nothing was attempted", //$NON-NLS-1$
             "utils/ModuleRollback.java"), //$NON-NLS-1$
@@ -192,7 +189,7 @@ public class AgentTextOwnersTest
         excluded(STATE, "has not started", "tools/impl/CleanProjectTool.java", "utils/ProjectContext.java", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             "utils/StandaloneServerRestoration.java", "utils/StartingLaunches.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(STATE, "the BSL UI plugin is not started", "tools/doc/PlatformHelpService.java"), //$NON-NLS-1$ //$NON-NLS-2$
-        excluded(STATE, "state: not started yet", "tools/impl/ImportExistingProjectTool.java"), //$NON-NLS-1$ //$NON-NLS-2$
+        excluded(STATE, "state: not started yet", "tools/project/ExistingProjectImport.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(STATE, "project whose context is not started", "utils/ProjectStateChecker.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(STATE, "(EDT is still starting), so it cannot run", "utils/BslIndexBuild.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(STATE, "The standalone server is not running.", "tools/impl/StandaloneServerTool.java", //$NON-NLS-1$ //$NON-NLS-2$
@@ -204,7 +201,6 @@ public class AgentTextOwnersTest
         excluded(STATE, "EDT is not running comparison '", "utils/compare/SlotHandback.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(STATE, "the processor silently not running", "utils/LaunchOverrides.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(STATE, "type-change resets cannot run", "utils/TypeChangeDefaults.java"), //$NON-NLS-1$ //$NON-NLS-2$
-        excluded(STATE, "EDT-MCP is not running in an active OSGi BundleContext", "utils/WorkmateBundles.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(POLICY, "this tool does not run arbitrary programs", "tools/git/GitCommand.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(POLICY, "a REMOTE thick client it cannot run (", "utils/ConfigurationFileExportSupport.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(NOT_AN_ANSWER, "(disconnected, server keeps running)", "tools/impl/TerminateLaunchTool.java"), //$NON-NLS-1$ //$NON-NLS-2$
@@ -215,8 +211,7 @@ public class AgentTextOwnersTest
         excluded(NOT_AN_ANSWER, "the command is NOT run through a shell", "tools/impl/GitTool.java"), //$NON-NLS-1$ //$NON-NLS-2$
         excluded(NOT_AN_ANSWER, "so the deletion was deliberately not attempted", //$NON-NLS-1$
             "tools/impl/DeleteInfobaseTool.java"), //$NON-NLS-1$
-        excluded(NOT_AN_ANSWER, ": stopping it did not run (", "utils/StandaloneServerStateRecovery.java"), //$NON-NLS-1$ //$NON-NLS-2$
-        excluded(INPUT, " and retry callTool.", "bridge/EdtMcpBridge.java")); //$NON-NLS-1$ //$NON-NLS-2$
+        excluded(NOT_AN_ANSWER, ": stopping it did not run (", "utils/StandaloneServerStateRecovery.java")); //$NON-NLS-1$ //$NON-NLS-2$
 
     @Test
     public void noProductionSourceButTheOwnerWordsWhetherACallRan() throws IOException

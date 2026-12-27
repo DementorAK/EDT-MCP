@@ -1,4 +1,4 @@
-Removes an EDT project from the workspace. It is the inverse of `import_configuration_from_xml` and the natural cleanup step after an import round-trip (export -> import -> verify -> delete).
+Removes an EDT project from the workspace. It is the inverse of `import_project` and the natural cleanup step after an import round-trip (export -> import -> verify -> delete).
 
 ## Think twice - destructive (confirm-preview)
 
@@ -53,7 +53,7 @@ This guarantee covers sequential calls. A simultaneous clean of the base from an
 - The project must exist; a missing project is rejected with a `list_projects` hint.
 - Terminate any running launch against the project first; a busy project can fail to delete while it is held.
 - With `deleteContent=false` the on-disk files remain; register an existing EDT folder again with
-  `import_existing_project`.
+  `import_project`.
 - Workspace containment uses real paths and filesystem identity, including symlinks and the volume's case rules;
   unresolved local locations refuse content deletion. Eclipse linked folders lose their workspace links,
   not their external targets; files physically inside the project folder are still erased with it.

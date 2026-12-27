@@ -1,7 +1,7 @@
 # Navigation / read family — SETUP
 
 Shared preconditions for e2e-testing the read & navigation tools
-(`list_projects`, `list_modules`, `read_module_source`, `read_method_source`,
+(`list_projects`, `list_modules`, `read_module_source`,
 `get_module_structure`, `go_to_definition`, `get_method_call_hierarchy`,
 `get_symbol_info`, `find_references`, `get_content_assist`).
 
@@ -13,7 +13,7 @@ trust a result.
 - A live (non-elevated) EDT copy with workspace `D:\WS\EDT`; MCP on `:8765`.
 - After a plugin change: `pwsh D:\Soft\edt-redeploy.ps1` (build → kill → swap →
   `-clean` relaunch → waits for `:8765`). The script may **exit 1** yet print
-  `MCP server UP on 8765` — that *is* success. Confirm with `get_edt_version`,
+  `MCP server UP on 8765` — that *is* success. Confirm with `get_server_status`,
   not the exit code.
 
 ## 2. Project ready (not "building")
