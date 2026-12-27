@@ -8,7 +8,6 @@ package com.ditrix.edt.mcp.server.tools.impl;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -16,29 +15,18 @@ import static org.mockito.Mockito.when;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.Arrays;
-import java.util.List;
 import java.util.Map;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IProjectDescription;
-import org.eclipse.core.runtime.IStatus;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import com._1c.g5.v8.bm.core.IBmTransaction;
 import com._1c.g5.v8.dt.core.platform.IBmModelManager;
-import com._1c.g5.v8.dt.core.platform.IConfigurationProvider;
-import com._1c.g5.v8.dt.core.platform.IDtProject;
 import com._1c.g5.v8.dt.core.platform.IDtProjectManager;
-import com._1c.g5.v8.dt.metadata.mdclass.MdClassFactory;
 import com._1c.g5.v8.dt.validation.marker.IMarkerManager;
 import com.ditrix.edt.mcp.server.Activator;
-import com.ditrix.edt.mcp.server.PluginLog;
-import com.ditrix.edt.mcp.server.utils.AdoptedModuleStateTestFixtures;
-import com.ditrix.edt.mcp.server.utils.BackgroundJobAdmission;
-import com.ditrix.edt.mcp.server.utils.ProjectContext;
 import com.e1c.g5.v8.dt.check.ICheckScheduler;
 import com.e1c.g5.v8.dt.check.qfix.IFixManager;
 import com.e1c.g5.v8.dt.check.settings.ICheckRepository;
@@ -54,7 +42,6 @@ public class SiblingContextReasonTest
     private Activator activator;
     private IProject project;
     private IProjectDescription description;
-    private ProjectContext context;
 
     @Before
     public void setUp() throws Exception
@@ -78,10 +65,6 @@ public class SiblingContextReasonTest
         when(activator.getMarkerManager()).thenReturn(mock(IMarkerManager.class));
         when(activator.getFixManager()).thenReturn(mock(IFixManager.class));
         when(activator.getCheckRepository()).thenReturn(mock(ICheckRepository.class));
-        Constructor<ProjectContext> constructor =
-            ProjectContext.class.getDeclaredConstructor(String.class, IProject.class);
-        constructor.setAccessible(true);
-        context = constructor.newInstance("Demo", project);
     }
 
     @After

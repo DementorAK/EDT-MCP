@@ -6,7 +6,6 @@
 
 package com.ditrix.edt.mcp.server.tools.profiling;
 
-import com.ditrix.edt.mcp.server.tools.profiling.StartProfiling;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -43,8 +42,6 @@ import com.ditrix.edt.mcp.server.utils.ProfilingSessionRegistry;
 public final class StopProfiling
 {
     private static final String MEASUREMENT_ID = "measurementId"; //$NON-NLS-1$
-
-    private static final String NAME = "profiling"; //$NON-NLS-1$
 
     /** Output key: whether profiling is still active after the call. */
     private static final String KEY_ACTIVE = "active"; //$NON-NLS-1$

@@ -8,24 +8,19 @@ package com.ditrix.edt.mcp.server.utils;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IStatus;
-import org.eclipse.core.runtime.Status;
 import org.junit.After;
 import org.junit.Test;
 
 import com.ditrix.edt.mcp.server.PluginLog;
-import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.google.gson.JsonPrimitive;
 
 /**
  * Tests {@link CliReflectionErrors#toErrorJson} — the shared error mapper used by the

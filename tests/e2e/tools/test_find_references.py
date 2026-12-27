@@ -847,9 +847,9 @@ def test_an_extension_without_its_base_leaves_no_search_incomplete():
         caller = "- CommonModule.tests_SampleTests Module%s [Line %d]"
         for project, fqn, callers in (
                 (orphan, "CommonModule.e_Own1468", []),
-                (PROJECT, "CommonModule.Calc", [caller % (" (project " + TESTS_PROJECT + ")", 68)]),
-                (TESTS_PROJECT, "CommonModule.tests_MathHelper", [caller % ("", 62)]),
-                (TESTS_PROJECT, "ОбщийМодуль.Calc", [caller % ("", 68)])):
+                (PROJECT, "CommonModule.Calc", [caller % (" (project " + TESTS_PROJECT + ")", 13)]),
+                (TESTS_PROJECT, "CommonModule.tests_MathHelper", [caller % ("", 8)]),
+                (TESTS_PROJECT, "ОбщийМодуль.Calc", [caller % ("", 13)])):
             where = "%s in %s" % (fqn, project)
             name = fqn.split(".")[1]
             rows = ["- Configuration - Common modules - commonModules",

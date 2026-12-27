@@ -87,13 +87,6 @@ public class ToolsTabProgressiveDisclosureTest
         }
     }
 
-    private Object field(String name) throws Exception
-    {
-        Field field = ToolsTab.class.getDeclaredField(name);
-        field.setAccessible(true);
-        return field.get(tab);
-    }
-
     @Test
     public void theCheckboxIsShownOffAndSavesOnlyOnOk() throws Exception
     {

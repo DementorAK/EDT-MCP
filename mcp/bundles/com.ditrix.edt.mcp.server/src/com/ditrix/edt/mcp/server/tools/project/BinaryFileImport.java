@@ -6,7 +6,6 @@
 
 package com.ditrix.edt.mcp.server.tools.project;
 
-import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport;
 import static com.ditrix.edt.mcp.server.utils.ProjectImportValidation.NATURE_CONFIGURATION;
 import static com.ditrix.edt.mcp.server.utils.ProjectImportValidation.NATURE_EXTENSION;
 import static com.ditrix.edt.mcp.server.utils.ProjectImportValidation.NATURE_EXTERNAL_OBJECTS;

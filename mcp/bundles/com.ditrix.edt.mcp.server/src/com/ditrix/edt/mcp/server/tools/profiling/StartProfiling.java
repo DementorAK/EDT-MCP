@@ -39,7 +39,6 @@ import com.ditrix.edt.mcp.server.utils.ProfilingSessionRegistry;
  */
 public final class StartProfiling
 {
-    private static final String NAME = "profiling"; //$NON-NLS-1$
 
     /** Output key: whether profiling is currently active for the application id. */
     private static final String KEY_ACTIVE = "active"; //$NON-NLS-1$

@@ -39,7 +39,7 @@ from harness import (
 CLIENT_NAME = "e2e-transport-cancellation"
 TOOL_TIMEOUT_SECONDS = 15
 # An ordinary tool - no slots of its own - that answers at once once it runs.
-BEYOND_TOOL = "get_server_status"
+BEYOND_TOOL = "get_markers"
 
 
 def _cancel(session, request_id):

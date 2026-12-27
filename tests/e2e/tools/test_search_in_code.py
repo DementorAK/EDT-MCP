@@ -158,17 +158,19 @@ def test_files_mode_lists_matching_file_with_count():
 
 
 @e2e_test(tool="search_in_code", kind="read")
-def test_files_mode_limit_and_alias_fetch_the_complete_tail():
+def test_files_mode_limit_and_offset_fetch_the_complete_tail():
     args = {"projectName": PROJECT, "query": r"A \+ B|// TEST DEBUG",
             "isRegex": True, "outputMode": "files"}
     first = call("search_in_code", {**args, "limit": 1})
-    alias = call("search_in_code", {**args, "maxResults": 1})
-    tail = call("search_in_code", {**args, "limit": 2, "maxResults": 1, "offset": 1})
-    for page in (first, alias, tail):
+    ignored = call("search_in_code", {**args, "maxResults": 1})
+    tail = call("search_in_code", {**args, "limit": 2, "offset": 1})
+    for page in (first, ignored, tail):
         assert_ok(page, "files mode page")
         assert_contains(page.text, "**Total matching lines:** 3 in **3** files",
                         "all pages keep the scan totals")
-    assert first.text == alias.text, "maxResults remains an alias for limit"
+    assert_contains(ignored.text, "maxResults", "the removed alias is named as ignored")
+    assert_contains(ignored.text, "| Configuration | ManagedApplicationModule | 1 | OnStart |",
+                    "the removed alias limits nothing")
     assert_contains(first.text, "next page: offset=1", "the first page offers an exact offset")
     assert_contains(first.text, "| CommonModule.Calc | Module | 1 | Add |", "first module and its Russian method")
     assert_not_contains(first.text, "CommonModule.DrySignal", "limit=1")

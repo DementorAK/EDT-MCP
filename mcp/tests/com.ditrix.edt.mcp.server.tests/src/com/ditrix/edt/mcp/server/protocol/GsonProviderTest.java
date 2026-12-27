@@ -10,8 +10,6 @@ import static org.junit.Assert.*;
 
 import org.junit.Test;
 
-import com.ditrix.edt.mcp.server.protocol.jsonrpc.InitializeResult;
-import com.google.gson.JsonParser;
 
 /**
  * Tests for {@link GsonProvider}.

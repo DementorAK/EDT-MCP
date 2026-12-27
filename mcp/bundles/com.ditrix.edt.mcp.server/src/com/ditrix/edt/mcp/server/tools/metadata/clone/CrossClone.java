@@ -30,6 +30,7 @@ import com.ditrix.edt.mcp.server.utils.MetadataClonePlan;
 import com.ditrix.edt.mcp.server.utils.MetadataOrdering;
 import com.ditrix.edt.mcp.server.utils.MetadataScope;
 import com.ditrix.edt.mcp.server.utils.NativeMetadataClone;
+import com.ditrix.edt.mcp.server.utils.PrefixRename;
 import com.ditrix.edt.mcp.server.utils.VendorSupportGuard;
 import com.ditrix.edt.mcp.server.utils.WriteScope;
 import com.google.gson.JsonArray;
@@ -63,9 +64,18 @@ record CrossClone(IProject source, IProject target, String projectName, String t
                 MetadataCloneDestination destination = state.destination();
                 MdObject object = state.object();
                 vendorCheck(destination.configuration, object, MetadataCloneDestination.effectiveName(object, newName));
-                return MetadataClonePlan.captureInto(destination,
-                    new MetadataClonePlan.Origin(source, sourceModel, state.sourceConfig(), object, sourceFs), newName,
-                    true);
+                try
+                {
+                    return MetadataClonePlan.captureInto(destination,
+                        new MetadataClonePlan.Origin(source, sourceModel, state.sourceConfig(), object, sourceFs),
+                        newName, true);
+                }
+                catch (MetadataCloneDestination.MissingReferences e)
+                {
+                    // A set takes no newName, so a renamed clone keeps the plain advice.
+                    throw newName != null ? e : CloneSetProblems.missingRefusal(state.sourceConfig(), e.references,
+                        PrefixRename.NONE, e.getMessage());
+                }
             });
         }
         catch (RuntimeException e)

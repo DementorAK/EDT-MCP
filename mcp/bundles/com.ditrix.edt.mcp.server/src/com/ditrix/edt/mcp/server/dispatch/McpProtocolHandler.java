@@ -15,7 +15,6 @@ import com.ditrix.edt.mcp.server.protocol.McpConstants;
 import com.ditrix.edt.mcp.server.host.HeadlessLifetime;
 import com.ditrix.edt.mcp.server.history.McpCallHistory;
 import com.ditrix.edt.mcp.server.protocol.jsonrpc.JsonRpcRequest;
-import com.ditrix.edt.mcp.server.tools.McpToolRegistry;
 import com.ditrix.edt.mcp.server.utils.EdtDialogs;
 import com.ditrix.edt.mcp.server.host.Log;
 import com.google.gson.JsonSyntaxException;

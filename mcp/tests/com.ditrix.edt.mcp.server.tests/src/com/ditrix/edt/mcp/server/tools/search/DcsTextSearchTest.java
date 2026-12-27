@@ -13,20 +13,14 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 
 import org.eclipse.core.runtime.CoreException;
 import org.junit.After;
 import org.junit.Test;
 
-import com.ditrix.edt.mcp.server.tools.IMcpTool.ResponseType;
 import com.ditrix.edt.mcp.server.utils.MarkdownUtils;
 import com.ditrix.edt.mcp.server.utils.SearchFixtureProject;
 import com.ditrix.edt.mcp.server.utils.SearchHit;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 /**
  * Tests for {@link DcsTextSearch}: the contract, the argument errors, the path-to-template-FQN

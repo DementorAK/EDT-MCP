@@ -342,10 +342,10 @@ def test_a_damaged_file_fails_the_conversion_and_creates_nothing():
 
 
 @e2e_test(tool=TOOL, kind="action")
-def test_a_platform_version_that_matches_nothing_is_refused_naming_it():
+def test_a_converter_version_that_matches_nothing_is_refused_naming_it():
     """converterVersion is resolved before any job starts; an unmatched one is refused at once and
     named, with or without a platform on the machine."""
-    r = call(TOOL, {"path": rooted(_CF), "projectName": _REFUSED_PROJECT, "platformVersion": "0.0.1"})
+    r = call(TOOL, {"path": rooted(_CF), "projectName": _REFUSED_PROJECT, "converterVersion": "0.0.1"})
     e = assert_error(r, "an unmatched converterVersion")
     assert_error_quality(e, names=["0.0.1"], suggests=["converterVersion"],
                          ctx="the refusal names the value and the parameter")

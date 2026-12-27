@@ -334,7 +334,7 @@ def test_nested_heading_accepts_pasted_markers_and_unquoted_title():
 def test_query_reaches_the_body_h1_introduction():
     """The tool description is searchable under its H1 before the Parameters table."""
     r = call("get_tool_guide", {"toolName": "launch",
-                               "query": "Starts a 1C client in debug (default) or run mode"})
+                               "query": "Start a 1C application in EDT debug (default) or run mode"})
     assert_ok(r, "query outside H2 sections")
     assert_contains(r.text, "1 matching line in 1 section;", "one introduction line matches")
     assert_contains(r.text, "launch (#launch)", "the enclosing H1 identifies the hit")

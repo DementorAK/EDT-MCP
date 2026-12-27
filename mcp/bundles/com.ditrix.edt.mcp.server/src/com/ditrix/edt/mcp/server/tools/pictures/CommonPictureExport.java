@@ -6,7 +6,6 @@
 
 package com.ditrix.edt.mcp.server.tools.pictures;
 
-import com.ditrix.edt.mcp.server.tools.pictures.CommonPictureList;
 import java.util.List;
 import java.util.Map;
 

@@ -6,7 +6,6 @@
 
 package com.ditrix.edt.mcp.server.tools.problems;
 
-import com.ditrix.edt.mcp.server.tools.problems.ProblemFields;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -39,8 +38,6 @@ import com.ditrix.edt.mcp.server.protocol.JsonUtils;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.utils.BmTransactions;
 import com.ditrix.edt.mcp.server.utils.ConfigurationRoot;
-import com.ditrix.edt.mcp.server.tools.problems.ProblemModules;
-import com.ditrix.edt.mcp.server.tools.problems.ProblemWarnings;
 import com.ditrix.edt.mcp.server.utils.MarkdownUtils;
 import com.ditrix.edt.mcp.server.utils.MarkerRows;
 import com.ditrix.edt.mcp.server.utils.QuickFixRegistration;
@@ -64,7 +61,6 @@ import com.ditrix.edt.mcp.server.utils.SkippedChecks;
 public final class ProblemSummary
 {
     private static final String COUNT_COLUMN = "Count"; //$NON-NLS-1$
-    private static final String NAME = "get_project_errors"; //$NON-NLS-1$
 
     /** Default number of groups shown by {@code top}. */
     static final int DEFAULT_TOP = 25;

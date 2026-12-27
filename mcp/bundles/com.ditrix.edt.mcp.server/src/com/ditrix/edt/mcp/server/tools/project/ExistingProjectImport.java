@@ -6,7 +6,6 @@
 
 package com.ditrix.edt.mcp.server.tools.project;
 
-import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;

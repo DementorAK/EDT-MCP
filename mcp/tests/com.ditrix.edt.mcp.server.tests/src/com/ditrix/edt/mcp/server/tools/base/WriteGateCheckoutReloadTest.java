@@ -6,7 +6,6 @@
 
 package com.ditrix.edt.mcp.server.tools.base;
 
-import com.ditrix.edt.mcp.server.tools.impl.CloneMetadataTool;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;

@@ -12,7 +12,6 @@ import com.ditrix.edt.mcp.server.protocol.ToolResult;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -42,14 +41,10 @@ import com._1c.g5.v8.bm.integration.IBmTask;
 import com._1c.g5.v8.dt.core.platform.IBmModelManager;
 import com._1c.g5.v8.dt.validation.marker.Marker;
 import com._1c.g5.v8.dt.validation.marker.MarkerSeverity;
-import com.ditrix.edt.mcp.server.tools.IMcpTool.ResponseType;
 import com.ditrix.edt.mcp.server.tools.problems.ProblemSummary.GroupBy;
 import com.ditrix.edt.mcp.server.tools.problems.ProblemSummary.SummaryRow;
 import com.ditrix.edt.mcp.server.utils.MarkerIndexFixture;
 import com.ditrix.edt.mcp.server.utils.MarkerRows;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 /**
  * Tests for {@link ProblemSummary}.

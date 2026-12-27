@@ -40,7 +40,6 @@ import com.ditrix.edt.mcp.server.utils.AllowedRootsFixture;
 
 import com._1c.g5.v8.dt.core.lifecycle.WorkspaceProjectStartRequest;
 import com.google.gson.JsonParser;
-import com.ditrix.edt.mcp.server.tools.IMcpTool.ResponseType;
 import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport.IImportLifecycle;
 import com.ditrix.edt.mcp.server.tools.project.BinaryFileImport.IProjectImporter;
 import com.ditrix.edt.mcp.server.utils.BackgroundJobs;

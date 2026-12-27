@@ -19,7 +19,6 @@ import org.eclipse.core.runtime.CoreException;
 import com.ditrix.edt.mcp.server.protocol.JsonUtils;
 import com.ditrix.edt.mcp.server.protocol.McpKeys;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
-import com.ditrix.edt.mcp.server.tools.search.SearchScopeArguments;
 import com.ditrix.edt.mcp.server.utils.BslModuleText;
 import com.ditrix.edt.mcp.server.utils.Pagination;
 import com.ditrix.edt.mcp.server.utils.ProjectContext;
@@ -40,7 +39,6 @@ import com.ditrix.edt.mcp.server.utils.XmlEntityDecoder;
  */
 public final class DcsTextSearch
 {
-    private static final String NAME = "search_in_code"; //$NON-NLS-1$
 
     /** Input param: the search string or regex pattern. */
     private static final String KEY_QUERY = "query"; //$NON-NLS-1$

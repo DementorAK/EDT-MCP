@@ -129,7 +129,7 @@ public class CloneMetadataTool extends AbstractMetadataCloneTool
             .objectArrayProperty("unmatchedPrefixedNames", "Prefixed names in text that belong to no object of the "
                 + "set: name, newName, file, line. They must exist in the destination under the new name")
             .booleanProperty("unmatchedTruncated", "True when unmatchedPrefixedNames lists only the first entries")
-            .stringArrayProperty("addToSet", "On a refusal: source objects with the prefix to add to fqns")
+            .stringArrayProperty("addToSet", "On a refusal: source objects to add to fqns")
             .stringProperty("sourceFqn", "One object: canonical source FQN")
             .stringProperty("fqn", "One object: actual created FQN, present after cloning")
             .stringProperty(TARGET_PROJECT_NAME, "Destination project of a cross-project clone")

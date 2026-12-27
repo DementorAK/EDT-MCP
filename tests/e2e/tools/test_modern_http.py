@@ -82,7 +82,7 @@ def test_stateless_tool_and_refusals():
     params = {"name": "get_server_status", "arguments": {}}
     response = modern_rpc("tools/call", params)
     assert not response.get("isError")
-    assert re.search(r"\d+\.\d+", response["content"][0]["text"])
+    assert re.search(r"\d+\.\d+", json.dumps(response["structuredContent"]))
     for header in ("Mcp-Name", "Mcp-Method"):
         error = modern_rpc("tools/call", params, headers={header: "wrong"}, status=400)
         assert error["code"] == -32020 and header in error["message"]

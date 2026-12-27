@@ -22,7 +22,6 @@ import com.ditrix.edt.mcp.server.execution.SseStreamRegistry;
 import com.ditrix.edt.mcp.server.host.Log;
 import com.ditrix.edt.mcp.server.host.PluginContext;
 import com.ditrix.edt.mcp.server.host.PluginState;
-import com.ditrix.edt.mcp.server.settings.EnvSwitch;
 import com.ditrix.edt.mcp.server.settings.PreferenceConstants;
 import com.ditrix.edt.mcp.server.settings.ToolPolicy;
 import com.ditrix.edt.mcp.server.utils.ToolPreferences;

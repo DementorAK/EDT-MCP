@@ -46,7 +46,6 @@ import org.osgi.framework.FrameworkUtil;
 
 import com._1c.g5.v8.dt.core.lifecycle.ProjectStartType;
 import com._1c.g5.v8.dt.core.lifecycle.WorkspaceProjectStartRequest;
-import com.ditrix.edt.mcp.server.tools.IMcpTool.ResponseType;
 import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport.IImportLifecycle;
 import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport.IImportRunner;
 import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport.StartOutcome;

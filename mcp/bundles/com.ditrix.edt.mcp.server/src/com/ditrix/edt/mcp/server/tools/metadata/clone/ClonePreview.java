@@ -44,6 +44,11 @@ public final class ClonePreview
     public static String previewError(String fqn, RuntimeException e)
     {
         MetadataClonePlan.Refusal refusal = MetadataClonePlan.Refusal.in(e);
+        if (refusal instanceof CloneSetProblems.SetMissingReferences missing)
+        {
+            return ToolResult.error("Cannot clone '" + fqn + "': " + missing.getMessage())
+                .put("missingReferences", missing.references).put("addToSet", missing.addToSet).toJson();
+        }
         if (refusal instanceof MetadataCloneDestination.MissingReferences)
         {
             return ToolResult.error("Cannot clone '" + fqn + "': " + refusal.getMessage())

@@ -30,7 +30,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import com._1c.g5.v8.dt.core.lifecycle.WorkspaceProjectStartRequest;
-import com.ditrix.edt.mcp.server.protocol.InputSchemaCompactor;
 import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport.IImportLifecycle;
 import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport.IImportRunner;
 import com.ditrix.edt.mcp.server.utils.AllowedRootsFixture;

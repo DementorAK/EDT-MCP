@@ -5,7 +5,6 @@
  */
 package com.ditrix.edt.mcp.server.tools;
 
-import com.ditrix.edt.mcp.server.tools.project.ExistingProjectImport;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 

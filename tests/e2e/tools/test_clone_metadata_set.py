@@ -538,7 +538,7 @@ def test_clone_set_negative_contract():
     refused({"fqns": ["E2ESet_A", "Catalog.E2ESet_B"]}, ["E2ESet_A"], ["Type.Name"], "an fqn without a type")
     refused({"fqns": []}, ["fqns"], [], "an empty fqns")
     refused({**base, "targetProjectName": PROJECT}, [PROJECT, "targetProjectName"],
-            ["clone_metadata"], "the same project")
+            ["each in its own call"], "the same project")
     refused({**base, "targetProjectName": "NoSuchProject_e2e"}, ["NoSuchProject_e2e"],
             ["list_projects"], "an unknown destination")
     refused(base, ["NoSuchProject_e2e"], ["list_projects"], "an unknown source", project="NoSuchProject_e2e")

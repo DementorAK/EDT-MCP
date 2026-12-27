@@ -7,10 +7,8 @@
 package com.ditrix.edt.mcp.server.tools.subsystems;
 
 import com.ditrix.edt.mcp.server.tools.impl.GetSubsystemsTool;
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.HashMap;
@@ -18,7 +16,6 @@ import java.util.Map;
 
 import org.junit.Test;
 
-import com.ditrix.edt.mcp.server.tools.IMcpTool.ResponseType;
 
 /**
  * Tests for {@link SubsystemList}.

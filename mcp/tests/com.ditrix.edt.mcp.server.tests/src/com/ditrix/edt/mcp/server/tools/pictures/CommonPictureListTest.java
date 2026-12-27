@@ -10,17 +10,13 @@ import com.ditrix.edt.mcp.server.tools.impl.GetCommonPicturesTool;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.junit.Test;
 
-import com.ditrix.edt.mcp.server.tools.IMcpTool.ResponseType;
 
 /**
  * Ratchet tests for {@link CommonPictureList}.
@@ -108,11 +104,6 @@ public class CommonPictureListTest
     }
 
     // ==================== helpers ====================
-
-    private static boolean isLowerCamelCase(String name)
-    {
-        return name.matches("[a-z][a-zA-Z0-9]*"); //$NON-NLS-1$
-    }
 
     @Test
     public void missingReaderRefusesTheInventory()

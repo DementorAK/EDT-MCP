@@ -5,9 +5,6 @@
  */
 package com.ditrix.edt.mcp.server.protocol;
 
-import com.ditrix.edt.mcp.server.tools.project.XmlConfigurationImport;
-import com.ditrix.edt.mcp.server.tools.project.ExistingProjectImport;
-import com.ditrix.edt.mcp.server.tools.project.BinaryFileImport;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -53,7 +50,6 @@ public class AgentTextOwnersTest
     private static final String MASTER = "master tool text, not taken"; //$NON-NLS-1$
     private static final String OWN = "a process, job or message of the tool's own, not the call"; //$NON-NLS-1$
     private static final String NOT_AN_ANSWER = "a log line or the description of a parameter or result, not an answer"; //$NON-NLS-1$
-    private static final String INPUT = "the in-process callTool API's advice to fix its own input, before anything is called"; //$NON-NLS-1$
     private static final String STATE = "the state of EDT, its projects, plugins and servers, or a 1C client, not of the call"; //$NON-NLS-1$
     private static final String POLICY = "what a tool or EDT never runs, whatever the call"; //$NON-NLS-1$
     private static final String TOOL_STEP = "a step inside a tool's operation that may already have changed something, not the operation"; //$NON-NLS-1$
