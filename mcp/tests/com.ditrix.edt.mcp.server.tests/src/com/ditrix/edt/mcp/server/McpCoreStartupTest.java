@@ -27,11 +27,12 @@ public class McpCoreStartupTest
     @Test public void sharedStartupKeepsImportHistoryIpcOrder() {
         List<String> steps = new ArrayList<>();
         new McpCoreStartup(name -> null) {
+            @Override void reachClientWindows() { steps.add("windows"); }
             @Override void importConfiguredProjects() { steps.add("import"); }
             @Override void initializeHistory() { steps.add("history"); }
             @Override void startIpc() { steps.add("ipc"); }
         }.start();
-        assertEquals(List.of("import", "history", "ipc"), steps);
+        assertEquals(List.of("windows", "import", "history", "ipc"), steps);
     }
 
     @Test public void importCreatesExternalProjectAndOpensIt() throws Exception {

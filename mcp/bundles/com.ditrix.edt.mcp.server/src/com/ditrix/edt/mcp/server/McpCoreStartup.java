@@ -18,7 +18,9 @@ import java.util.function.UnaryOperator;
 
 import com.ditrix.edt.mcp.server.history.McpCallHistory;
 import com.ditrix.edt.mcp.server.history.McpCallHistoryFileLog;
+import com.ditrix.edt.mcp.server.utils.ClientClose;
 import com.ditrix.edt.mcp.server.utils.WorkspaceProjectImport;
+import com.ditrix.edt.mcp.server.utils.clientwindow.WindowCloseRequest;
 
 /** Workspace import, history and IPC startup shared by both host applications. */
 public class McpCoreStartup
@@ -32,10 +34,13 @@ public class McpCoreStartup
 
     public void start()
     {
+        reachClientWindows();
         importConfiguredProjects();
         initializeHistory();
         startIpc();
     }
+
+    void reachClientWindows() { ClientClose.reachWindowsThrough(new WindowCloseRequest()); }
 
     void initializeHistory()
     {

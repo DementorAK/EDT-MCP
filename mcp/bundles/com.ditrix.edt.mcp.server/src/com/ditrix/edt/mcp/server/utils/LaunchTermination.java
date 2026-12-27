@@ -13,7 +13,6 @@ import org.eclipse.debug.core.ILaunch;
 import org.eclipse.debug.core.model.IDebugTarget;
 
 import com.ditrix.edt.mcp.server.host.Log;
-import com.ditrix.edt.mcp.server.utils.clientwindow.ClientClose;
 
 /** Termination and bounded waits for launches and sessions. */
 public final class LaunchTermination

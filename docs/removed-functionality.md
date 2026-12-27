@@ -92,7 +92,8 @@ the original project's releases. `search_in_code` and `get_symbol_info` stay.
 - **Own code:** `SRC/tags/`, `SRC/tools/impl/GetTagsTool.java`, `SRC/tools/impl/GetObjectsByTagsTool.java`, the `tags` tool group and
   toolset, preferences `tags.*`.
 - **Own documents:** `docs/features/metadata-tags.md`, `img/tags-*.png`, `img/TagList.png`.
-- **Shared code:** `plugin.xml`, `plugin*.properties`, `StartupOrchestrator`, `GeneralTab`, `PreferenceConstants`.
+- **Shared code:** `plugin.xml`, `plugin*.properties`, `StartupOrchestrator`, `GeneralTab`, `PreferenceConstants`,
+  the tag and group rules in `tools/arch-check`.
 - **User data:** `.settings/metadata-tags.yaml` files already saved in projects are left as they are; the fork will neither read nor
   delete them.
 

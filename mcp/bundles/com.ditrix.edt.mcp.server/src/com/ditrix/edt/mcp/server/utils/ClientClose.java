@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Kinash Dmitry
-package com.ditrix.edt.mcp.server.utils.clientwindow;
+package com.ditrix.edt.mcp.server.utils;
 
 import org.eclipse.debug.core.DebugException;
 import org.eclipse.debug.core.ILaunch;
@@ -8,8 +8,6 @@ import org.eclipse.debug.core.model.IDebugTarget;
 import org.eclipse.debug.core.model.IThread;
 
 import com.ditrix.edt.mcp.server.host.Log;
-import com.ditrix.edt.mcp.server.utils.LaunchConfigUtils;
-import com.ditrix.edt.mcp.server.utils.LaunchSessionLookup;
 
 /**
  * Asks a 1C client to exit the way a user does, by closing its main window. {@link ILaunch#terminate()} kills the
@@ -35,12 +33,21 @@ public final class ClientClose
     }
 
     /** Posts the close request; {@code false} when the client has no main window. */
-    interface Request
+    @FunctionalInterface
+    public interface Request
     {
         boolean post(ILaunch launch) throws Exception; // NOSONAR passes on the failure of the window worker
     }
 
+    private static volatile Request windows = launch -> false;
+
     private ClientClose() { }
+
+    /** Sets how a window is reached. Startup does it, so this package does not depend on the window code. */
+    public static void reachWindowsThrough(Request request)
+    {
+        windows = request;
+    }
 
     /**
      * Asks the client of {@code launch} to exit and waits for it. It never kills anything, so the caller still has to
@@ -52,7 +59,7 @@ public final class ClientClose
      */
     public static Outcome close(ILaunch launch, long waitMs)
     {
-        return close(launch, waitMs, ClientClose::post);
+        return close(launch, waitMs, windows);
     }
 
     static Outcome close(ILaunch launch, long waitMs, Request request)
@@ -127,17 +134,5 @@ public final class ClientClose
             }
         }
         return false;
-    }
-
-    private static boolean post(ILaunch launch) throws Exception // NOSONAR passes on the failure of the window worker
-    {
-        String os = System.getProperty("os.name", ""); //$NON-NLS-1$ //$NON-NLS-2$
-        if (!os.toLowerCase(java.util.Locale.ROOT).startsWith("windows")) //$NON-NLS-1$
-        {
-            return false;
-        }
-        WindowsIsolatedClient isolated = ClientWindowRegistry.isolatedWindowsClient(launch);
-        return isolated != null ? isolated.requestClose()
-            : WindowsNative.requestClose(new WindowsNative().windows(ClientWindowLaunch.pids(launch)));
     }
 }

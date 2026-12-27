@@ -20,7 +20,7 @@ import java.util.Map;
 import org.eclipse.debug.core.ILaunch;
 import org.junit.Test;
 
-import com.ditrix.edt.mcp.server.utils.clientwindow.ClientClose;
+import com.ditrix.edt.mcp.server.utils.ClientClose;
 
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
 

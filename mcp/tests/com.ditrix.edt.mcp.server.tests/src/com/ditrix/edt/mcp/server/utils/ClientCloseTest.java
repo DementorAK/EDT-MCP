@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-package com.ditrix.edt.mcp.server.utils.clientwindow;
+package com.ditrix.edt.mcp.server.utils;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -15,7 +15,7 @@ import org.eclipse.debug.core.model.IProcess;
 import org.eclipse.debug.core.model.IThread;
 import org.junit.Test;
 
-import com.ditrix.edt.mcp.server.utils.clientwindow.ClientClose.Outcome;
+import com.ditrix.edt.mcp.server.utils.ClientClose.Outcome;
 
 /** The request to close comes before any kill, and is skipped where a window cannot answer. */
 public class ClientCloseTest
@@ -85,6 +85,22 @@ public class ClientCloseTest
         Thread.currentThread().interrupt();
         assertEquals(Outcome.STILL_RUNNING, ClientClose.close(launch, 60_000, item -> true));
         assertTrue(Thread.interrupted());
+    }
+
+    @Test
+    public void theRequestSetAtStartupIsUsed()
+    {
+        running();
+        ClientClose.reachWindowsThrough(this::record);
+        try
+        {
+            assertEquals(Outcome.STILL_RUNNING, ClientClose.close(launch, 1));
+            assertTrue(asked.get());
+        }
+        finally
+        {
+            ClientClose.reachWindowsThrough(item -> false);
+        }
     }
 
     private boolean record(ILaunch item)

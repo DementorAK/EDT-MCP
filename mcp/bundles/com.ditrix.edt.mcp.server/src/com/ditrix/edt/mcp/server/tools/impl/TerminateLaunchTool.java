@@ -9,7 +9,7 @@ package com.ditrix.edt.mcp.server.tools.impl;
 import com.ditrix.edt.mcp.server.utils.BoundedJob;
 import com.ditrix.edt.mcp.server.utils.LaunchSessionLookup;
 import com.ditrix.edt.mcp.server.utils.LaunchTermination;
-import com.ditrix.edt.mcp.server.utils.clientwindow.ClientClose;
+import com.ditrix.edt.mcp.server.utils.ClientClose;
 import java.util.Locale;
 import java.util.ArrayList;
 import java.util.Iterator;
