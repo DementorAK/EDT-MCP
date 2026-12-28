@@ -23,7 +23,7 @@ The tools are divided into ten sections. The **Tools** tab and the `toolsets` to
 `git` and `get_form_screenshot` are **disabled by default**. Enable them in **Window → Preferences → AIDA MCP → Tools**.
 `toolsets` only changes what `tools/list` shows and does not enable a disabled tool.
 
-Enable or disable entire sections or individual tools from the **Tools** tab in **Window → Preferences → AIDA MCP**. Disabled tools are filtered out of `tools/list` responses. If a client calls a disabled tool directly through `tools/call`, the server returns a message explaining that the tool is disabled.
+Enable or disable entire sections or individual tools from the **Tools** tab in **Window → Preferences → AIDA MCP**. The search field above the tool tree lists the tools whose name contains the text, without their groups; clearing it brings the groups back. Disabled tools are filtered out of `tools/list` responses. If a client calls a disabled tool directly through `tools/call`, the server returns a message explaining that the tool is disabled.
 
 `open_editor` additionally requires **Allow UI navigation** in **AIDA MCP > General**
 (off by default). It opens metadata objects, members and managed forms by `fqn`, or a BSL module

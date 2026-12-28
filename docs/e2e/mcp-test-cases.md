@@ -194,7 +194,7 @@ whole suite by calling the `mcp__AIDA-MCP__*` tools and recording PASS/FAIL.
 - **Cases:**
   - `{projectName:"IRP", subsystemFqn:"Subsystem.Retail.Subsystem.Sales"}` → properties + content table.
   - add `recursive:true` → includes nested objects (deduped).
-- **Assert:** Content table lists Type/Name/Synonym/FQN; Parent Subsystem shown in Properties.
+- **Assert:** Content table lists Type/Name/Synonym/FQN; `parentSubsystem` shown in Properties.
 - **Validated 2026‑06‑01:** PASS — Sales: 5 objects (1 CommonCommand + 4 Documents).
 
 ### find_references
