@@ -54,7 +54,7 @@ public final class AllowedRoots
 
     private static final Pattern NOT_NAME = Pattern.compile("[^\\p{L}\\p{N}_-]+"); //$NON-NLS-1$
 
-    private static final String SETTINGS = "Allowed roots in EDT Preferences > MCP Server"; //$NON-NLS-1$
+    private static final String SETTINGS = "Allowed roots in EDT Preferences > AIDA MCP"; //$NON-NLS-1$
 
     /** Test seam for the launch override. */
     static UnaryOperator<String> environment = System::getenv;

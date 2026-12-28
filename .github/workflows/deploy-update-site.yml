@@ -79,9 +79,9 @@ jobs:
           cat > _site/index.html <<EOF
           <!DOCTYPE html>
           <html>
-          <head><title>EDT MCP Server Update Site</title></head>
+          <head><title>AIDA MCP Update Site</title></head>
           <body>
-            <h1>EDT MCP Server Update Site</h1>
+            <h1>AIDA MCP Update Site</h1>
             <p>Current version: <strong>${VERSION}</strong></p>
             <p>Use this URL in EDT: <strong>Help → Install New Software...</strong></p>
             <pre>https://dementorak.github.io/EDT-MCP/</pre>

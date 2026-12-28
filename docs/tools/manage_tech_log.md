@@ -24,7 +24,7 @@ Preview and manage 1C JSON technological-log capture, or export CSV. Preview bef
 ## Guide
 ## Guide
 
-Manage an interactive user's 1C technological-log capture or export parsed data. Read analysis belongs to `get_tech_log`. Preview/status are observational. Start, stop and export reuse EDT-MCP's `DestructiveConsentGate`; they refuse in a read-only tool preset. Consent preferences, attended UI and the documented automation/headless policy are shared with the other gated tools.
+Manage an interactive user's 1C technological-log capture or export parsed data. Read analysis belongs to `get_tech_log`. Preview/status are observational. Start, stop and export reuse AIDA MCP's `DestructiveConsentGate`; they refuse in a read-only tool preset. Consent preferences, attended UI and the documented automation/headless policy are shared with the other gated tools.
 
 In windowed EDT, use `<root>/<path>` with a root name from `get_server_status.allowedRoots`. Headless EDT also accepts plain paths.
 

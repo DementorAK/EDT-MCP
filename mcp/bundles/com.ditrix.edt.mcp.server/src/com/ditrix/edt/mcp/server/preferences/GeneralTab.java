@@ -52,7 +52,7 @@ import com.ditrix.edt.mcp.server.transport.StdioPluginSupport;
 import com.ditrix.edt.mcp.server.transport.TransportStatus;
 
 /**
- * General settings tab for MCP Server preferences.
+ * General settings tab for AIDA MCP preferences.
  * Four groups: the connection of an MCP client, safety, updates and the rarely changed rest.
  */
 public class GeneralTab

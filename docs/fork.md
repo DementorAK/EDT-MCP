@@ -19,6 +19,12 @@ the result.
 The original project handles user-interface control in a separate product,
 [MCP-DB-Client](https://github.com/DitriXNew/MCP-DB-Client). The two aims differ enough to need their own releases.
 
+## Name
+
+The full name is **AIDA MCP - AI Dev Automation for EDT**, in short **AIDA MCP**; EDT and the documentation use the short one. Up to version
+1.2.5 the fork kept the name of the original, EDT MCP Server. The repository, the update site, the release files, log messages and the data
+folder keep the name EDT-MCP: existing links, installations and scripts depend on it.
+
 ## Version numbers
 
 The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** with the original's 2.x numbers.
@@ -29,7 +35,10 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | 1.1.0 | Working in a running test client: `get_client_ui`, `client_ui_action`, `get_client_screenshot` and the `edt-test-client` skill. The preference group **Debugging** became **Testing & Debugging** and holds every testing tool; **Applications** holds only launch configurations, applications and infobases. The Development preset keeps the testing tools on |
 | 1.1.1 | Merge of the original project up to commit [`4c58241f`](https://github.com/DitriXNew/EDT-MCP/commit/4c58241f) (22 commits) |
 | 1.2.5 | Merge of the original project up to commit [`eb107e4e`](https://github.com/DitriXNew/EDT-MCP/commit/eb107e4e) (22 commits), which adds `move_methods`. 102 tools instead of 123 in one division into sections, revised preferences, presets and skills: see [Merged and renamed tools](removed-functionality.md#merged-and-renamed-tools). Removal of integrations with other products, semantic search, Navigator add-ons and the Privacy section: see [Functionality removed from this fork](removed-functionality.md) |
-| 1.3.0 (planned) | Anonymization of connected infobases: see [below](#planned-for-130) |
+| 1.3.1 | New name, **AIDA MCP - AI Dev Automation for EDT**, and an own id of the installed component, `com.dementorak.edt.mcp.server.feature`: EDT no longer takes the original project for an update of the fork. The preferences page **MCP Server** is now **AIDA MCP**. The component replaces the former one of versions 1.x. Releases are signed with the maintainer's PGP key: see [Signature](installation.md#signature) |
+| 1.3.2 | Merge of the original project up to commit [`3a8ea331`](https://github.com/DitriXNew/EDT-MCP/commit/3a8ea331) (8 commits): a search field on the **Tools** tab, `git` refuses a file-changing command while a module editor holds unsaved text, property and reference names in `get_metadata_details` and `get_subsystems` can be passed to `modify_metadata` as printed. Changes of 1C:Workmate and semantic search are left out |
+| 1.3.3 | Two Java tests expect the new plugin name in the message of a cancelled background job. The plugin itself does not change. |
+| 1.4 (planned) | Anonymization of connected infobases: see [below](#planned-for-14) |
 
 The third number grows by one with every meaningful commit, in that same commit. A release takes the number its sources have
 reached, so released numbers may skip some.
@@ -37,10 +46,10 @@ reached, so released numbers may skip some.
 The version in the sources is the version being developed, and a local build carries it. The release workflow sets the
 same number from the tag `vMAJOR.MINOR.PATCH`.
 
-### Planned for 1.3.0
+### Planned for 1.4
 
-The Privacy section of the original masks data on the way to the AI. Version 1.2 removed it, so **until 1.3.0 the tools return
-the data of an infobase as it is**. Version 1.3.0 is to anonymize a connected infobase once instead:
+The Privacy section of the original masks data on the way to the AI. Version 1.2 removed it, so **until 1.4 the tools return
+the data of an infobase as it is**. Version 1.4 is to anonymize a connected infobase once instead:
 
 - **A mark on the infobase.** The description of a connected infobase stores whether it is anonymized, and the tool that
   describes the infobase returns this mark.
@@ -59,10 +68,11 @@ the data of an infobase as it is**. Version 1.3.0 is to anonymize a connected in
 ## What the fork keeps from the original
 
 - **License.** GNU AGPL v3.0 or later. Copyright lines of the original authors stay in their files.
-- **Identifiers.** Packages, bundles, features and preference keys keep the `com.ditrix.edt.mcp` prefix. Renaming them
-  would make every merge from the original a conflict and would drop users' saved settings.
+- **Identifiers.** Packages, bundles and preference keys keep the `com.ditrix.edt.mcp` prefix. Renaming them
+  would make every merge from the original a conflict and would drop users' saved settings. Only the installed component (the
+  feature) has the fork's own id, `com.dementorak.edt.mcp.server.feature`.
 
-Because the plugin ids are the same, the fork and the original cannot be installed together. See
+Because the plugin inside keeps its id, the fork and the original cannot be installed together. See
 [installation](installation.md).
 
 ## For the maintainer
@@ -72,7 +82,7 @@ GitHub does not copy these repository settings to a fork:
 1. **Settings → Pages → Source: GitHub Actions.** The update site `https://dementorak.github.io/EDT-MCP/` exists only after this
    and the first release.
 2. **Settings → General → Features → Issues.** The plugin offers users to file issues here.
-3. **Actions** enabled, a `release` environment, and a ruleset that protects `v*` tags.
+3. **Actions** enabled, a `release` environment with the signing key and your approval, and a ruleset that protects `v*` tags.
 
 The fork is developed on GitHub, and `master` holds the released state plus finished work:
 

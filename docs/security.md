@@ -20,7 +20,7 @@ The MCP server is a **local developer tool** and is secured for that model:
   - Importing an existing project registers it in place. EDT may build there and `delete_project` with `deleteContent=true` can erase the folder. External-object builds can remove stale output files. Root checks do not isolate EDT, restrict arbitrary code, or protect against a local process swapping files after validation. Reading or writing inside a root still needs a trusted caller.
 - **Infobase data is returned as it is.** Tools that read an infobase (the running client, screenshots, debugging, the event and
   technological logs) do not mask personal or commercial data. Connect an infobase whose data the AI service may receive.
-  Passwords and tokens are still hidden. Anonymization of infobases is [planned](fork.md#planned-for-130).
+  Passwords and tokens are still hidden. Anonymization of infobases is [planned](fork.md#planned-for-14).
 - **Module and regex inputs.** A module is addressed by its owner's metadata FQN and module kind (`fqn` + `moduleType`, `fromFqn` + `fromModuleType`), never by a file path: the owner is resolved by its programmatic Name in the project's model, and its file name is derived from the address. A module file that resolves outside its project through a linked folder, a symbolic link or a junction is refused, and project-wide walks skip such folders. A breakpoint module needs `projectName`. `search_in_code` accepts regular expressions up to 2,000 UTF-16 code units and gives each line a five-second matching budget, so reading a large project's files does not count against it. Use `isRegex=false` for literal search.
 - **The multi-EDT proxy** checks Host and Origin before dispatch, including shutdown, and requires
   JSON POSTs. Stateless requests select one backend on each call. Use the same
@@ -52,7 +52,7 @@ export and import**, `client_ui_action` **for every action in a running 1C clien
 session" covers one infobase), and `write_module_source` **only for `deleteModule`, which removes an empty
 module** — other single-module BSL edits are ungated.
 
-Configure it in **Window → Preferences → MCP Server**:
+Configure it in **Window → Preferences → AIDA MCP**:
 
 - **Consent level** (General tab), one of:
   - **Ask always** *(default)* — every gated operation shows a confirmation dialog with a compact

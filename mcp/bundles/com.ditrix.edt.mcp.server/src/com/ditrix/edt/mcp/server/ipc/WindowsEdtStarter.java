@@ -53,7 +53,7 @@ public final class WindowsEdtStarter implements StartupCoordinator.Starter
 
     public static void checkRuntime(Path install) throws IOException
     {
-        if (Runtime.version().feature() < 17) { throw new IOException("EDT MCP requires Java 17 or newer; use the EDT launcher or -vm."); }
+        if (Runtime.version().feature() < 17) { throw new IOException("AIDA MCP requires Java 17 or newer; use the EDT launcher or -vm."); }
         if (!System.getProperty("os.name").startsWith("Windows")) { return; }
         int required = 17;
         Path ini = install.resolve("1cedt.ini");

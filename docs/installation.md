@@ -1,15 +1,41 @@
 # Installation
 
-This is the fork's own update site. If the original EDT-MCP (2.x) is installed, uninstall it first: both use the same
-plugin ids, and p2 treats 2.x as newer than the fork's 1.x. In EDT: **Help → About → Installation Details**, select
+This is the fork's own update site. If the original EDT-MCP (2.x) is installed, uninstall it first: both contain the same
+plugin, `com.ditrix.edt.mcp.server`, and only one of them can be installed. In EDT: **Help → About → Installation Details**, select
 **EDT MCP Server** → **Uninstall**. Your MCP settings stay in the workspace.
 
 ## From Update Site
 
 1. In EDT: **Help → Install New Software...**
 2. Add update site URL: `https://dementorak.github.io/EDT-MCP/`
-3. Select **EDT MCP Server Feature**
+3. Select **AIDA MCP - AI Dev Automation for EDT**
 4. Restart EDT
+
+## Update from 1.2.5 and earlier
+
+Since 1.3 the installed component has its own id, `com.dementorak.edt.mcp.server.feature`, and the name **AIDA MCP**. It replaces
+the former component **EDT MCP Server** of this fork: in **Help → About → Installation Details** select it and choose **Update**.
+Settings are kept.
+
+The former id was also the id of the original project, whose version numbers are higher. That is why EDT could replace the fork
+with the original when it knew the original's update site. This still applies to this last update: if EDT offers
+**EDT MCP Server 2.x**, cancel, turn off `https://ditrixnew.github.io/EDT-MCP/` in **Window → Preferences → Install/Update →
+Available Software Sites** and repeat. After the update to 1.3 the original is no longer offered.
+
+## Signature
+
+Since 1.3 the plugin and the feature are signed with the maintainer's PGP key. At the first installation EDT shows the window
+**Trust Artifacts** with the key. Its **Name** column is empty; select the line to see the owner below. Compare the fingerprints with
+those below, then choose **Trust Selected**. With **Remember selected signers** on, EDT does not ask about this key again.
+
+| Key | Fingerprint |
+|---|---|
+| Primary key, `Kinash Dmitry <dv.kinash@gmail.com>` | `B26E 76F4 A0CA C98B 38F6 7C9A E303 2D2B 1DBD 308E` |
+| Signing key, valid until 2027-06-26 | `C2A5 5E50 63D0 836B 19F9 4942 31F0 B903 54AA 07C4` |
+
+The public key itself: [public-key.asc](public-key.asc).
+
+EDT refuses a file that was changed after signing: `The signature is invalid for current content`.
 
 ## From Windows command line - "one shot" very fast install
 
@@ -19,7 +45,7 @@ Close your EDT (!) and run:
 "<path-to-EDT>\1cedt.exe" -nosplash ^
     -application org.eclipse.equinox.p2.director ^
     -repository https://dementorak.github.io/EDT-MCP/ ^
-	-installIU com.ditrix.edt.mcp.server.feature.feature.group ^
+	-installIU com.dementorak.edt.mcp.server.feature.feature.group ^
 	-profileProperties org.eclipse.update.reconcile=true
 ```
 
@@ -28,7 +54,7 @@ Close your EDT (!) and run:
 <details>
 Once the installation has been completed successfully, we will see the following:
 
-![MCP Server After Install](../img/AfterInstall.png)
+![AIDA MCP After Install](../img/AfterInstall.png)
 </details>
 
 After that, EDT will automatically monitor the update site and install available updates when detected.
@@ -68,12 +94,12 @@ the published files. EDT does not run these commands during automatic updates.
 
 ## Required JVM flag for form screenshots
 
-On EDT 2027.1 `get_form_screenshot` needs no JVM flag and works on Windows only. The buffered flag has no effect. The tool is **disabled by default**: enable it in **Window > Preferences > MCP Server > Tools**. For element bounds disable native rendering in form preferences, or restart with `-DnativeFormLayoutRender=false` if overridden.
+On EDT 2027.1 `get_form_screenshot` needs no JVM flag and works on Windows only. The buffered flag has no effect. The tool is **disabled by default**: enable it in **Window > Preferences > AIDA MCP > Tools**. For element bounds disable native rendering in form preferences, or restart with `-DnativeFormLayoutRender=false` if overridden.
 
 ### EDT 2026.2 only
 
 **ATTENTION:** `get_form_screenshot` is **disabled by default**. Enable it in
-**Window > Preferences > MCP Server > Tools**. On **Windows**, it works only when EDT starts
+**Window > Preferences > AIDA MCP > Tools**. On **Windows**, it works only when EDT starts
 with this option after `-vmargs` in `1cedt.ini`:
 
 ```
@@ -119,13 +145,13 @@ orchestrator service replacement within the same plugin lifetime.
 
 ## Starting HTTP
 
-HTTP auto-start is **off by default**. For HTTP clients, click the status-bar indicator and choose **Start**, or use **Start** in **Window → Preferences → MCP Server → General**. Select **Auto-start** there to start HTTP on future EDT launches. The default endpoint is `http://localhost:8765/mcp`.
+HTTP auto-start is **off by default**. For HTTP clients, click the status-bar indicator and choose **Start**, or use **Start** in **Window → Preferences → AIDA MCP → General**. Select **Auto-start** there to start HTTP on future EDT launches. The default endpoint is `http://localhost:8765/mcp`.
 
 The stdio bootstrap starts EDT when needed on Windows; on Linux it attaches only to an already running EDT. It does not require starting HTTP. See [client setup](clients.md) and [status-bar controls](status-bar.md).
 
 ## Configuration
 
-Go to **Window → Preferences → MCP Server**. The settings page has General, Tools, History and Skills tabs:
+Go to **Window → Preferences → AIDA MCP**. The settings page has General, Tools, History and Skills tabs:
 
 > [!NOTE]
 > **Display language.** The settings page is bilingual (Russian / English) and follows the Eclipse/EDT display language — the same `-nl` launch argument (or OS locale) that localizes the rest of EDT. Launch EDT with `-nl ru` for Russian or `-nl en` for English; any other locale falls back to English. The MCP tool surface itself (tool names, descriptions and errors) stays English regardless, as it is the AI wire contract.
@@ -144,11 +170,11 @@ The settings in detail:
 - **Enable MCP over HTTP**: On by default. The **MCP over HTTP** group contains the port (default: 8765), auto-start, remote access, auth token, HTTP status, Start/Stop/Restart, endpoint and **Copy URL**. Clearing the checkbox hides these controls; Apply stops HTTP. Enabling it and applying starts HTTP only when auto-start is selected; otherwise use Start. No EDT restart is needed. IPC remains independent.
 - **Check descriptions folder**: Optional override for the check descriptions that ship with the plugin. Leave it empty to use the bundled ones; point it at a folder to replace or translate individual checks (a file found there wins, per check)
 - **Auto-start** (HTTP group): Off by default. Start HTTP on EDT launch when HTTP is enabled. `EDT_MCP_AUTO_START=true` overrides both saved switches for CI; a launch with `-Dedt.mcp.stdioOnly=true` still suppresses HTTP auto-start without changing preferences.
-- **Plain text mode (Cursor compatibility)**: Default delivery for HTTP and stdio; stays visible when HTTP is off. `/mcp/plaintext` overrides it for that HTTP client. Stdio launcher arguments `-resultMode plaintext` or `-resultMode structured` override it for that bridge. Plaintext puts the complete payload in `content[0].text`; JSON results also retain `structuredContent`. No override changes the preference or another client.
+- **Plain text mode (legacy)**: Default delivery for HTTP and stdio; stays visible when HTTP is off. `/mcp/plaintext` overrides it for that HTTP client. Stdio launcher arguments `-resultMode plaintext` or `-resultMode structured` override it for that bridge. Plaintext puts the complete payload in `content[0].text`; JSON results also retain `structuredContent`. No override changes the preference or another client.
 - **Connection configuration**: One button outside the HTTP group reads **Copy HTTP config** or **Copy stdio .mcp.json**. It switches immediately with the checkbox: HTTP off selects stdio; a stdio-only launch also selects stdio while HTTP is stopped; otherwise it selects HTTP. The HTTP entry uses the running port (or the pending port when stopped) and the saved auth token, never an unsaved token. It uses the `mcpServers` + `type`/`url` shape (Cursor, VS Code, Claude Code); **Cline** and **Antigravity** need the shapes in [client setup](clients.md). A saved token is included as an `Authorization` header, so treat the copied text as a secret.
 - **Transport status**: An always-visible **stdio: ready/unavailable** line reports the local IPC listener, matching `get_server_status.transports.ipc`. HTTP status stays inside its group. A stdio-only launch shows a note there while HTTP is stopped. The status-bar indicator is green when either listener is serving, and its tooltip reports both transports. Restore Defaults re-enables and reveals HTTP without saving until Apply.
 
-![MCP Server General tab](../img/Settings.png)
+![AIDA MCP General tab](../img/Settings.png)
 
 ### Tools Tab
 
@@ -156,6 +182,6 @@ Manage which tools are available to AI assistants. Tools are organized into ten 
 
 The **Progressive disclosure** checkbox below the tool tree (off by default) lists only the **Projects & Server** section until the client reveals more. See [Progressive Tool Disclosure](tool-management.md#progressive-tool-disclosure-dynamic-toolsets) for which clients gain from it.
 
-![MCP Server Tools tab](../img/SettingsTools.png)
+![AIDA MCP Tools tab](../img/SettingsTools.png)
 
 See [status-bar controls](status-bar.md) for execution status and user signals.

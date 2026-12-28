@@ -88,6 +88,12 @@ jobs:
       id-token: write
       attestations: write
     steps:
+      - name: Checkout the signing script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-assets
@@ -98,6 +104,21 @@ jobs:
         run: |
           current=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$GITHUB_REF_NAME" --jq .sha)
           test "$current" = "$GITHUB_SHA"
+
+      # The key is available to this step alone: the build job, with its many dependencies, never sees it.
+      # Signing comes before hashing, so the checksums and the attestation cover the signed archive.
+      - name: Sign the plugin and the feature with the PGP key
+        env:
+          PGP_SIGNING_KEY: ${{ secrets.PGP_SIGNING_KEY }}
+          PGP_PASSPHRASE: ${{ secrets.PGP_PASSPHRASE }}
+          PGP_FINGERPRINT: ${{ vars.PGP_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          archive="$PWD/MCP-EDT.$GITHUB_REF_NAME.zip"
+          unzip -q "$archive" -d update-site
+          python3 .github/scripts/sign_update_site.py update-site
+          rm "$archive"
+          (cd update-site && zip -qr "$archive" .)
 
       - name: Hash both assets
         run: sha256sum "MCP-EDT.$GITHUB_REF_NAME.zip" "edt-mcp-proxy-$GITHUB_REF_NAME.jar" > SHA256SUMS

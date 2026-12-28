@@ -2,7 +2,7 @@
 
 ## stdio
 
-In EDT, open **Window > Preferences > MCP Server > General** and clear **Enable MCP over HTTP** to select **Copy stdio .mcp.json**, then click it. Apply if you also want to stop HTTP; copying alone does not save the checkbox. A stdio-only launch with HTTP stopped already selects this button. Merge the ready entry into your client's configuration. The bootstrap ships inside the plugin, uses explicit installation/workspace paths and EDT's Java, and connects locally without a TCP port.
+In EDT, open **Window > Preferences > AIDA MCP > General** and clear **Enable MCP over HTTP** to select **Copy stdio .mcp.json**, then click it. Apply if you also want to stop HTTP; copying alone does not save the checkbox. A stdio-only launch with HTTP stopped already selects this button. Merge the ready entry into your client's configuration. The bootstrap ships inside the plugin, uses explicit installation/workspace paths and EDT's Java, and connects locally without a TCP port.
 
 On Windows, the first tool call opens a normal EDT window if necessary; closing the client leaves that windowed EDT running. Add the explicit `-headless` argument to request an optional host without a window on the next cold start. Its catalog excludes mandatory UI tools, and it saves and exits after 30 idle minutes by default. Existing hosts are shared regardless of client mode. Linux supports attachment to a running host. Windows automatic startup needs WMI access, short UDS paths are required, and interrupted calls are never replayed. See [stdio setup and limits](stdio.md). HTTP configuration below remains supported.
 
@@ -26,7 +26,7 @@ Create `.vscode/mcp.json`:
 ```json
 {
   "servers": {
-    "EDT MCP Server": {
+    "AIDA MCP": {
       "type": "sse",
       "url": "http://localhost:8765/mcp"
     }
@@ -36,13 +36,13 @@ Create `.vscode/mcp.json`:
 
 ## Cursor IDE
 
-> **Note:** Cursor doesn't support MCP embedded resources. Use `/mcp/plaintext` instead of `/mcp`, or add `"-resultMode", "plaintext"` to the stdio launcher arguments. This puts the complete result in `content[0].text` while retaining JSON `structuredContent` for output-schema validation. Other clients keep their own mode. Without an override, EDT's **Plain text mode (Cursor compatibility)** preference supplies the default.
+> **Note:** Cursor doesn't support MCP embedded resources. Use `/mcp/plaintext` instead of `/mcp`, or add `"-resultMode", "plaintext"` to the stdio launcher arguments. This puts the complete result in `content[0].text` while retaining JSON `structuredContent` for output-schema validation. Other clients keep their own mode. Without an override, EDT's **Plain text mode (legacy)** preference supplies the default.
 
 Create `.cursor/mcp.json`:
 ```json
 {
   "mcpServers": {
-    "EDT MCP Server": {
+    "AIDA MCP": {
       "url": "http://localhost:8765/mcp"
     }
   }
@@ -56,7 +56,7 @@ Create `.cursor/mcp.json`:
 Add to `.claude.json` (in Windows `%USERPROFILE%\.claude.json`):
 ```json
 "mcpServers": {
-  "EDT MCP Server": {
+  "AIDA MCP": {
     "type": "http",
     "url": "http://localhost:8765/mcp"
   }
@@ -69,7 +69,7 @@ Copy the bundled [stdio configuration](stdio.md) into `claude_desktop_config.jso
 ```json
 {
   "mcpServers": {
-    "EDT MCP Server": {
+    "AIDA MCP": {
       "command": "npx",
       "args": ["-y", "mcp-remote@0.18.3", "http://localhost:8765/mcp"]
     }
@@ -108,7 +108,7 @@ Copy the bundled [stdio configuration](stdio.md) into `claude_desktop_config.jso
 MCP clients give up on a call that answers too late; Claude Code, for one, waits about 60 s for an
 HTTP server by default (`MCP_TIMEOUT` / `MCP_TOOL_TIMEOUT`, or the server's `timeout` in `.mcp.json`, change it).
 A destructive operation on windowed EDT may wait for the user's confirmation for the **Confirmation
-wait** — 45 s by default, set in **Window > Preferences > MCP Server > General** next to the consent
+wait** — 45 s by default, set in **Window > Preferences > AIDA MCP > General** next to the consent
 level — so its refusal reaches the client in time. When a human needs longer, raise the client's
 timeout together with the wait rather than the wait alone. A call the client gave up on still runs
 to its end in EDT, so its outcome is unknown to the client: see [below](#nothing-ran-or-the-outcome-is-unknown)
@@ -224,7 +224,7 @@ The proxy supports [client bearer authentication and separate tokens for each ED
 Network listeners require a proxy token; use HTTPS through a reverse proxy or a VPN to encrypt LAN traffic.
 An HTTPS reverse proxy must forward only `/mcp` (and optionally `/health`), never `/admin/` or a catch-all `/` route; see [proxy security](../proxy/README.md#security).
 
-Running more than one EDT instance at once? [`edt-mcp-proxy`](../proxy/) is a standalone router that exposes a single, stable MCP endpoint on `:8764` and forwards each call to the right EDT-MCP instance by `projectName`, discovering live instances in the background. It ships as `edt-mcp-proxy-<version>.jar` alongside the plugin archive in every [release](https://github.com/DitriXNew/EDT-MCP/releases). See [proxy/README.md](../proxy/README.md) for setup, CLI options and configuration.
+Running more than one EDT instance at once? [`edt-mcp-proxy`](../proxy/) is a standalone router that exposes a single, stable MCP endpoint on `:8764` and forwards each call to the right AIDA MCP instance by `projectName`, discovering live instances in the background. It ships as `edt-mcp-proxy-<version>.jar` alongside the plugin archive in every [release](https://github.com/DitriXNew/EDT-MCP/releases). See [proxy/README.md](../proxy/README.md) for setup, CLI options and configuration.
 
 For duplicate project names, the proxy reports a `workspace` id in `list_projects` and
 `router_status`; pass that exact value alongside `projectName` to select the intended

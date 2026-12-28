@@ -1,6 +1,6 @@
-# Contributing to EDT-MCP
+# Contributing to AIDA MCP
 
-EDT-MCP is a 1C:EDT plugin (Maven/Tycho, Eclipse OSGi) that exposes an MCP server driving EDT. Most changes are
+AIDA MCP is a 1C:EDT plugin (Maven/Tycho, Eclipse OSGi) that exposes an MCP server driving EDT. Most changes are
 written with a coding agent. The rules below hold for people and agents alike. By taking part, you agree to the
 [Code of Conduct](CODE_OF_CONDUCT.md).
 

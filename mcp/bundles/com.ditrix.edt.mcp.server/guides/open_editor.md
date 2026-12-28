@@ -3,7 +3,7 @@ but does not modify or save project content. No additional HTTP listener or URL 
 
 ### Enable navigation
 
-In **Window > Preferences > MCP Server > General**, check **Allow UI navigation** and click
+In **Window > Preferences > AIDA MCP > General**, check **Allow UI navigation** and click
 **Apply** or **OK**. The default is off. Uncheck it to refuse subsequent calls immediately.
 The Tools tab's normal enablement and progressive disclosure still apply; this tool belongs
 to the `code` toolset. Enabling a toolset does not grant UI navigation permission.

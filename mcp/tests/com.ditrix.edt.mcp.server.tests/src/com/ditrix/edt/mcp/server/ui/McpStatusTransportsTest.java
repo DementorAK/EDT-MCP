@@ -57,7 +57,7 @@ public class McpStatusTransportsTest
                 String text = canvas.getToolTipText();
                 assertTrue(text.contains(Messages.McpStatus_StdioReady));
                 assertTrue(text.contains(Messages.McpStatus_HttpStopped));
-                assertFalse(text.contains("MCP Server: Stopped"));
+                assertFalse(text.contains("AIDA MCP: Stopped"));
                 assertFalse(text.contains("8765"));
                 listener.close();
                 Method update = McpStatusContribution.class.getDeclaredMethod("updateStatus");

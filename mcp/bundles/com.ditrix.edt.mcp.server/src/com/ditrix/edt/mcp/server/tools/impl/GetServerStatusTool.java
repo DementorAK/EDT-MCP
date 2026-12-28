@@ -121,7 +121,7 @@ public class GetServerStatusTool implements IMcpTool
     @Override
     public String getDescription()
     {
-        return "Diagnose the EDT MCP server: its configuration, form render settings and the tool calls and background jobs " //$NON-NLS-1$
+        return "Diagnose the AIDA MCP server: its configuration, form render settings and the tool calls and background jobs " //$NON-NLS-1$
             + "running right now. Parameters and examples: get_tool_guide('get_server_status')."; //$NON-NLS-1$
     }
 
@@ -174,7 +174,7 @@ public class GetServerStatusTool implements IMcpTool
                     .booleanProperty("ipc", "Whether the local IPC listener is running", true), false)
             .stringProperty("hostKind", "EDT host kind: WINDOWED or HEADLESS")
             .stringProperty("protocolVersion", "MCP protocol version implemented by the server") //$NON-NLS-1$ //$NON-NLS-2$
-            .stringProperty("pluginVersion", "Version of the EDT-MCP plugin") //$NON-NLS-1$ //$NON-NLS-2$
+            .stringProperty("pluginVersion", "Version of the AIDA MCP plugin") //$NON-NLS-1$ //$NON-NLS-2$
             .stringProperty("edtVersion", "Detected 1C:EDT version") //$NON-NLS-1$ //$NON-NLS-2$
             .integerProperty("enabledTools", "Number of tools currently enabled") //$NON-NLS-1$ //$NON-NLS-2$
             .integerProperty("totalTools", "Total number of registered tools") //$NON-NLS-1$ //$NON-NLS-2$

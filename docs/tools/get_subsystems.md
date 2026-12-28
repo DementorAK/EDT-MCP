@@ -34,7 +34,7 @@ Lists the subsystems of a configuration, or, with `subsystemFqn`, shows one subs
 One row per subsystem: FQN, synonym, comment, the IncludeInCommandInterface flag, the number of objects and the number of direct child subsystems.
 
 ## One subsystem
-- **Properties** - FQN, Name, Synonym, optional Comment, the IncludeInCommandInterface / IncludeHelpInContents / UseOneCommand flags, optional Explanation and the parent subsystem.
+- **Properties** - FQN, then model feature names, as `modify_metadata` takes them: `name`, `synonym`, optional `comment`, `includeInCommandInterface`, `includeHelpInContents`, `useOneCommand`, optional `explanation` and `parentSubsystem`.
 - **Content** - one row per object (Type, Name, Synonym, FQN), sorted by Type then Name. The header shows the count; a subsystem without objects says *No objects in this subsystem.*
 - **Child Subsystems** - direct children with FQN, Synonym and counts (omitted when there are none).
 

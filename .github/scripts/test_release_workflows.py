@@ -1,19 +1,26 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Offline release and supply chain contracts."""
+import contextlib
 import hashlib
+import importlib.util
+import io
 import json
+import lzma
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
 import unittest.mock
+import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 SELECT = ROOT / ".github/scripts/select-product-release.sh"
 GUARD = ROOT / ".github/scripts/verify-release-tag.sh"
+SIGN = ROOT / ".github/scripts/sign_update_site.py"
 
 
 def fixture_git(repo):
@@ -476,6 +483,122 @@ class MavenRetryTests(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0)
                     self.assertEqual(len(invocations), 1)
                     self.assertIn("not retrying", result.stdout + result.stderr)
+
+
+def make_site(folder, tamper=False):
+    """A minimal update site: one plugin, one feature and the artifacts.xml that Tycho writes for them."""
+    site = Path(folder)
+    entries = ""
+    for classifier, directory, name in (("osgi.bundle", "plugins", "a.b"),
+                                        ("org.eclipse.update.feature", "features", "a.b.feature")):
+        (site / directory).mkdir(parents=True)
+        (site / directory / f"{name}_1.0.0.jar").write_bytes(name.encode() * 50)
+        entries += (f"<artifact classifier='{classifier}' id='{name}' version='1.0.0'><properties size='1'>"
+                    "<property name='download.size' value='1'/></properties></artifact>")
+    if tamper:
+        (site / "plugins" / "unlisted_1.0.0.jar").write_bytes(b"x")
+    xml = ("<?xml version='1.0' encoding='UTF-8'?><?artifactRepository version='1.1.0'?><repository name='R' type='t' "
+           "version='1'><properties size='1'><property name='p2.compressed' value='true'/></properties>"
+           f"<artifacts size='2'>{entries}</artifacts></repository>")
+    with zipfile.ZipFile(site / "artifacts.jar", "w") as archive:
+        archive.writestr("artifacts.xml", xml)
+    return site
+
+
+@unittest.skipUnless(shutil.which("gpg"), "gpg is not installed")
+class SigningTests(unittest.TestCase):
+    PASSWORD = "throwaway test password"
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("sign_update_site", SIGN)
+        cls.signer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.signer)
+        if os.name == "nt":  # The gpg of Git for Windows takes only a POSIX path in GNUPGHOME.
+            plain = cls.signer.Gpg.__init__
+
+            def posix_home(gpg, home, passphrase):
+                plain(gpg, home, passphrase)
+                gpg.env["GNUPGHOME"] = re.sub(r"^(\w):", lambda m: "/" + m[1].lower(), Path(home).as_posix())
+            cls.signer.Gpg.__init__ = posix_home
+        cls.temp = tempfile.TemporaryDirectory(prefix="gpg", ignore_cleanup_errors=True)
+        cls.addClassCleanup(cls.temp.cleanup)
+        cls.owner = cls.signer.Gpg(cls.temp.name, cls.PASSWORD)
+        cls.addClassCleanup(cls.owner.stop)
+        cls.owner.run("--quick-generate-key", "Test <test@example.org>", "ed25519", "cert", "1d", unlock=True)
+        cls.fingerprint = cls.fingerprints()[0]
+        cls.owner.run("--quick-add-key", cls.fingerprint, "ed25519", "sign", "1d", unlock=True)
+        cls.subkey = cls.fingerprints()[1]
+        cls.key = cls.owner.run("--armor", "--export-secret-subkeys", cls.subkey + "!", unlock=True).decode()
+
+    @classmethod
+    def fingerprints(cls):
+        rows = cls.owner.run("--list-keys", "--with-colons").decode().splitlines()
+        return [row.split(":")[9] for row in rows if row.startswith("fpr:")]
+
+    def sign(self, site, **changes):
+        values = {"PGP_SIGNING_KEY": self.key, "PGP_PASSPHRASE": self.PASSWORD, "PGP_FINGERPRINT": self.fingerprint}
+        with unittest.mock.patch.dict(os.environ, {**values, **changes}), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.signer.main([str(site)])
+
+    def refused(self, message, site, **changes):
+        before = (site / "artifacts.jar").read_bytes()
+        with self.assertRaisesRegex(self.signer.SigningError, message):
+            self.sign(site, **changes)
+        self.assertEqual(before, (site / "artifacts.jar").read_bytes())
+
+    def test_every_file_gets_a_valid_signature_and_the_site_the_public_key(self):
+        with tempfile.TemporaryDirectory() as folder:
+            site = make_site(folder)
+            self.sign(site)
+            body = self.signer.read_artifacts(site)
+            self.assertEqual(body, lzma.decompress((site / "artifacts.xml.xz").read_bytes()))
+            self.assertIn(b"<?artifactRepository version='1.1.0'?>", body)
+            root = ET.fromstring(body)
+            public = root.find("properties/property[@name='pgp.publicKeys']").get("value")
+            self.assertIn("BEGIN PGP PUBLIC KEY BLOCK", public)
+            self.assertNotIn("PRIVATE", body.decode())
+            artifacts = root.findall("artifacts/artifact")
+            self.assertEqual(2, len(artifacts))
+            for artifact in artifacts:
+                properties = artifact.find("properties")
+                self.assertEqual(str(len(properties)), properties.get("size"))
+                signature = site / "signature"
+                signature.write_text(properties.find("property[@name='pgp.signatures']").get("value"), encoding="ascii")
+                content = self.signer.artifact_file(site, artifact)
+                self.owner.run("--verify", signature.as_posix(), content.as_posix())
+                content.write_bytes(content.read_bytes() + b"changed")
+                with self.assertRaises(self.signer.SigningError):
+                    self.owner.run("--verify", signature.as_posix(), content.as_posix())
+            self.refused("already signed|does not list", site)
+
+    def test_wrong_or_missing_keys_are_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            site = make_site(folder)
+            self.refused("Set the secrets", site, PGP_SIGNING_KEY="")
+            self.refused("Set the secrets", site, PGP_FINGERPRINT="")
+            self.refused("does not belong", site, PGP_FINGERPRINT="0" * 40)
+            self.refused("40 hexadecimal", site, PGP_FINGERPRINT="1234")
+            self.refused("gpg .* failed", site, PGP_PASSPHRASE="wrong")
+            whole = self.owner.run("--armor", "--export-secret-keys", self.fingerprint, unlock=True).decode()
+            self.refused("primary key is present", site, PGP_SIGNING_KEY=whole)
+
+    def test_a_file_missing_from_artifacts_xml_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.refused("does not list exactly", make_site(folder, tamper=True))
+
+    def test_only_the_approved_job_gets_the_key_and_signs_before_hashing(self):
+        release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        build, publish = release.split("\n  publish:", 1)
+        self.assertNotIn("PGP_", build)
+        self.assertIn("environment: release", publish)
+        self.assertLess(publish.index("sign_update_site.py update-site"), publish.index("sha256sum"))
+        for name in ("secrets.PGP_SIGNING_KEY", "secrets.PGP_PASSPHRASE"):
+            self.assertEqual(1, release.count(name))
+            for other in (ROOT / ".github/workflows").glob("*.yml"):
+                if other.name != "release.yml":
+                    self.assertNotIn(name, other.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

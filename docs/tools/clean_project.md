@@ -27,7 +27,7 @@ Save unsaved model edits first: clean discards them. If an earlier clean is stil
 - `timeout` - clean-build limit per project, in seconds (default 120, clamped to 10..3600).
   All builds, restart waits, recovery and derived data also share one call budget: `timeout` plus 180 seconds,
   counted from the call (queue time included). Each phase receives only the remaining time; adding dependents
-  does not multiply this budget. Configure the default in Preferences > MCP Server > Tools > `clean_project`.
+  does not multiply this budget. Configure the default in Preferences > AIDA MCP > Tools > `clean_project`.
 
 ## Background job
 - `waitSeconds` (default 20, 0..45) is how long THIS call waits. A clean that ends within it answers inline,

@@ -39,8 +39,8 @@ public final class StartupCoordinator
         + AgentTexts.retrySameCallIn(TimeUnit.MILLISECONDS.toSeconds(StdioBootstrap.ATTACH_WAIT_MS)) + " "
         + McpConstants.NOTHING_RAN_RETRY_IS_SAFE;
     /** The workspace is open in an EDT whose IPC listener this bridge cannot reach. */
-    public static final String OCCUPIED = "This workspace is already open, but its EDT MCP IPC listener is unavailable. "
-        + AgentTexts.askUserThenRetry("inspect Window > Preferences > MCP Server") + " " + McpConstants.NOTHING_RAN;
+    public static final String OCCUPIED = "This workspace is already open, but its AIDA MCP IPC listener is unavailable. "
+        + AgentTexts.askUserThenRetry("inspect Window > Preferences > AIDA MCP") + " " + McpConstants.NOTHING_RAN;
     private static final Gson JSON = new Gson();
     public record Started(long pid, String startTime) { }
 

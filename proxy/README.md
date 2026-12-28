@@ -1,14 +1,14 @@
-# EDT MCP Proxy
+# AIDA MCP Proxy
 
-A standalone MCP proxy/router for [EDT MCP Server](../README.md) (issue
+A standalone MCP proxy/router for [AIDA MCP](../README.md) (issue
 [#253](https://github.com/DitriXNew/EDT-MCP/issues/253)).
 
-When you work on several 1C:EDT instances at once, each instance runs its own EDT-MCP
+When you work on several 1C:EDT instances at once, each instance runs its own AIDA MCP
 server on its own port (8765, 8766, ...). Instead of reconfiguring the AI client per
 instance, point it at **one** endpoint — the proxy on port **8764** — and the proxy routes
 every `tools/call` to the EDT instance that owns the requested project.
 
-The proxy is a plain Java process (no Eclipse, no OSGi). It talks to EDT-MCP servers
+The proxy is a plain Java process (no Eclipse, no OSGi). It talks to AIDA MCP servers
 over their normal `/mcp` endpoint using the same MCP Streamable HTTP wire contract.
 Current plugins report their workspace identity in `list_projects(format=json)`.
 In a mixed-version fleet, a call that names only a project is refused while an EDT whose plugin is too old to
@@ -43,7 +43,7 @@ edt-mcp-proxy listening on :8764, scanning 8765-8774
 ```
 
 Then connect your MCP client (Claude, Copilot, Cursor, ...) to
-`http://127.0.0.1:8764/mcp` — exactly as you would connect it to a single EDT-MCP
+`http://127.0.0.1:8764/mcp` — exactly as you would connect it to a single AIDA MCP
 server, just a different port.
 
 A client that cannot read embedded resources connects to
@@ -233,8 +233,8 @@ remain visible after disconnect. Restrict the scan range and use a dedicated
 account. Protect remote traffic with SSH or TLS.
 
 
-**The proxy binds loopback (`127.0.0.1`) only by default**, mirroring the EDT-MCP plugin's own
-default: the proxy forwards `tools/call` to EDT-MCP backends whose tool surface includes
+**The proxy binds loopback (`127.0.0.1`) only by default**, mirroring the AIDA MCP plugin's own
+default: the proxy forwards `tools/call` to AIDA MCP backends whose tool surface includes
 arbitrary-BSL execution (`evaluate_expression`) and destructive operations, so it must not be
 reachable from the network unless you explicitly opt in.
 
@@ -630,7 +630,7 @@ schtasks /Create /SC ONLOGON /TN edt-mcp-proxy /RL LIMITED /TR "\"C:\Path\To\jdk
 
 ```ini
 [Unit]
-Description=EDT MCP Proxy (router for EDT-MCP instances)
+Description=AIDA MCP Proxy (router for AIDA MCP instances)
 After=default.target
 
 [Service]
@@ -664,7 +664,7 @@ does not start user services without an active login, enable lingering once with
 - **No lifecycle management.** The proxy never starts or stops EDT instances; the AI
   agent (or you) does that. The proxy only discovers what is already running.
 - **One tool surface.** Tool names are not prefixed per backend; all backends are
-  assumed to expose the same EDT-MCP tool set (`tools/list` uses an eligible donor,
+  assumed to expose the same AIDA MCP tool set (`tools/list` uses an eligible donor,
   preferring one that supports the machine project-list contract).
 - **Fixed budgets.** The budgets under [Other MCP methods](#other-mcp-methods) - calls per EDT,
   requests to every EDT and on the proxy's own threads, bytes held by calls, the wait and the places of

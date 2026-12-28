@@ -3097,7 +3097,7 @@ public class CleanProjectTool implements IMcpTool
                 + "slow — look for a stuck build or an EDT operation holding the workspace." //$NON-NLS-1$
             : "If this configuration legitimately needs longer, pass a larger '" + KEY_TIMEOUT //$NON-NLS-1$
                 + "' (seconds, up to " + MAX_CLEAN_TIMEOUT_SECONDS + ") or raise the default in " //$NON-NLS-1$ //$NON-NLS-2$
-                + "Preferences > MCP Server > Tools > " + NAME + "."; //$NON-NLS-1$ //$NON-NLS-2$
+                + "Preferences > AIDA MCP > Tools > " + NAME + "."; //$NON-NLS-1$ //$NON-NLS-2$
 
         return ToolResult.errorWithUnknownMutationOutcome(
             "Clean build did not finish within " + seconds //$NON-NLS-1$

@@ -12,6 +12,6 @@ Returns the full human-readable explanation of an EDT validation check - what it
 The Markdown article explains the check and how to fix it. For a bundled article, compare `Type` with `project_checks` `type` and `Severity` with `severity` for a named project or `defaultSeverity` when you omit the project.
 
 ## Notes & gotchas
-- The descriptions ship with the plugin - nothing to download and nothing to configure. The checks-folder preference (EDT Preferences → MCP Server) is an optional **override**: a folder set there is consulted first, per file, so you can replace or translate one description without hiding the rest.
+- The descriptions ship with the plugin - nothing to download and nothing to configure. The checks-folder preference (EDT Preferences → AIDA MCP) is an optional **override**: a folder set there is consulted first, per file, so you can replace or translate one description without hiding the rest.
 - If you only have the short UID (e.g. `SU23`), pass `projectName` too so it can be resolved; otherwise pass the symbolic id directly.
 - A not-found id returns an actionable error naming the value; check the spelling against the code in `get_project_errors`. Not every EDT check has a description written for it - `get_project_errors` marks the ones that do with `hasDocumentation`.

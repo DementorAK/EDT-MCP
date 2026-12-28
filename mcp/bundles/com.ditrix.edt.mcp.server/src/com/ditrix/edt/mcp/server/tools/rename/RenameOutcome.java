@@ -63,7 +63,7 @@ final class RenameOutcome
                 + "workspace." //$NON-NLS-1$
             : "If this configuration legitimately needs longer, pass a larger '" + RenameOptions.KEY_TIMEOUT //$NON-NLS-1$
                 + "' (seconds, up to " + RenameOptions.MAX_RENAME_TIMEOUT_SECONDS + ") or raise the default in " //$NON-NLS-1$ //$NON-NLS-2$
-                + "Preferences > MCP Server > Tools > " + RenameOptions.NAME + "."; //$NON-NLS-1$ //$NON-NLS-2$
+                + "Preferences > AIDA MCP > Tools > " + RenameOptions.NAME + "."; //$NON-NLS-1$ //$NON-NLS-2$
 
         String message = "Renaming '" + objectFqn + "' to '" + newName + "' did not finish " //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             + "within " + seconds + (seconds == 1 ? " second" : " seconds") + ". " //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$

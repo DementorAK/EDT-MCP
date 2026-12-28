@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<site>
+    <feature id="com.dementorak.edt.mcp.server.feature" version="0.0.0">
+        <category name="edt-mcp"/>
+    </feature>
+    
+    <category-def name="edt-mcp" label="AIDA MCP - AI Dev Automation for EDT">
+        <description>
+            An MCP server inside 1C:EDT that lets AI agents develop, run, test and debug 1C applications.
+        </description>
+    </category-def>
+</site>

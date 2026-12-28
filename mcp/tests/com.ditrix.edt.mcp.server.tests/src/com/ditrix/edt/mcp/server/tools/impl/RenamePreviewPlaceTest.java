@@ -275,7 +275,7 @@ public class RenamePreviewPlaceTest
             JobSnapshot ended = jobs.get(id);
             assertNotNull(ended);
             assertEquals(BackgroundJobs.Status.FAILED, ended.getStatus());
-            assertTrue(ended.getErrorMessage(), ended.getErrorMessage().contains("EDT-MCP is stopping"));
+            assertTrue(ended.getErrorMessage(), ended.getErrorMessage().contains("AIDA MCP is stopping"));
             assertEquals("The place comes back once the job left RUNNING", 0, heldPlaces(tool));
 
             // Released well before close() escalates to shutdownNow (after its 2 s grace), so the
@@ -456,7 +456,7 @@ public class RenamePreviewPlaceTest
             JobSnapshot ended = jobs.get(id);
             assertNotNull(ended);
             assertEquals(BackgroundJobs.Status.FAILED, ended.getStatus());
-            assertTrue(ended.getErrorMessage(), ended.getErrorMessage().contains("EDT-MCP is stopping"));
+            assertTrue(ended.getErrorMessage(), ended.getErrorMessage().contains("AIDA MCP is stopping"));
 
             // Deliberately no start() or heldPlaces() here: either would run the release.
             settle.countDown();

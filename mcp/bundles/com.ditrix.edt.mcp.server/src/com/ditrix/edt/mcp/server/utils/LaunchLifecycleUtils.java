@@ -620,7 +620,7 @@ public final class LaunchLifecycleUtils
                 return lockUnavailableMessage(projectName, applicationId, timeoutMs);
             case INTERRUPTED:
                 return lockPrefix(projectName, applicationId)
-                    + "was not acquired because this call was interrupted (EDT-MCP is stopping, " //$NON-NLS-1$
+                    + "was not acquired because this call was interrupted (AIDA MCP is stopping, " //$NON-NLS-1$
                     + "or the background job was cancelled). No other operation was found holding " //$NON-NLS-1$
                     + "the infobase."; //$NON-NLS-1$
             case CANCELLED:

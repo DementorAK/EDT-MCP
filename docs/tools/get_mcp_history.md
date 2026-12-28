@@ -27,7 +27,7 @@ Return this server's recorded **MCP call history** — the in-memory ring of req
 - Inspect a specific exchange's raw payloads: `includeBodies: true` (they may contain sensitive data).
 
 ## How recording works
-History is an in-memory **ring buffer** (bounded; default 500 exchanges), configured in *Preferences → MCP Server → History*. When the ring is full the oldest exchange is evicted. If `recording` comes back `false` in the result, recording is switched off and the ring is not being filled — nothing to introspect until you enable it. The result always echoes `recording`, `bufferSize`, and `totalRecorded` (the live ring size) so an empty page is never ambiguous.
+History is an in-memory **ring buffer** (bounded; default 500 exchanges), configured in *Preferences → AIDA MCP → History*. When the ring is full the oldest exchange is evicted. If `recording` comes back `false` in the result, recording is switched off and the ring is not being filled — nothing to introspect until you enable it. The result always echoes `recording`, `bufferSize`, and `totalRecorded` (the live ring size) so an empty page is never ambiguous.
 
 The row **key** for a record is the tool name for a `tools/call` exchange, otherwise the JSON-RPC method itself (`tools/list`, `initialize`, `notifications/initialized`, `ping`, …) — so a non-tool method such as `tools/list` (a real context-eater) gets its own key rather than being lumped together. This is the same keying the statistics use.
 

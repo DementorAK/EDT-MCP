@@ -47,7 +47,7 @@ import com.ditrix.edt.mcp.server.history.McpCallRecord;
  * (transport) thread and only <em>schedules</em> a coalesced repaint via
  * {@link Display#asyncExec(Runnable)} &mdash; every widget touch happens on the UI
  * thread. The <i>Pause</i> toolbar toggle pauses only this view's refresh; recording
- * itself is governed by the MCP Server preferences and keeps running while paused.</p>
+ * itself is governed by the AIDA MCP preferences and keeps running while paused.</p>
  *
  * <p>The view owns no disposable SWT resources: the detail font comes from JFace
  * (not disposed here) and status colours are system colours; the only lifecycle duty

@@ -32,7 +32,7 @@ import com.ditrix.edt.mcp.server.utils.git.GitCheckoutJobs;
  * so it does not require EGit.
  * <p>
  * Powerful (it can run push / checkout / stash / ...), so it is placed in its own {@code git} toolset and
- * <b>disabled by default</b> - the operator opts in by checking it in the MCP Server Tools preference tab
+ * <b>disabled by default</b> - the operator opts in by checking it in the AIDA MCP Tools preference tab
  * (it is disabled at the TOOL level, so {@code toolsets}, which only affects progressive-disclosure
  * visibility, does not turn it on). Runs on a bounded external process off the
  * UI thread (120 s; 30 minutes for the subcommands that run as a background job); a timeout kills the process tree.
@@ -80,8 +80,8 @@ public class GitTool implements IMcpTool
             + "checkout, stash) change the repository. 'clone <url> <directory>' takes no projectName. clone, " //$NON-NLS-1$
             + "fetch, pull, push and merge run in background: an unfinished call returns a jobId - poll " //$NON-NLS-1$
             + "get_job_status, do not call again. " //$NON-NLS-1$
-            + "DISABLED by default: enable it in Preferences -> MCP " //$NON-NLS-1$
-            + "Server -> Tools; toolsets does not turn it on. Parameters, the whitelist and examples: " //$NON-NLS-1$
+            + "DISABLED by default: enable it in Preferences -> AIDA " //$NON-NLS-1$
+            + "MCP -> Tools; toolsets does not turn it on. Parameters, the whitelist and examples: " //$NON-NLS-1$
             + "get_tool_guide('git')."; //$NON-NLS-1$
     }
 

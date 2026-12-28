@@ -127,8 +127,8 @@ pictures gallery opened from the Navigator menu. After the removal the Navigator
 default.
 
 **Why it goes.** Replacing data on the fly breaks testing: the agent creates counterparty A and reads back a mask it does not
-recognize. Rules by hand cannot be kept up for many infobases and catalogs of thousands of items. Version 1.3.0 is planned to
-solve the task in another way, by anonymizing a connected infobase once: see [About this fork](fork.md#planned-for-130). **After the removal, tools that read an infobase always return its data as it is**, and
+recognize. Rules by hand cannot be kept up for many infobases and catalogs of thousands of items. Version 1.4 is planned to
+solve the task in another way, by anonymizing a connected infobase once: see [About this fork](fork.md#planned-for-14). **After the removal, tools that read an infobase always return its data as it is**, and
 this must be stated in the release notes, `docs/security.md` and `docs/threat-model.md`.
 
 - **Own code:** `SRC/utils/privacy/`, `SRC/dispatch/PiiRedactor.java`, `SRC/settings/Pii*`, `SRC/preferences/Pii*`,

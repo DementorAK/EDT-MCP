@@ -1,9 +1,9 @@
 ---
 name: edt-mcp-e2e-testing
-description: How to write and run black-box end-to-end (e2e) tests for the EDT-MCP server. Covers the architecture (shared harness + per-tool test modules + orchestrator), the git-fixture isolation protocol, happy-path AND negative coverage, error-quality assertions, and the anti-cheat rules. An agent that has never seen this project should be able to write a correct, non-cheating test after reading this.
+description: How to write and run black-box end-to-end (e2e) tests for the AIDA MCP server. Covers the architecture (shared harness + per-tool test modules + orchestrator), the git-fixture isolation protocol, happy-path AND negative coverage, error-quality assertions, and the anti-cheat rules. An agent that has never seen this project should be able to write a correct, non-cheating test after reading this.
 ---
 
-# EDT-MCP E2E Testing — the complete guide
+# AIDA MCP E2E Testing — the complete guide
 
 > Audience: an agent (or human) who has **never** seen this project and is asked to write or run an e2e test for one MCP tool. Read this **fully** before writing a single line.
 
@@ -11,7 +11,7 @@ description: How to write and run black-box end-to-end (e2e) tests for the EDT-M
 
 ## 1. What you are testing (and what you are NOT)
 
-The **EDT-MCP server** is a Java plugin that runs **inside a live 1C:EDT IDE**. It speaks **MCP (JSON-RPC 2.0 over Streamable HTTP)** on `http://127.0.0.1:8765/mcp` and exposes the *tools* advertised in `tools/list` that drive a real 1C project (read code, write code, create/delete/rename metadata, debug, profile, render forms, etc.).
+The **AIDA MCP server** is a Java plugin that runs **inside a live 1C:EDT IDE**. It speaks **MCP (JSON-RPC 2.0 over Streamable HTTP)** on `http://127.0.0.1:8765/mcp` and exposes the *tools* advertised in `tools/list` that drive a real 1C project (read code, write code, create/delete/rename metadata, debug, profile, render forms, etc.).
 
 You are writing **black-box end-to-end tests**: a Python test process that is a **real MCP client**. It sends real `tools/call` requests to the **real, running** server and asserts on the **real** responses and the **real** on-disk effect.
 

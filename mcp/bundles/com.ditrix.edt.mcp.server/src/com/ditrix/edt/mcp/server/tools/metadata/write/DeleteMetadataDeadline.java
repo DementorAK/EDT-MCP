@@ -144,7 +144,7 @@ public final class DeleteMetadataDeadline
                 + "stuck build or another EDT operation holding the workspace."; //$NON-NLS-1$
         }
         return "pass a larger '" + KEY_TIMEOUT + "' (seconds, up to " //$NON-NLS-1$ //$NON-NLS-2$
-            + MAX_DELETE_TIMEOUT_SECONDS + ") or raise the default in Preferences > MCP Server > " //$NON-NLS-1$ //$NON-NLS-2$
+            + MAX_DELETE_TIMEOUT_SECONDS + ") or raise the default in Preferences > AIDA MCP > " //$NON-NLS-1$ //$NON-NLS-2$
             + "Tools > " + TOOL_NAME + "."; //$NON-NLS-1$ //$NON-NLS-2$
     }
 

@@ -16,7 +16,7 @@ inspect subsequent dialogs; a successful press does not mean the launch/update h
 
 ## Scope and effects
 
-The allowlist reuses EDT-MCP's existing English/Russian recognition for
+The allowlist reuses AIDA MCP's existing English/Russian recognition for
 **Application update** and **Infobase configuration changes**. It also recognizes the
 exclusive-lock question: **Action selection** (or its Russian title) with exactly the
 Cancel, Retry and Dynamic update buttons in English, Russian or Ukrainian.

@@ -197,7 +197,7 @@ def test_clone_refuses_a_target_outside_allowed_roots():
                                "an unknown root")
         assert_error_quality(unknown, names=["does not start with a configured root name"]
                              + [n for n, _ in allowed_roots()],
-                             suggests=["EDT Preferences > MCP Server"],
+                             suggests=["EDT Preferences > AIDA MCP"],
                              ctx="an unknown root is refused naming the configured roots")
         if os.path.exists(absolute):
             raise AssertionError("a refused clone must create nothing, but %s exists" % absolute)

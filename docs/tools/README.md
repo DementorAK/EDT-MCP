@@ -1,4 +1,4 @@
-# EDT MCP Server — Tool Reference
+# AIDA MCP — Tool Reference
 
 This reference provides generated descriptions, parameters and guides; [tool overviews](../tool-overviews.md) keeps maintained usage summaries.
 
@@ -22,7 +22,7 @@ One page per tool: what it does, every parameter, and how it works. Generated fr
 | [`get_bm_activity`](get_bm_activity.md) | Tell whether EDT's BM platform is idle, busy, waiting, likely stuck or deadlocked: gate counters, the threads owning active transactions, and the service ope… |
 | [`get_job_status`](get_job_status.md) | Poll any background job by the jobId its owning tool returned: state, progress journal and terminal result. Parameters and examples: get_tool_guide('get_job_… |
 | [`get_mcp_history`](get_mcp_history.md) | Diagnose MCP tool calls by reviewing recent requests, failures, timings, and context usage. Parameters and examples: get_tool_guide('get_mcp_history'). |
-| [`get_server_status`](get_server_status.md) | Diagnose the EDT MCP server: its configuration, form render settings and the tool calls and background jobs running right now. Parameters and examples: get_t… |
+| [`get_server_status`](get_server_status.md) | Diagnose the AIDA MCP server: its configuration, form render settings and the tool calls and background jobs running right now. Parameters and examples: get_… |
 | [`get_tool_guide`](get_tool_guide.md) | Retrieve detailed instructions for an MCP tool. mode=summary lists sections; section=<heading\|#anchor>; query=<text>. |
 | [`import_project`](import_project.md) | Bring a project into the workspace; path decides how. A .cf/.cfe/.epf/.erf file is converted by an installed 1C:Enterprise platform, a folder of exported con… |
 | [`list_projects`](list_projects.md) | Discover projects available in the EDT workspace. Parameters and examples: get_tool_guide('list_projects'). |
