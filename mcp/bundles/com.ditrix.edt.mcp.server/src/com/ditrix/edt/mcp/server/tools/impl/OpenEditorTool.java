@@ -55,7 +55,7 @@ public class OpenEditorTool implements IMcpTool
     public String getDescription()
     {
         return "Open an EDT editor for metadata, a managed form, or BSL source: the object's own editor by fqn, "
-            + "or its BSL module when moduleType, line or methodName is given. Requires Allow UI navigation in MCP Server preferences (off by default). "
+            + "or its BSL module when moduleType, line or methodName is given. Requires Allow UI navigation in AIDA MCP preferences (off by default). "
             + "Parameters and examples: get_tool_guide('open_editor').";
     }
 
@@ -101,7 +101,7 @@ public class OpenEditorTool implements IMcpTool
             if (!enabled.getAsBoolean())
             {
                 return ToolResult.error("UI navigation is disabled. Enable 'Allow UI navigation' "
-                    + "in Window > Preferences > MCP Server > General to use open_editor.").toJson();
+                    + "in Window > Preferences > AIDA MCP > General to use open_editor.").toJson();
             }
             EditorNavigation.Opened opened = navigator.open(request);
             FrontMatter answer = FrontMatter.create().put("status", "opened").put(McpKeys.PROJECT_NAME, project)

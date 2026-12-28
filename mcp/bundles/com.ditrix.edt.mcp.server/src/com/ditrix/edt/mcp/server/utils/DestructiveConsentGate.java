@@ -426,7 +426,7 @@ public final class DestructiveConsentGate // NOSONAR intentional singleton (Ecli
     }
 
     /** The ways on that every {@link ConsentDecision#TIMEOUT} text ends with, up to the tool name. */
-    private static final String WAYS_ON_HEAD = "To proceed without the dialog: Preferences -> MCP Server -> " //$NON-NLS-1$
+    private static final String WAYS_ON_HEAD = "To proceed without the dialog: Preferences -> AIDA MCP -> " //$NON-NLS-1$
         + "Destructive operations ('Allow all', or allow '"; //$NON-NLS-1$
 
     /**

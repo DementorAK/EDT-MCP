@@ -207,7 +207,7 @@ public final class EditorNavigation
         if (!active.getAsBoolean() || !isEnabled())
         {
             throw new IllegalStateException("UI navigation was disabled or the open_editor request expired. "
-                + "Check 'Allow UI navigation' in MCP Server preferences and retry.");
+                + "Check 'Allow UI navigation' in AIDA MCP preferences and retry.");
         }
     }
 

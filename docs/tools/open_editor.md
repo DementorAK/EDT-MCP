@@ -1,6 +1,6 @@
 # open_editor
 
-Open an EDT editor for metadata, a managed form, or BSL source: the object's own editor by fqn, or its BSL module when moduleType, line or methodName is given. Requires Allow UI navigation in MCP Server preferences (off by default). Parameters and examples: get_tool_guide('open_editor').
+Open an EDT editor for metadata, a managed form, or BSL source: the object's own editor by fqn, or its BSL module when moduleType, line or methodName is given. Requires Allow UI navigation in AIDA MCP preferences (off by default). Parameters and examples: get_tool_guide('open_editor').
 
 Skill: `edt-module-address`: load it by name, or resources/read `skill://edt-module-address/SKILL.md`.
 
@@ -19,7 +19,7 @@ but does not modify or save project content. No additional HTTP listener or URL 
 
 ### Enable navigation
 
-In **Window > Preferences > MCP Server > General**, check **Allow UI navigation** and click
+In **Window > Preferences > AIDA MCP > General**, check **Allow UI navigation** and click
 **Apply** or **OK**. The default is off. Uncheck it to refuse subsequent calls immediately.
 The Tools tab's normal enablement and progressive disclosure still apply; this tool belongs
 to the `code` toolset. Enabling a toolset does not grant UI navigation permission.

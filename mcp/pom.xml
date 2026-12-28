@@ -14,14 +14,14 @@
   <parent>
     <groupId>com.ditrix.edt.mcp</groupId>
     <artifactId>bom</artifactId>
-    <version>1.2.5-SNAPSHOT</version>
+    <version>1.3.1-SNAPSHOT</version>
     <relativePath>./bom/pom.xml</relativePath>
   </parent>
 
   <artifactId>parent</artifactId>
   <packaging>pom</packaging>
 
-  <name>EDT MCP Server Plugin</name>
+  <name>AIDA MCP Plugin</name>
 
   <properties>
     <sonar.projectKey>DitriXNew_EDT-MCP</sonar.projectKey>

@@ -2,7 +2,7 @@
 
 Concrete, runnable test cases for **every** MCP tool the server exposes, against a
 live EDT workbench. Built so a test agent (e.g. a Sonnet sub‑agent) can execute the
-whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAIL.
+whole suite by calling the `mcp__AIDA-MCP__*` tools and recording PASS/FAIL.
 
 > The list follows the original project of June 2026; tools removed or merged by this fork are dropped or renamed.
 >
@@ -13,9 +13,9 @@ whole suite by calling the `mcp__EDT-MCP-Server__*` tools and recording PASS/FAI
 
 ## How to run (instructions for the test agent)
 
-1. **Target server.** The EDT MCP server on `http://localhost:8765/mcp`; tools appear
-   in‑session as `mcp__EDT-MCP-Server__<name>`. Load each tool's schema via ToolSearch
-   (`select:mcp__EDT-MCP-Server__<name>,…`) before calling it.
+1. **Target server.** The AIDA MCP server on `http://localhost:8765/mcp`; tools appear
+   in‑session as `mcp__AIDA-MCP__<name>`. Load each tool's schema via ToolSearch
+   (`select:mcp__AIDA-MCP__<name>,…`) before calling it.
 2. **Test project.** All read/analysis cases use the **IRP** project (open‑source
    `IRPTeam/IRP`) loaded in workspace `D:\WS\EDT`. English config, default language
    `en`, compat `8.3.25`, Taxi. If IRP is absent, `list_projects` first and substitute

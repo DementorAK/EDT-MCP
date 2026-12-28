@@ -1,6 +1,6 @@
 # MCP protocol conformance
 
-This is the **protocol** gate. It checks that the EDT-MCP *server* obeys the MCP
+This is the **protocol** gate. It checks that the AIDA MCP *server* obeys the MCP
 wire spec — initialize handshake, capability/version negotiation, `Mcp-Session-Id`,
 `Accept`/`Content-Type`, `isError` semantics, `ping`, SSE streams, DNS-rebinding
 protection. It is run by the **official** suite [`modelcontextprotocol/conformance`](https://github.com/modelcontextprotocol/conformance),

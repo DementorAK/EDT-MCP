@@ -63,7 +63,7 @@ public final class DesignerBatchFiles
         PluginContext plugin = PluginState.current();
         if (plugin == null)
         {
-            throw new IOException("The EDT MCP plugin is not active, so it has no state location."); //$NON-NLS-1$
+            throw new IOException("The AIDA MCP plugin is not active, so it has no state location."); //$NON-NLS-1$
         }
         // The real path: a workspace reached through a link must not fail the no-links check of PrivatePaths.
         return plugin.getStateLocation().toFile().toPath().toRealPath().resolve(DIRECTORY);

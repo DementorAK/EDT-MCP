@@ -115,7 +115,7 @@ public class DestructiveConsentTimeoutTextTest
     public void theTextKeepsTheWaysToProceedWithoutTheDialog()
     {
         String message = timeout();
-        assertTrue(message, message.contains("Preferences -> MCP Server -> Destructive operations")); //$NON-NLS-1$
+        assertTrue(message, message.contains("Preferences -> AIDA MCP -> Destructive operations")); //$NON-NLS-1$
         assertTrue(message, message.contains("allow '" + TOOL + "'")); //$NON-NLS-1$ //$NON-NLS-2$
         assertTrue(message, message.contains("EDT_MCP_DESTRUCTIVE_CONSENT=allow")); //$NON-NLS-1$
         assertFalse("the former 120 s must be gone: " + message, message.contains("120")); //$NON-NLS-1$ //$NON-NLS-2$

@@ -4125,7 +4125,7 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "Diagnose the EDT MCP server: its configuration, form render settings and the tool calls and background jobs running right now. Parameters and examples: get_tool_guide('get_server_status').",
+    "description": "Diagnose the AIDA MCP server: its configuration, form render settings and the tool calls and background jobs running right now. Parameters and examples: get_tool_guide('get_server_status').",
     "inputSchema": {
       "properties": {},
       "required": [],
@@ -5947,7 +5947,7 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "Open an EDT editor for metadata, a managed form, or BSL source: the object's own editor by fqn, or its BSL module when moduleType, line or methodName is given. Requires Allow UI navigation in MCP Server preferences (off by default). Parameters and examples: get_tool_guide('open_editor').",
+    "description": "Open an EDT editor for metadata, a managed form, or BSL source: the object's own editor by fqn, or its BSL module when moduleType, line or methodName is given. Requires Allow UI navigation in AIDA MCP preferences (off by default). Parameters and examples: get_tool_guide('open_editor').",
     "inputSchema": {
       "properties": {
         "fqn": {

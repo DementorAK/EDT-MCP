@@ -56,7 +56,7 @@ import com.ditrix.edt.mcp.server.utils.ToolParameterSettings.ParameterDef;
 import com.ditrix.edt.mcp.server.utils.ToolParameterSettings;
 
 /**
- * Tools management tab for MCP Server preferences.
+ * Tools management tab for AIDA MCP preferences.
  * Left side: tree of tool groups with checkboxes to enable/disable tools and groups.
  * Right side: description and configurable parameter settings for the selected item.
  */

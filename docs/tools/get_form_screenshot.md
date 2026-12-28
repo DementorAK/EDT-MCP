@@ -19,7 +19,7 @@ Captures a **PNG screenshot** of a form's WYSIWYG editor as rendered by EDT. The
 - For the declarative form definition, use `get_metadata_details` with the form FQN.
 
 ## Requirements (read this first)
-**ATTENTION:** `get_form_screenshot` is disabled by default. Enable it in **Window > Preferences > MCP Server > Tools**.
+**ATTENTION:** `get_form_screenshot` is disabled by default. Enable it in **Window > Preferences > AIDA MCP > Tools**.
 
 **EDT 2027.1**: Windows only, no JVM flag, native and Java render modes. The image is the form at the resolution chosen in the form editor, not only the visible part of the editor, without the selection outline; the editor may be hidden and EDT minimized. Content longer than that resolution has the form's own scrollbar in the image, as in the designer: `showElement` scrolls to an element. In Java render mode the image is the editor's preview area, margins included. A form too large for one image is refused, never cut; so is a form shown in a separate preview window (`nativeFormStandaloneWindow` in `get_server_status`). On Linux and macOS the call is refused: use `get_metadata_details`, or `get_form_layout_snapshot` in Java render mode for bounds.
 

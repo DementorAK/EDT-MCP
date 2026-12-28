@@ -272,7 +272,7 @@ public final class StdioBootstrap implements AutoCloseable
             return JsonParser.parseString(new String(resource.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
         }
         catch (IOException | RuntimeException e)
-        { throw new IOException(withAdvice("Cannot load the bootstrap catalog: " + e.getMessage(), "Reinstall the EDT MCP plugin."), e); }
+        { throw new IOException(withAdvice("Cannot load the bootstrap catalog: " + e.getMessage(), "Reinstall the AIDA MCP plugin."), e); }
     }
 
     /** Serves MCP over standard input, naming the transport fix when it fails. */

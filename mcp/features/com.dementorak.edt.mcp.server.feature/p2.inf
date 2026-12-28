@@ -1,0 +1,7 @@
+# This feature replaces the feature com.ditrix.edt.mcp.server.feature of the fork's releases before 1.3.
+# The range ends before 2.0.0, so the original project (2.x), which has that id too, is not treated as an older version.
+# Once matchExp is given, p2 no longer matches by the feature's own id, so its own older versions are listed as well.
+update.matchExp = providedCapabilities.exists(pc | pc.namespace == 'org.eclipse.equinox.p2.iu' && \
+  (pc.name == 'com.dementorak.edt.mcp.server.feature.feature.group' && pc.version ~= range('[0.0.0,$version$)') || \
+   pc.name == 'com.ditrix.edt.mcp.server.feature.feature.group' && pc.version ~= range('[1.0.0,2.0.0)')))
+update.severity = 0

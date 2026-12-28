@@ -1,4 +1,4 @@
-# EDT-MCP threat model
+# AIDA MCP threat model
 
 Use this model when reviewing a change to the EDT plugin, the Multi-EDT proxy,
 the stdio bootstrap, or the release pipeline. Review the diff against the base

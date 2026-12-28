@@ -136,7 +136,7 @@ def test_screenshot_is_explicitly_enabled_and_advertises_the_session_warning():
     tools = (raw.get("result") or {}).get("tools") or []
     entry = next((tool for tool in tools if tool.get("name") == "get_form_screenshot"), None)
     assert entry is not None, (
-        "Enable get_form_screenshot in Window > Preferences > MCP Server > Tools before "
+        "Enable get_form_screenshot in Window > Preferences > AIDA MCP > Tools before "
         "running screenshot e2e; CI seeds this explicit opt-in before EDT boots")
     description = entry.get("description", "")
     for clause in ("EDT 2027.1 needs no flag", "Windows only", "EDT 2026.2", "ATTENTION", "disabled by default", "-DnativeFormBufferedLayoutRender=true",

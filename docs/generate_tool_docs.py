@@ -257,7 +257,7 @@ def main():
         return out
 
     # docs/tools/README.md — the folder index (links relative to this folder).
-    docs_idx = ["# EDT MCP Server — Tool Reference",
+    docs_idx = ["# AIDA MCP — Tool Reference",
                 "",
                 "This reference provides generated descriptions, parameters and guides; "
                 "[tool overviews](../tool-overviews.md) keeps maintained usage summaries.",

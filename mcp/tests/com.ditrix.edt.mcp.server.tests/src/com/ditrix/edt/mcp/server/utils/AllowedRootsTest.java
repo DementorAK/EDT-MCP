@@ -286,7 +286,7 @@ public class AllowedRootsTest
         Config none = new Config(List.of(), List.of("No root is listed"), false);
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
             () -> AllowedRoots.resolve("x/y", "path", none, FileProbe.SYSTEM));
-        assertTrue(error.getMessage(), error.getMessage().contains("EDT Preferences > MCP Server")
+        assertTrue(error.getMessage(), error.getMessage().contains("EDT Preferences > AIDA MCP")
             && error.getMessage().contains(AllowedRoots.ENV));
     }
 

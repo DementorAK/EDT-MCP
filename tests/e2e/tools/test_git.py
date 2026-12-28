@@ -20,7 +20,7 @@ CI STRATEGY — WHY THIS FILE ASSERTS THE OPT-IN, NOT THE EXECUTION
 Two constraints shape this file, and both are deliberate:
 
 1. The tool is DISABLED BY DEFAULT (its own `git` toolset, off until the operator
-   ticks it in the MCP Server preferences). A default server therefore does not
+   ticks it in the AIDA MCP preferences). A default server therefore does not
    advertise it in tools/list at all, and calling it must be refused. That opt-in
    IS the contract worth pinning here — a regression that silently enabled a tool
    able to run push/checkout would be the worst possible failure of this feature.

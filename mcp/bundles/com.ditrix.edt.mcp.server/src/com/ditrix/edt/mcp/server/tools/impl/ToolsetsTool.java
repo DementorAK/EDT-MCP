@@ -150,7 +150,7 @@ public class ToolsetsTool implements IMcpTool
                     + "enable appear in tools/list. Call toolsets(action='enable', toolsets=[...]), then re-request " //$NON-NLS-1$
                     + "tools/list." //$NON-NLS-1$
                 : "Progressive disclosure is OFF: every tool is already listed, nothing to reveal. It is the " //$NON-NLS-1$
-                    + "user's setting: Window → Preferences → MCP Server → Tools → Progressive disclosure.") //$NON-NLS-1$
+                    + "user's setting: Window → Preferences → AIDA MCP → Tools → Progressive disclosure.") //$NON-NLS-1$
             .toJson();
     }
 
@@ -182,7 +182,7 @@ public class ToolsetsTool implements IMcpTool
         result.put("note", pd //$NON-NLS-1$
             ? "Re-request tools/list to see the updated tool set." //$NON-NLS-1$
             : "Progressive disclosure is OFF, so tools/list already exposes every tool; this change " //$NON-NLS-1$
-                + "takes effect only if the user turns it on: Window → Preferences → MCP Server → Tools " //$NON-NLS-1$
+                + "takes effect only if the user turns it on: Window → Preferences → AIDA MCP → Tools " //$NON-NLS-1$
                 + "→ Progressive disclosure."); //$NON-NLS-1$
 
         // A client without an open stream relies on the pull path (the note tells it to re-list).

@@ -1,6 +1,6 @@
 # get_server_status
 
-Diagnose the EDT MCP server: its configuration, form render settings and the tool calls and background jobs running right now. Parameters and examples: get_tool_guide('get_server_status').
+Diagnose the AIDA MCP server: its configuration, form render settings and the tool calls and background jobs running right now. Parameters and examples: get_tool_guide('get_server_status').
 
 Skill: `edt-long-operations`: load it by name, or resources/read `skill://edt-long-operations/SKILL.md`.
 

@@ -20,12 +20,12 @@ The tools are divided into ten sections. The **Tools** tab and the `toolsets` to
 | [Comparison](tools/README.md#comparison) | `comparison` | Three-way configuration comparison and merge rules |
 | [Git](tools/README.md#git) | `git` | Git commands and branch/infobase bindings |
 
-`git` and `get_form_screenshot` are **disabled by default**. Enable them in **Window → Preferences → MCP Server → Tools**.
+`git` and `get_form_screenshot` are **disabled by default**. Enable them in **Window → Preferences → AIDA MCP → Tools**.
 `toolsets` only changes what `tools/list` shows and does not enable a disabled tool.
 
-Enable or disable entire sections or individual tools from the **Tools** tab in **Window → Preferences → MCP Server**. Disabled tools are filtered out of `tools/list` responses. If a client calls a disabled tool directly through `tools/call`, the server returns a message explaining that the tool is disabled.
+Enable or disable entire sections or individual tools from the **Tools** tab in **Window → Preferences → AIDA MCP**. Disabled tools are filtered out of `tools/list` responses. If a client calls a disabled tool directly through `tools/call`, the server returns a message explaining that the tool is disabled.
 
-`open_editor` additionally requires **Allow UI navigation** in **MCP Server > General**
+`open_editor` additionally requires **Allow UI navigation** in **AIDA MCP > General**
 (off by default). It opens metadata objects, members and managed forms by `fqn`, or a BSL module
 by `fqn` + `moduleType` with an optional `line` or `methodName`. Pass `projectName`.
 Calls require an EDT workbench and wait at most 5 seconds for its UI thread; timed-out queued

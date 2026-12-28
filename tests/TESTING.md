@@ -1,4 +1,4 @@
-# Testing EDT MCP Server
+# Testing AIDA MCP
 
 ## Architecture
 
@@ -69,7 +69,7 @@ plugin must be installed by hand before running E2E:
 
 1. In EDT: **Help → Install New Software… → Add… → Archive…**, select
    `source/dist/MCP-EDT.v<version>.zip` (or **Local…** → the `repository` folder),
-   install `com.ditrix.edt.mcp.server.feature`, restart EDT.
+   install `com.dementorak.edt.mcp.server.feature`, restart EDT.
 2. Import the fixture projects **in place** (no copy into the workspace) from the
    same checkout that runs the suite, and wait until derived data is built. The
    harness resets them with git relative to its own repository root, so a copy, or

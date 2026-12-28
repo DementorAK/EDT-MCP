@@ -479,7 +479,7 @@ public class McpServer implements ServerRuntime
         // states the cause and the remedy without restating that the start failed.
         return "remote access is enabled but no auth token is set, so port " //$NON-NLS-1$
             + port + " would accept every tool call - including arbitrary BSL execution - from any " //$NON-NLS-1$
-            + "host that can reach it. Fix it in EDT Preferences \u2192 MCP Server \u2192 General: " //$NON-NLS-1$
+            + "host that can reach it. Fix it in EDT Preferences \u2192 AIDA MCP \u2192 General: " //$NON-NLS-1$
             + "set an auth token, or turn 'Allow remote access' off to listen on loopback only."; //$NON-NLS-1$
     }
 

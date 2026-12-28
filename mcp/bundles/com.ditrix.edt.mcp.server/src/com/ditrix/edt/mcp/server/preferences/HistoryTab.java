@@ -27,7 +27,7 @@ import com.ditrix.edt.mcp.server.history.McpCallHistory;
 import com.ditrix.edt.mcp.server.history.McpCallHistoryFileLog;
 
 /**
- * History settings tab for MCP Server preferences. Controls the request/response
+ * History settings tab for AIDA MCP preferences. Controls the request/response
  * history recorder wrapped around {@code McpProtocolHandler}: whether recording is
  * on (default ON), the in-memory ring-buffer size, and an optional JSONL file log
  * (default OFF, for privacy) with a configurable target folder.

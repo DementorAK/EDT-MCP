@@ -370,7 +370,7 @@ jobs:
           ls "$GITHUB_WORKSPACE/$PLUGIN_REPO"/content.* >/dev/null 2>&1 \
             || { echo "ERROR: plugin p2 repo not found at $PLUGIN_REPO (build it first)"; exit 1; }
           REPO_ARGS=(-repository "$LOCAL_REPO,$EDT_P2,$ECLIPSE_P2,$ORBIT_P2,$ORBIT_SIMREL_P2")
-          IU="com.ditrix.edt.mcp.server.feature.feature.group"
+          IU="com.dementorak.edt.mcp.server.feature.feature.group"
           ok=0
           for attempt in 1 2 3; do
             echo "[edt] plugin overlay attempt $attempt/3 ..."

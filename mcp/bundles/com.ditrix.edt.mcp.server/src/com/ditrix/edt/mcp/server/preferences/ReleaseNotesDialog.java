@@ -56,7 +56,7 @@ public class ReleaseNotesDialog extends TitleAreaDialog
         setTitle("New release: " + version); //$NON-NLS-1$
         setMessage("Current version: " + McpConstants.PLUGIN_VERSION //$NON-NLS-1$
             + "  \u2192  New version: " + version); //$NON-NLS-1$
-        getShell().setText("EDT MCP Server \u2014 Update Available"); //$NON-NLS-1$
+        getShell().setText("AIDA MCP \u2014 Update Available"); //$NON-NLS-1$
         getShell().setSize(640, 520);
     }
 

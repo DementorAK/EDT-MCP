@@ -87,7 +87,7 @@ public final class ToolInvocation
         {
             String msg = "Tool '" + toolName + "' is disabled by the user. " //$NON-NLS-1$ //$NON-NLS-2$
                 + AgentTexts.askUserThenRetry("enable it if this functionality is " //$NON-NLS-1$
-                    + "needed: EDT Preferences \u2192 MCP Server \u2192 Tools tab \u2192 check '" + toolName + "'") //$NON-NLS-1$ //$NON-NLS-2$
+                    + "needed: EDT Preferences \u2192 AIDA MCP \u2192 Tools tab \u2192 check '" + toolName + "'") //$NON-NLS-1$ //$NON-NLS-2$
                 + " " + McpConstants.NOTHING_RAN; //$NON-NLS-1$
             return JsonRpcResponse.toolRefusal(requestId, msg);
         }

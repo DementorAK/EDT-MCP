@@ -100,7 +100,7 @@ public class DestructiveConsentSessionAllowTextTest
         assertTrue(without, without.endsWith(tail));
         assertTrue(with, with.endsWith(tail));
         assertTrue(with, with.contains("nothing was changed")); //$NON-NLS-1$
-        assertTrue(with, with.contains("Preferences -> MCP Server -> Destructive operations")); //$NON-NLS-1$
+        assertTrue(with, with.contains("Preferences -> AIDA MCP -> Destructive operations")); //$NON-NLS-1$
         assertEquals("the head and the ways on are shared", //$NON-NLS-1$
             without.substring(0, without.indexOf("nothing was changed.")), //$NON-NLS-1$
             with.substring(0, with.indexOf("nothing was changed."))); //$NON-NLS-1$

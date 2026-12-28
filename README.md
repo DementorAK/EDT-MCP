@@ -1,4 +1,4 @@
-# EDT MCP Server
+# AIDA MCP - AI Dev Automation for EDT
 
 > **This is a fork** of [DitriXNew/EDT-MCP](https://github.com/DitriXNew/EDT-MCP), maintained by
 > Kinash Dmitry. It has its own version numbers, releases and update site.
@@ -32,12 +32,14 @@ See [compatibility details](docs/features.md) and [CI details](docs/building.md)
 ## Installation
 
 In EDT, choose **Help → Install New Software...**, add `https://dementorak.github.io/EDT-MCP/`,
-select **EDT MCP Server Feature**, and restart EDT.
+select **AIDA MCP - AI Dev Automation for EDT**, and restart EDT.
+
+Version 1.2.5 and earlier of this fork, listed as "EDT MCP Server", updates to it: [how](docs/installation.md#update-from-125-and-earlier).
 
 For a one-shot Windows install, close EDT and run this with your actual executable path:
 
 ```cmd
-"<path-to-EDT>\1cedt.exe" -nosplash -application org.eclipse.equinox.p2.director -repository https://dementorak.github.io/EDT-MCP/ -installIU com.ditrix.edt.mcp.server.feature.feature.group -profileProperties org.eclipse.update.reconcile=true
+"<path-to-EDT>\1cedt.exe" -nosplash -application org.eclipse.equinox.p2.director -repository https://dementorak.github.io/EDT-MCP/ -installIU com.dementorak.edt.mcp.server.feature.feature.group -profileProperties org.eclipse.update.reconcile=true
 ```
 
 **Form screenshots** on EDT 2027.1 work on Windows only and need no JVM flag. On EDT 2026.2, before enabling `get_form_screenshot`, read the [JVM flag requirements and form-designer effects](docs/installation.md#required-jvm-flag-for-form-screenshots).
@@ -50,13 +52,13 @@ Use `/mcp/plaintext` on the same HTTP port for clients that need full results in
 For stdio, add `"-resultMode", "plaintext"` to the launcher arguments (`"structured"` gives JSON results a short text digest).
 Without an override, `/mcp` and stdio use EDT's **Plain text mode** preference. Clients can share one EDT with different modes.
 
-For local stdio, use **Window > Preferences > MCP Server > General**: clear **Enable MCP over HTTP**,
+For local stdio, use **Window > Preferences > AIDA MCP > General**: clear **Enable MCP over HTTP**,
 then click **Copy stdio .mcp.json** and merge the entry into your client's configuration.
 Apply to stop HTTP as well. The bundled bootstrap uses EDT's Java and explicit install/workspace paths.
 On Linux, stdio only attaches to an already running EDT; on Windows it starts EDT if needed.
 
 For HTTP clients, click **Start** in the EDT status bar before connecting, or enable **Auto-start** in
-**Window > Preferences > MCP Server > General** (off by default); see [HTTP startup](docs/installation.md#starting-http).
+**Window > Preferences > AIDA MCP > General** (off by default); see [HTTP startup](docs/installation.md#starting-http).
 
 For HTTP, the default endpoint is `http://localhost:8765/mcp`. The minimal configurations differ as follows:
 
@@ -73,19 +75,19 @@ For HTTP, the default endpoint is `http://localhost:8765/mcp`. The minimal confi
 VS Code / Copilot:
 
 ```json
-{"servers": {"EDT MCP Server": {"type": "sse", "url": "http://localhost:8765/mcp"}}}
+{"servers": {"AIDA MCP": {"type": "sse", "url": "http://localhost:8765/mcp"}}}
 ```
 
 Cursor:
 
 ```json
-{"mcpServers": {"EDT MCP Server": {"url": "http://localhost:8765/mcp"}}}
+{"mcpServers": {"AIDA MCP": {"url": "http://localhost:8765/mcp"}}}
 ```
 
 Claude Code:
 
 ```json
-{"mcpServers": {"EDT MCP Server": {"type": "http", "url": "http://localhost:8765/mcp"}}}
+{"mcpServers": {"AIDA MCP": {"type": "http", "url": "http://localhost:8765/mcp"}}}
 ```
 
 Cline:
