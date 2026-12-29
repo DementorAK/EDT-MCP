@@ -86,6 +86,32 @@ Function Differs(Items) Export
 	Return "";
 EndFunction
 
+// Takes one reference of each type for an infobase the user has anonymized with other means. It changes nothing.
+//
+// Parameters:
+//  Items - Array of Structure - object, fields: the names of its text fields, in the order to try them
+//
+// Returns:
+//  Array of Structure - object, ref, field, value
+//
+Function Collect(Items) Export
+	If SafeMode() <> False Then
+		Raise "The data processor runs in safe mode, so it cannot read the control references.";
+	EndIf;
+	SetPrivilegedMode(True);
+	Result = New Array;
+	For Each Item In Items Do
+		For Each Name In Item.fields Do
+			Found = Example(Item.object, Name);
+			If Found <> Undefined Then
+				Result.Add(Found);
+				Break;
+			EndIf;
+		EndDo;
+	EndDo;
+	Return Result;
+EndFunction
+
 #EndRegion
 
 #Region Private
@@ -364,6 +390,26 @@ Function Same(Item)
 	Query.SetParameter("Ref", XMLValue(Meta.StandardAttributes.Ref.Type.Types()[0], Item.ref));
 	Selection = Query.Execute().Select();
 	Return Selection.Next() And Selection.Value = Item.value;
+EndFunction
+
+// A predefined item has the same text in every infobase, so it would show nothing.
+Function Example(Object, Name)
+	Meta = Metadata.FindByFullName(Object);
+	If Meta = Undefined Or Not IsReference(Meta) Then
+		Return Undefined;
+	EndIf;
+	Kind = Left(Object, StrFind(Object, ".") - 1);
+	If Field(Meta, Kind, "", Name) = Undefined Then
+		Return Undefined;
+	EndIf;
+	Query = New Query("SELECT TOP 1 Source.Ref AS Ref, Source." + Name + " AS Value FROM " + Meta.FullName()
+		+ " AS Source WHERE CAST(Source." + Name + " AS STRING(100)) <> """""
+		+ ?(Kind = "Catalog", " AND NOT Source.Predefined", "") + " ORDER BY Source.Ref");
+	Selection = Query.Execute().Select();
+	If Not Selection.Next() Or TypeOf(Selection.Value) <> Type("String") Then
+		Return Undefined;
+	EndIf;
+	Return New Structure("object, ref, field, value", Object, String(Selection.Ref.UUID()), Name, Selection.Value);
 EndFunction
 
 // One reference with its new text: it shows later whether the infobase is still the anonymized one.

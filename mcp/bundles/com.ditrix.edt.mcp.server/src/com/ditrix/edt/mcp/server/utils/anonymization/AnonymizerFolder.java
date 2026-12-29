@@ -52,7 +52,7 @@ final class AnonymizerFolder implements AutoCloseable
     /** How the job ended. */
     enum State
     {
-        DONE, STOPPED, FAILED, CHECKED
+        DONE, STOPPED, FAILED, CHECKED, COLLECTED
     }
 
     /**
@@ -141,6 +141,23 @@ final class AnonymizerFolder implements AutoCloseable
         write(job);
     }
 
+    /** Writes the job that only takes one reference of each object that has a rule with a text. */
+    void writeCollect(AnonymizationRules rules) throws IOException
+    {
+        JsonArray objects = new JsonArray();
+        rules.controlFields().forEach((fqn, keys) -> {
+            JsonArray fields = new JsonArray();
+            keys.forEach(fields::add);
+            JsonObject object = new JsonObject();
+            object.addProperty("object", fqn); //$NON-NLS-1$
+            object.add("fields", fields); //$NON-NLS-1$
+            objects.add(object);
+        });
+        JsonObject job = new JsonObject();
+        job.add("collect", objects); //$NON-NLS-1$
+        write(job);
+    }
+
     private void write(JsonObject job) throws IOException
     {
         Files.writeString(directory.resolve(JOB), job.toString(), StandardCharsets.UTF_8);
@@ -215,6 +232,10 @@ final class AnonymizerFolder implements AutoCloseable
         if (state == State.CHECKED)
         {
             return Result.of(state, json.get("differs").getAsString()); //$NON-NLS-1$
+        }
+        if (state == State.COLLECTED)
+        {
+            return new Result(state, 0, 0, List.of(), Control.read(json.get("control")), null); //$NON-NLS-1$
         }
         List<String> missing = new ArrayList<>();
         for (JsonElement item : json.getAsJsonArray("missing")) //$NON-NLS-1$

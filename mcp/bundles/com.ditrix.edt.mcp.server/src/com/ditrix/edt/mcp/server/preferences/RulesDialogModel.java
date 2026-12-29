@@ -4,6 +4,7 @@ package com.ditrix.edt.mcp.server.preferences;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -28,8 +29,8 @@ final class RulesDialogModel
     {
         /** Fields with a rule. */
         RULES,
-        /** Fields without a rule that may hold personal data. */
-        SIMILAR,
+        /** Fields without a rule next to a reference to a person or company. */
+        RELATED,
         /** Every field that can hold text. */
         ALL
     }
@@ -49,6 +50,15 @@ final class RulesDialogModel
     {
     }
 
+    /**
+     * A catalog that can be marked as holding people or companies.
+     *
+     * @param uses how many objects refer to it
+     */
+    record CatalogRow(String fqn, String title, int uses)
+    {
+    }
+
     /** Why a rule cannot be set. */
     enum Problem
     {
@@ -58,7 +68,9 @@ final class RulesDialogModel
     private final Map<String, Map<String, Rule>> rules = new TreeMap<>();
     private final Map<String, ObjectFacts> objects = new TreeMap<>();
     private final Map<String, FieldFacts> fields = new HashMap<>();
+    private final Set<String> subjects = new TreeSet<>();
     private final boolean saved;
+    private MetadataFacts facts;
     private RuleDraft numbers;
     private RuleDraft.Result draft;
     private boolean changed;
@@ -69,6 +81,7 @@ final class RulesDialogModel
         this.saved = saved != null;
         if (saved != null)
         {
+            subjects.addAll(saved.subjects());
             saved.objects().forEach((fqn, object) -> rules.put(fqn, new TreeMap<>(object)));
         }
     }
@@ -83,12 +96,60 @@ final class RulesDialogModel
             objects.put(object.fqn(), object);
             object.fields().forEach(field -> fields.put(id(object.fqn(), field.key()), field));
         }
-        numbers = RuleDraft.numbers(facts);
-        draft = RuleDraft.of(facts);
+        this.facts = facts;
+        numbers = new RuleDraft(subjects);
+        draft = RuleDraft.of(facts, subjects);
         if (!saved)
         {
             addProposals();
         }
+    }
+
+    /** @return the catalogs, those most objects refer to first: people and companies are among them */
+    List<CatalogRow> catalogs()
+    {
+        Map<String, Integer> uses = new HashMap<>();
+        for (ObjectFacts object : facts.objects())
+        {
+            Set<String> types = new TreeSet<>(object.owners());
+            object.fields().forEach(field -> types.addAll(field.types()));
+            types.forEach(type -> uses.merge(type, 1, Integer::sum));
+        }
+        return facts.objects().stream().filter(object -> "Catalog".equals(object.kind())) //$NON-NLS-1$
+            .map(object -> new CatalogRow(object.fqn(), object.title(),
+                uses.getOrDefault(MetadataFacts.CATALOG_REFERENCE + object.name(), 0)))
+            .sorted(Comparator.comparingInt(CatalogRow::uses).reversed().thenComparing(CatalogRow::fqn)).toList();
+    }
+
+    Set<String> subjects()
+    {
+        return Set.copyOf(subjects);
+    }
+
+    /**
+     * Draws the draft again for other people and companies. Rules of the user stay, and so do those the new draft has too.
+     *
+     * @return how many rules were added
+     */
+    int setSubjects(Set<String> marked)
+    {
+        if (subjects.equals(marked))
+        {
+            return 0;
+        }
+        AnonymizationRules before = draft.rules();
+        subjects.clear();
+        subjects.addAll(marked);
+        numbers = new RuleDraft(subjects);
+        draft = RuleDraft.of(facts, subjects);
+        before.objects().forEach((fqn, object) -> object.forEach((key, rule) -> {
+            if (!rule.equals(draft.rules().rule(fqn, key)) && rules.containsKey(fqn))
+            {
+                rules.get(fqn).remove(key, rule);
+            }
+        }));
+        changed = true;
+        return addProposals();
     }
 
     boolean isReady()
@@ -164,7 +225,7 @@ final class RulesDialogModel
     {
         Map<String, Rule> decided = rules.getOrDefault(fqn, Map.of());
         Set<String> keys = new TreeSet<>();
-        if (view != View.SIMILAR)
+        if (view != View.RELATED)
         {
             keys.addAll(decided.keySet());
         }
@@ -187,11 +248,11 @@ final class RulesDialogModel
         return keys;
     }
 
-    /** Whether the field looks like personal data and nothing covers it. */
+    /** Whether the field is next to a person or company and nothing covers it. */
     private boolean isOpen(String fqn, String key)
     {
         Map<String, Rule> decided = rules.getOrDefault(fqn, Map.of());
-        return draft.similar().contains(id(fqn, key)) && !decided.containsKey(key)
+        return draft.related().contains(id(fqn, key)) && !decided.containsKey(key)
             && !decided.containsKey(AnonymizationRules.RECORDS);
     }
 
@@ -215,9 +276,11 @@ final class RulesDialogModel
      *
      * @param action the action, or {@code null} to take the rule away
      * @param template the text for {@link Action#TEMPLATE}; when blank, each field gets its own default
+     * @param numberOf the field that gives the number, empty for the number of the record itself, or {@code null} to
+     *     choose it by the types
      * @return what is wrong; then nothing has changed
      */
-    Problem set(Collection<FieldRow> rows, Action action, String template)
+    Problem set(Collection<FieldRow> rows, Action action, String template, String numberOf)
     {
         boolean own = template == null || template.isBlank();
         if (action == Action.TEMPLATE && !own)
@@ -238,7 +301,8 @@ final class RulesDialogModel
                 continue;
             }
             put(row.fqn(), row.key(), action == null ? null
-                : action == Action.TEMPLATE ? new Rule(action, own ? defaultTemplate(row) : template, numberOf(row))
+                : action == Action.TEMPLATE ? new Rule(action, own ? defaultTemplate(row) : template,
+                    numberOf == null ? numberOf(row) : numberOf.isEmpty() ? null : numberOf)
                     : Rule.of(action));
         }
         return Problem.NONE;
@@ -276,12 +340,30 @@ final class RulesDialogModel
         changed = true;
     }
 
-    /** The field that gives the number: the one of the draft, so that a person keeps one number everywhere. */
+    /** @return the fields that can give the number to all these fields; none when they are of different objects */
+    List<String> numberFields(Collection<FieldRow> rows)
+    {
+        Set<String> places = new TreeSet<>();
+        for (FieldRow row : rows)
+        {
+            int point = row.key().indexOf('.');
+            places.add(row.fqn() + ' ' + (point < 0 ? "" : row.key().substring(0, point))); //$NON-NLS-1$
+        }
+        ObjectFacts object = places.size() == 1 ? objects.get(rows.iterator().next().fqn()) : null;
+        if (object == null)
+        {
+            return List.of();
+        }
+        String place = places.iterator().next();
+        String section = place.substring(place.indexOf(' ') + 1);
+        return object.fields().stream().filter(field -> (field.section() == null || field.section().equals(section))
+            && field.types().stream().anyMatch(type -> type.contains("Ref."))).map(FieldFacts::key).sorted().toList(); //$NON-NLS-1$
+    }
+
+    /** The field that gives the number by the types, so that a person keeps one number everywhere. */
     private String numberOf(FieldRow row)
     {
-        Rule known = rule(row);
-        return known != null && known.action() == Action.TEMPLATE ? known.numberOf()
-            : numbers.numberOf(objects.get(row.fqn()), fields.get(id(row.fqn(), row.key())));
+        return numbers.numberOf(objects.get(row.fqn()), fields.get(id(row.fqn(), row.key())));
     }
 
     private String defaultTemplate(FieldRow row)
@@ -311,10 +393,10 @@ final class RulesDialogModel
             .filter(object -> object.values().stream().anyMatch(rule -> rule.action() != Action.KEEP)).count();
     }
 
-    /** @return how many fields look like personal data and have no rule */
-    int similarCount()
+    /** @return how many fields are next to a person or company and have no rule */
+    int relatedCount()
     {
-        return rows(View.SIMILAR, "").stream().mapToInt(object -> object.fields().size()).sum(); //$NON-NLS-1$
+        return rows(View.RELATED, "").stream().mapToInt(object -> object.fields().size()).sum(); //$NON-NLS-1$
     }
 
     /** @return how many rules are about fields the configuration does not have */
@@ -326,7 +408,7 @@ final class RulesDialogModel
 
     AnonymizationRules toRules()
     {
-        return new AnonymizationRules(rules);
+        return new AnonymizationRules(rules, subjects);
     }
 
     private static String id(String fqn, String key)

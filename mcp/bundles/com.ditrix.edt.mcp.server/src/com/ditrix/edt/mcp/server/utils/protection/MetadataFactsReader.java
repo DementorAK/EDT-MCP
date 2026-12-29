@@ -25,6 +25,7 @@ import com._1c.g5.v8.dt.core.platform.IV8ProjectManager;
 import com._1c.g5.v8.dt.mcore.TypeDescription;
 import com._1c.g5.v8.dt.mcore.TypeItem;
 import com._1c.g5.v8.dt.mcore.util.McoreUtil;
+import com._1c.g5.v8.dt.metadata.mdclass.Catalog;
 import com._1c.g5.v8.dt.metadata.mdclass.Configuration;
 import com._1c.g5.v8.dt.metadata.mdclass.InformationRegister;
 import com._1c.g5.v8.dt.metadata.mdclass.MdObject;
@@ -152,7 +153,7 @@ public final class MetadataFactsReader
         base.fields().forEach(field -> known.add(field.key()));
         List<FieldFacts> fields = new ArrayList<>(base.fields());
         extension.fields().stream().filter(field -> known.add(field.key())).forEach(fields::add);
-        return new ObjectFacts(base.fqn(), base.title(), base.descriptionLength(), base.independent(), fields);
+        return new ObjectFacts(base.fqn(), base.title(), base.descriptionLength(), base.independent(), base.owners(), fields);
     }
 
     private static List<ObjectFacts> readKind(Configuration configuration, String kind)
@@ -178,7 +179,20 @@ public final class MetadataFactsReader
             boolean independent = object instanceof InformationRegister register
                 && register.getWriteMode() != RegisterWriteMode.RECORDER_SUBORDINATE;
             result.add(new ObjectFacts(kind + '.' + object.getName(), title(object, scope),
-                length instanceof Integer number ? number : 0, independent, fields));
+                length instanceof Integer number ? number : 0, independent, owners(object), fields));
+        }
+        return result;
+    }
+
+    private static Set<String> owners(MdObject object)
+    {
+        Set<String> result = new TreeSet<>();
+        for (Object owner : list(object, "owners")) //$NON-NLS-1$
+        {
+            if (owner instanceof Catalog catalog)
+            {
+                result.add(MetadataFacts.CATALOG_REFERENCE + catalog.getName());
+            }
         }
         return result;
     }

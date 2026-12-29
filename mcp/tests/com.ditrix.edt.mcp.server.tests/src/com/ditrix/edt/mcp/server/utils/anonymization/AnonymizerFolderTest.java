@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -98,7 +99,7 @@ public class AnonymizerFolderTest
                 "Catalog.Физлица", Map.of("Description", new AnonymizationRules.Rule(Action.TEMPLATE, "Лицо ##", "Владелец"), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
                     "Код", AnonymizationRules.Rule.of(Action.KEEP)), //$NON-NLS-1$
                 "Catalog.Kept", Map.of("A", AnonymizationRules.Rule.of(Action.KEEP)), //$NON-NLS-1$ //$NON-NLS-2$
-                "InformationRegister.R", Map.of("*", AnonymizationRules.Rule.of(Action.DELETE)))), true); //$NON-NLS-1$ //$NON-NLS-2$
+                "InformationRegister.R", Map.of("*", AnonymizationRules.Rule.of(Action.DELETE))), Set.of()), true); //$NON-NLS-1$ //$NON-NLS-2$
             JsonObject job = JsonParser.parseString(Files.readString(folder.directory().resolve("job.json"))) //$NON-NLS-1$
                 .getAsJsonObject();
             assertEquals(JsonParser.parseString("{\"clearExchange\":true,\"objects\":[{\"name\":\"Catalog.Физлица\"," //$NON-NLS-1$
@@ -182,6 +183,24 @@ public class AnonymizerFolderTest
     {
         assertEquals("busy", AnonymizerFolder.result(JsonParser //$NON-NLS-1$
             .parseString("{\"state\":\"failed\",\"error\":\"busy\"}").getAsJsonObject()).error()); //$NON-NLS-1$
+    }
+
+    @Test
+    public void theCollectionAsksForOneTextOfEachObject() throws Exception
+    {
+        AnonymizationRules.Rule text = new AnonymizationRules.Rule(Action.TEMPLATE, "T #", null); //$NON-NLS-1$
+        try (AnonymizerFolder folder = folder())
+        {
+            folder.writeCollect(new AnonymizationRules(Map.of("Catalog.A", Map.of("Code2", text, "Description", text, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                "Rows.B", text, "C", AnonymizationRules.Rule.of(Action.CLEAR)), "InformationRegister.R", Map.of("D", text), //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                "Constant.K", Map.of("K", text)), Set.of())); //$NON-NLS-1$ //$NON-NLS-2$
+            assertEquals("{\"collect\":[{\"object\":\"Catalog.A\",\"fields\":[\"Description\",\"Code2\"]}]}", //$NON-NLS-1$
+                Files.readString(folder.directory().resolve("job.json"))); //$NON-NLS-1$
+        }
+        AnonymizerFolder.Result result = AnonymizerFolder.result(JsonParser.parseString("{\"state\":\"collected\"," //$NON-NLS-1$
+            + "\"control\":[{\"object\":\"Catalog.A\",\"ref\":\"r\",\"field\":\"C\",\"value\":\"v\"}]}").getAsJsonObject()); //$NON-NLS-1$
+        assertEquals(State.COLLECTED, result.state());
+        assertEquals(List.of(new Control("Catalog.A", "r", "C", "v")), result.control()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     }
 
     @Test

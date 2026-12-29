@@ -169,14 +169,36 @@ public final class InfobaseAnonymizer
         {
             folder.write(control);
             long until = System.nanoTime() + CHECK_NANOS;
-            AnonymizerFolder.Result result = execute(target, folder, step -> { }, () -> System.nanoTime() - until > 0);
-            if (result.state() != AnonymizerFolder.State.CHECKED)
-            {
-                throw new IOException(result.error() == null || result.error().isEmpty()
-                    ? "the 1C client ended without an answer" : result.error()); //$NON-NLS-1$
-            }
-            return result.error();
+            return answer(target, folder, () -> System.nanoTime() - until > 0, AnonymizerFolder.State.CHECKED).error();
         }
+    }
+
+    /**
+     * Takes one reference of each type from an infobase the user has anonymized with other means, to compare them later.
+     *
+     * @param rules the rules of its configuration: they tell where personal data is
+     */
+    public static List<InfobaseProtection.Control> collect(String address, AnonymizationRules rules, BooleanSupplier stop)
+        throws Exception // NOSONAR the platform services throw unrelated checked exceptions
+    {
+        Target target = Target.of(address);
+        try (AnonymizerFolder folder = new AnonymizerFolder(parent()))
+        {
+            folder.writeCollect(rules);
+            return answer(target, folder, stop, AnonymizerFolder.State.COLLECTED).control();
+        }
+    }
+
+    private static AnonymizerFolder.Result answer(Target target, AnonymizerFolder folder, BooleanSupplier stop,
+        AnonymizerFolder.State expected) throws IOException, InterruptedException
+    {
+        AnonymizerFolder.Result result = execute(target, folder, step -> { }, stop);
+        if (result.state() != expected)
+        {
+            throw new IOException(result.error() == null || result.error().isEmpty()
+                ? "the 1C client ended without an answer" : result.error()); //$NON-NLS-1$
+        }
+        return result;
     }
 
     private static Path parent()
@@ -218,7 +240,7 @@ public final class InfobaseAnonymizer
             {
                 case DONE -> State.DONE;
                 case STOPPED -> State.STOPPED;
-                case FAILED, CHECKED -> error.isEmpty() ? State.CLOSED : State.FAILED;
+                case FAILED, CHECKED, COLLECTED -> error.isEmpty() ? State.CLOSED : State.FAILED;
             };
             if (state == State.DONE)
             {

@@ -41,7 +41,7 @@ final class AnonymizeDialog extends Dialog
     private final AnonymizationRules rules;
     private final RulesDialogModel model;
 
-    private Label similarLabel;
+    private Label relatedLabel;
     private Button exchangeCheck;
     private Button confirmCheck;
     private ProgressBar bar;
@@ -88,7 +88,7 @@ final class AnonymizeDialog extends Dialog
         createLabel(area, NLS.bind(Messages.AnonymizeDialog_Location, location));
         createLabel(area, NLS.bind(Messages.AnonymizeDialog_What,
             new Object[] {model.ruleCount(), model.objectCount(), configuration}));
-        similarLabel = createLabel(area, Messages.AnonymizeDialog_Counting);
+        relatedLabel = createLabel(area, Messages.AnonymizeDialog_Counting);
         createLabel(area, Messages.AnonymizeDialog_How);
         exchangeCheck = createCheck(area, Messages.AnonymizeDialog_Exchange);
         exchangeCheck.setSelection(true);
@@ -99,7 +99,7 @@ final class AnonymizeDialog extends Dialog
         bar.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         bar.setVisible(false);
         statusLabel = createLabel(area, "\n\n\n"); //$NON-NLS-1$
-        countSimilar();
+        countRelated();
         return area;
     }
 
@@ -131,9 +131,9 @@ final class AnonymizeDialog extends Dialog
     }
 
     /** The rules may be older than the configuration, so its metadata is read again. */
-    private void countSimilar()
+    private void countRelated()
     {
-        Display display = similarLabel.getDisplay();
+        Display display = relatedLabel.getDisplay();
         reading = new Job(Messages.AnonymizeDialog_Counting)
         {
             @Override
@@ -143,14 +143,14 @@ final class AnonymizeDialog extends Dialog
                 try
                 {
                     model.setFacts(MetadataFactsReader.read(configuration, monitor));
-                    text = NLS.bind(Messages.AnonymizeDialog_Similar, model.similarCount());
+                    text = NLS.bind(Messages.AnonymizeDialog_Related, model.relatedCount());
                 }
                 catch (RuntimeException e)
                 {
                     Log.warning("Cannot count the fields without a rule: " + e.getMessage()); //$NON-NLS-1$
                     text = Messages.AnonymizeDialog_NotCounted;
                 }
-                show(display, similarLabel, text);
+                show(display, relatedLabel, text);
                 return Status.OK_STATUS;
             }
         };

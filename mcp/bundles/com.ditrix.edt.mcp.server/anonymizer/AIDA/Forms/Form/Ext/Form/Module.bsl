@@ -22,6 +22,9 @@ Function Run(Folder)
 	If Job.Property("control") Then
 		Return New Structure("state, differs", "checked", DiffersAtServer(Job.control));
 	EndIf;
+	If Job.Property("collect") Then
+		Return New Structure("state, control", "collected", CollectAtServer(Job.collect));
+	EndIf;
 	BeginAtServer();
 	Answer = New Structure("state, changed, missing, merged, control", "done", 0, New Array, 0, New Array);
 	Count = Job.objects.Count();
@@ -73,6 +76,11 @@ EndFunction
 &AtServer
 Function DiffersAtServer(Items)
 	Return FormAttributeToValue("Object").Differs(Items);
+EndFunction
+
+&AtServer
+Function CollectAtServer(Items)
+	Return FormAttributeToValue("Object").Collect(Items);
 EndFunction
 
 &AtServer

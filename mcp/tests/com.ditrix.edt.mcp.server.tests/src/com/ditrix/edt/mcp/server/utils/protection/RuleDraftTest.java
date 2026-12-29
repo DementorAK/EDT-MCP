@@ -6,6 +6,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -16,133 +17,134 @@ import com.ditrix.edt.mcp.server.utils.protection.AnonymizationRules.Rule;
 import com.ditrix.edt.mcp.server.utils.protection.MetadataFacts.FieldFacts;
 import com.ditrix.edt.mcp.server.utils.protection.MetadataFacts.ObjectFacts;
 
+/** The names here are of no known language on purpose: only types and marks may decide. */
 public class RuleDraftTest
 {
-    private static final ObjectFacts PEOPLE = object("Catalog.ФизическиеЛица", "Физическое лицо", 100,
-        text("ИНН", 12), text("ДатаРождения", 0, "Date"));
+    private static final String REF = "CatalogRef.Xa";
+    private static final Set<String> MARKED = Set.of("Catalog.Xa");
+    private static final ObjectFacts XA = object("Catalog.Xa", 100, text("Qo", 12), text("Wu", 0), text("Zi", 3),
+        field(null, "Line", "attributes", 40, "String"), field("Rows", "Line", "attributes", 40, "String"),
+        field(null, "Born", "attributes", 0, "Date"));
 
     @Test
-    public void testPersonKeepsOneNumberInRegisters()
+    public void nothingIsProposedUntilTheUserMarksACatalog()
     {
-        RuleDraft.Result draft = draft(PEOPLE, object("InformationRegister.ФИОФизическихЛиц", "ФИО", 0,
-            dimension("ФизическоеЛицо", "CatalogRef.ФизическиеЛица"), text("Фамилия", 50), text("Имя", 50), text("ФамилияДоИзменения", 50),
-            text("ИмяДоИзменения", 50)));
-        assertEquals("ИмяДоИзменения #####",
-            draft.rules().rule("InformationRegister.ФИОФизическихЛиц", "ИмяДоИзменения").template());
-        assertEquals(new Rule(Action.TEMPLATE, "Физическое лицо #####", null),
-            draft.rules().rule("Catalog.ФизическиеЛица", AnonymizationRules.DESCRIPTION));
-        assertEquals(new Rule(Action.TEMPLATE, "############", null), draft.rules().rule("Catalog.ФизическиеЛица", "ИНН"));
-        assertEquals(new Rule(Action.TEMPLATE, "Фамилия #####", "ФизическоеЛицо"),
-            draft.rules().rule("InformationRegister.ФИОФизическихЛиц", "Фамилия"));
-        assertEquals("Имя #####", draft.rules().rule("InformationRegister.ФИОФизическихЛиц", "Имя").template());
-        assertTrue(draft.similar().contains("Catalog.ФизическиеЛица.ДатаРождения"));
-    }
-
-    @Test
-    public void testEnglishConfiguration()
-    {
-        RuleDraft.Result draft = draft(object("Catalog.Individuals", "Individual", 50, text("LastName", 30),
-            text("FirstName", 30), text("TIN", 12), text("Phone", 20)),
-            object("Catalog.Employees", "Employee", 50, text("Individual", 0, "CatalogRef.Individuals")));
-        assertEquals("Individual #####",
-            draft.rules().rule("Catalog.Individuals", AnonymizationRules.DESCRIPTION).template());
-        assertEquals("LastName #####", draft.rules().rule("Catalog.Individuals", "LastName").template());
-        assertEquals("FirstName #####", draft.rules().rule("Catalog.Individuals", "FirstName").template());
-        assertEquals("############", draft.rules().rule("Catalog.Individuals", "TIN").template());
-        assertEquals(Action.CLEAR, draft.rules().rule("Catalog.Individuals", "Phone").action());
-        assertEquals("Individual", draft.rules().rule("Catalog.Employees", AnonymizationRules.DESCRIPTION).numberOf());
-    }
-
-    @Test
-    public void testRecordsThatCannotBeRewrittenAreDeleted()
-    {
-        RuleDraft.Result draft = draft(PEOPLE, object("Catalog.Организации", "Организация", 100, text("ИНН", 12)),
-            object("InformationRegister.СклоненияПредставленийОбъектов", "Склонения", 0,
-                dimension("ХешПредставления", "String"), text("РодительныйПадеж", 0)),
-            object("InformationRegister.ЗастрахованныеЛица", "Лица", 0,
-                dimension("Страхователь", "CatalogRef.Организации"), dimension("СНИЛС", "String"),
-                dimension("ФИО", "String")));
-        assertEquals(Rule.of(Action.DELETE), draft.rules()
-            .rule("InformationRegister.СклоненияПредставленийОбъектов", AnonymizationRules.RECORDS));
-        assertEquals("people of one company must not become one person", Rule.of(Action.DELETE),
-            draft.rules().rule("InformationRegister.ЗастрахованныеЛица", AnonymizationRules.RECORDS));
-    }
-
-    @Test
-    public void testRecordsOfADocumentAreNeverDeleted()
-    {
-        RuleDraft.Result draft = draft(new ObjectFacts("AccumulationRegister.Движения", "Движения", 0, false,
-            List.of(dimension("НомерСчета", "String"))));
+        RuleDraft.Result draft = RuleDraft.of(new MetadataFacts("P", List.of(XA)), Set.of());
         assertTrue(draft.rules().objects().isEmpty());
-        assertEquals(Set.of("AccumulationRegister.Движения.НомерСчета"), draft.similar());
+        assertTrue(draft.related().isEmpty());
     }
 
     @Test
-    public void testNamesThatOnlyLookAlikeGetNoRule()
+    public void everyTextOfAMarkedCatalogGetsARule()
     {
-        RuleDraft.Result draft = draft(object("Catalog.Файлы", "Файл", 100, text("ИмяФайла", 100), text("Имя", 100),
-            text("АдресСервера", 100), text("УдалитьФамилия", 50)),
-            object("Catalog.Банки", "Банк", 100, text("Адрес", 100), text("ИНН", 12)),
-            object("Catalog.Пользователи", "Пользователь", 100, text("Фамилия", 50)),
-            object("Document.Счет", "Счет", 0, text("НомерСчетаФактуры", 20), text("Номер", 20)));
-        assertTrue(draft.rules().objects().toString(), draft.rules().objects().isEmpty());
-        assertEquals(Set.of("Catalog.Файлы.УдалитьФамилия", "Catalog.Банки.Адрес", "Catalog.Банки.ИНН"), draft.similar());
+        AnonymizationRules rules = draft(XA).rules();
+        assertEquals(template("Xa title #####", null), rules.rule("Catalog.Xa", AnonymizationRules.DESCRIPTION));
+        assertEquals(template("Qo #####", null), rules.rule("Catalog.Xa", "Qo"));
+        assertEquals(template("Line #####", null), rules.rule("Catalog.Xa", "Rows.Line"));
+        assertEquals("a text without a limit", Rule.of(Action.CLEAR), rules.rule("Catalog.Xa", "Wu"));
+        assertEquals("no room for a number", Rule.of(Action.CLEAR), rules.rule("Catalog.Xa", "Zi"));
+        assertNull(rules.rule("Catalog.Xa", "Born"));
+        assertEquals(MARKED, rules.subjects());
     }
 
     @Test
-    public void testSignerDoesNotGiveTheNumber()
+    public void aSubordinateCatalogBelongsToTheMarkedOne()
     {
-        RuleDraft.Result draft = draft(PEOPLE, object("Document.Заявление", "Заявление", 0,
-            text("Руководитель", 0, "CatalogRef.ФизическиеЛица"), text("Фамилия", 50)));
-        assertNull(draft.rules().rule("Document.Заявление", "Фамилия").numberOf());
+        ObjectFacts owned = new ObjectFacts("Catalog.Sub", "Sub", 50, false, Set.of(REF), List.of(text("Qo", 20)));
+        AnonymizationRules rules = draft(XA, owned, object("Catalog.Other", 50, text("Qo", 20))).rules();
+        assertEquals(template("Sub #####", null), rules.rule("Catalog.Sub", AnonymizationRules.DESCRIPTION));
+        assertEquals(template("Qo #####", null), rules.rule("Catalog.Sub", "Qo"));
+        assertNull(rules.objects().get("Catalog.Other"));
     }
 
     @Test
-    public void testIdentityDocumentNeedsSeriesAndNumber()
+    public void aRegisterKeptByAPersonTakesTheNumberOfThePerson()
     {
-        RuleDraft.Result draft = draft(object("InformationRegister.Документы", "Документы", 0,
-            text("ДокументСерия", 14), text("ДокументНомер", 14)));
-        assertEquals("##############", draft.rules().rule("InformationRegister.Документы", "ДокументНомер").template());
+        AnonymizationRules rules = draft(XA, object("InformationRegister.R", 0, dimension("Who", REF),
+            dimension("Key", "String"), text("Qo", 50))).rules();
+        assertEquals(template("Qo #####", "Who"), rules.rule("InformationRegister.R", "Qo"));
+        assertEquals("a key is never cleared", Action.TEMPLATE, rules.rule("InformationRegister.R", "Key").action());
     }
 
     @Test
-    public void testTemplateFitsTheField()
+    public void twoPeopleInAKeyLeaveTheNumberOpen()
     {
-        assertEquals("Фамил #####", RuleDraft.template("Фамилия", 11));
-        assertEquals("####", RuleDraft.template("Фамилия", 4));
-        assertEquals("Фамилия #####", RuleDraft.template("Фамилия", 0));
+        RuleDraft.Result draft = draft(XA,
+            object("InformationRegister.Pair", 0, dimension("Who", REF), dimension("Whom", REF), text("Qo", 50)),
+            object("InformationRegister.Keyed", 0, dimension("Who", REF), dimension("Whom", REF), dimension("Key", "String")));
+        assertNull(draft.rules().rule("InformationRegister.Pair", "Qo").numberOf());
+        assertNull("the record would lose its place", draft.rules().objects().get("InformationRegister.Keyed"));
+        assertEquals(Set.of("InformationRegister.Keyed.Key"), draft.related());
     }
 
     @Test
-    public void testWords()
+    public void otherTextsNextToAReferenceAreOnlyListed()
     {
-        assertEquals(List.of("инн", "плательщика"), RuleDraft.words("ИННПлательщика"));
-        assertEquals(List.of("доверитель", "фл", "снилс"), RuleDraft.words("ДоверительФЛ_СНИЛС"));
-        assertEquals(List.of("last", "name"), RuleDraft.words("LastName"));
+        ObjectFacts movements = new ObjectFacts("AccumulationRegister.M", "M", 0, false, Set.of(),
+            List.of(dimension("Who", REF), text("Qo", 20)));
+        RuleDraft.Result draft = draft(XA, movements,
+            object("Document.D", 0, field(null, "Who", "attributes", 0, REF), text("Qo", 20), field("Rows", "Wu", "attributes", 20, "String")),
+            object("InformationRegister.Any", 0, dimension("Who", REF, "DocumentRef.D"), text("Qo", 20)),
+            object("Document.Far", 0, text("Qo", 20)));
+        assertEquals(Set.of("Catalog.Xa"), draft.rules().objects().keySet());
+        assertEquals(Set.of("AccumulationRegister.M.Qo", "Document.D.Qo", "InformationRegister.Any.Qo"), draft.related());
+    }
+
+    @Test
+    public void aRuleSetByHandTakesTheOnlyReferenceNextToIt()
+    {
+        RuleDraft numbers = new RuleDraft(MARKED);
+        FieldFacts header = text("Qo", 20);
+        FieldFacts line = field("Rows", "Wu", "attributes", 20, "String");
+        ObjectFacts one = object("Document.D", 0, field(null, "Who", "attributes", 0, REF), header, line);
+        assertEquals("Who", numbers.numberOf(one, header));
+        assertNull(numbers.numberOf(one, line));
+        assertNull(numbers.numberOf(XA, text("Qo", 12)));
+    }
+
+    @Test
+    public void aMixedFieldIsNotCleared()
+    {
+        AnonymizationRules rules = draft(object("Catalog.Xa", 0, field(null, "Mix", "attributes", 0, "String", "DocumentRef.D"))).rules();
+        assertEquals(template("Mix #####", null), rules.rule("Catalog.Xa", "Mix"));
+    }
+
+    @Test
+    public void theTemplateFitsTheField()
+    {
+        assertEquals("Surna #####", RuleDraft.template("Surname", 11));
+        assertEquals("####", RuleDraft.template("Surname", 4));
+        assertEquals("Surname #####", RuleDraft.template("Surname", 0));
     }
 
     private static RuleDraft.Result draft(ObjectFacts... objects)
     {
-        return RuleDraft.of(new MetadataFacts("Project", List.of(objects)));
+        return RuleDraft.of(new MetadataFacts("Project", List.of(objects)), MARKED);
     }
 
-    private static ObjectFacts object(String fqn, String title, int descriptionLength, FieldFacts... fields)
+    private static Rule template(String text, String numberOf)
     {
-        return new ObjectFacts(fqn, title, descriptionLength, fqn.startsWith("InformationRegister"), List.of(fields));
+        return new Rule(Action.TEMPLATE, text, numberOf);
+    }
+
+    private static ObjectFacts object(String fqn, int descriptionLength, FieldFacts... fields)
+    {
+        return new ObjectFacts(fqn, fqn.substring(fqn.indexOf('.') + 1) + " title", descriptionLength,
+            fqn.startsWith("InformationRegister"), Set.of(), List.of(fields));
     }
 
     private static FieldFacts text(String name, int length)
     {
-        return text(name, length, "String");
+        return field(null, name, "attributes", length, "String");
     }
 
-    private static FieldFacts text(String name, int length, String type)
+    private static FieldFacts dimension(String name, String... types)
     {
-        return new FieldFacts(null, name, "attributes", name, Set.of(type), length);
+        return field(null, name, MetadataFacts.DIMENSION, 0, types);
     }
 
-    private static FieldFacts dimension(String name, String type)
+    private static FieldFacts field(String section, String name, String role, int length, String... types)
     {
-        return new FieldFacts(null, name, MetadataFacts.DIMENSION, name, Set.of(type), 0);
+        return new FieldFacts(section, name, role, name, Set.copyOf(Arrays.asList(types)), length);
     }
 }

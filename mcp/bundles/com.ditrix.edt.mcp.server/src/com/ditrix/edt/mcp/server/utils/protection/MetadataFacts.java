@@ -13,6 +13,9 @@ import java.util.Set;
  */
 public record MetadataFacts(String project, List<ObjectFacts> objects)
 {
+    /** How the type of a reference to a catalog begins. */
+    public static final String CATALOG_REFERENCE = "CatalogRef."; //$NON-NLS-1$
+
     /** The role of a field that is a dimension of a register. */
     public static final String DIMENSION = "dimensions"; //$NON-NLS-1$
 
@@ -23,10 +26,11 @@ public record MetadataFacts(String project, List<ObjectFacts> objects)
      * @param title what one record of it is called in the default language
      * @param descriptionLength the length of the standard description, 0 when there is none
      * @param independent whether it is an information register whose records are written without a document
+     * @param owners the reference types of the objects a subordinate catalog belongs to
      * @param fields its fields, those of the tabular sections included
      */
     public record ObjectFacts(String fqn, String title, int descriptionLength, boolean independent,
-        List<FieldFacts> fields)
+        Set<String> owners, List<FieldFacts> fields)
     {
         /** @return the English type word of the full name */
         public String kind()

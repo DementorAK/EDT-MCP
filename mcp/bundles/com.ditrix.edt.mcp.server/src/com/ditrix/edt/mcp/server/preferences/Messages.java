@@ -52,12 +52,16 @@ public class Messages extends NLS {
     public static String ProtectionTab_NoConfiguration; // NOSONAR Eclipse NLS field
     public static String ProtectionTab_Anonymize; // NOSONAR Eclipse NLS field
     public static String ProtectionTab_RulesFirst; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_MarkControl; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_MarkNoControl; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_Collecting; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_NotCollected; // NOSONAR Eclipse NLS field
     public static String AnonymizeDialog_Title; // NOSONAR Eclipse NLS field
     public static String AnonymizeDialog_Warning; // NOSONAR Eclipse NLS field
     public static String AnonymizeDialog_Location; // NOSONAR Eclipse NLS field
     public static String AnonymizeDialog_What; // NOSONAR Eclipse NLS field
     public static String AnonymizeDialog_Counting; // NOSONAR Eclipse NLS field
-    public static String AnonymizeDialog_Similar; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Related; // NOSONAR Eclipse NLS field
     public static String AnonymizeDialog_NotCounted; // NOSONAR Eclipse NLS field
     public static String AnonymizeDialog_How; // NOSONAR Eclipse NLS field
     public static String AnonymizeDialog_Exchange; // NOSONAR Eclipse NLS field
@@ -81,7 +85,7 @@ public class Messages extends NLS {
     public static String RulesDialog_Project; // NOSONAR Eclipse NLS field
     public static String RulesDialog_Show; // NOSONAR Eclipse NLS field
     public static String RulesDialog_ShowRules; // NOSONAR Eclipse NLS field
-    public static String RulesDialog_ShowSimilar; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ShowRelated; // NOSONAR Eclipse NLS field
     public static String RulesDialog_ShowAll; // NOSONAR Eclipse NLS field
     public static String RulesDialog_Filter; // NOSONAR Eclipse NLS field
     public static String RulesDialog_Propose; // NOSONAR Eclipse NLS field
@@ -114,6 +118,17 @@ public class Messages extends NLS {
     public static String RulesDialog_Unreadable; // NOSONAR Eclipse NLS field
     public static String RulesDialog_NotSaved; // NOSONAR Eclipse NLS field
     public static String RulesDialog_Discard; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Subjects; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_NoSubjects; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Number; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_NumberByType; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_NumberOwn; // NOSONAR Eclipse NLS field
+    public static String SubjectsDialog_Title; // NOSONAR Eclipse NLS field
+    public static String SubjectsDialog_Description; // NOSONAR Eclipse NLS field
+    public static String SubjectsDialog_Filter; // NOSONAR Eclipse NLS field
+    public static String SubjectsDialog_ColumnCatalog; // NOSONAR Eclipse NLS field
+    public static String SubjectsDialog_ColumnTitle; // NOSONAR Eclipse NLS field
+    public static String SubjectsDialog_ColumnUses; // NOSONAR Eclipse NLS field
 
     // GeneralTab
     public static String GeneralTab_HttpEnabled; // NOSONAR Eclipse NLS field

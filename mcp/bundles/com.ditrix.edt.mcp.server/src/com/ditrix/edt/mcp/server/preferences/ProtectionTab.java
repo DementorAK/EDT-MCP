@@ -3,11 +3,13 @@
 package com.ditrix.edt.mcp.server.preferences;
 
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.FormatStyle;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -17,6 +19,7 @@ import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.jface.dialogs.ProgressMonitorDialog;
 import org.eclipse.jface.window.Window;
 import org.eclipse.osgi.util.NLS;
 import org.eclipse.swt.SWT;
@@ -32,8 +35,10 @@ import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.TableItem;
 
+import com.ditrix.edt.mcp.server.host.Log;
 import com.ditrix.edt.mcp.server.host.PluginState;
 import com.ditrix.edt.mcp.server.utils.EdtDialogs;
+import com.ditrix.edt.mcp.server.utils.PlatformFailures;
 import com.ditrix.edt.mcp.server.utils.protection.AnonymizationRules;
 import com.ditrix.edt.mcp.server.utils.protection.ConnectedInfobases;
 import com.ditrix.edt.mcp.server.utils.anonymization.InfobaseAnonymizer;
@@ -127,10 +132,7 @@ public class ProtectionTab
         buttons.setLayoutData(new GridData(SWT.FILL, SWT.TOP, false, false));
         anonymizeButton = createButton(buttons, Messages.ProtectionTab_Anonymize, this::anonymize);
         markButton = createButton(buttons, Messages.ProtectionTab_Mark, row -> {
-            if (MarkDialog.confirmed(composite.getShell(), row))
-            {
-                model.setMark(row.address(), mark(row, List.of()));
-            }
+            markByHand(row);
         });
         unmarkButton = createButton(buttons, Messages.ProtectionTab_Unmark,
             row -> model.setMark(row.address(), null));
@@ -138,6 +140,72 @@ public class ProtectionTab
         rulesButton.setText(Messages.ProtectionTab_Rules);
         rulesButton.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         rulesButton.addListener(SWT.Selection, event -> openRules());
+    }
+
+    /** The user has anonymized it with other means; one reference of each type shows later whether it is still the same. */
+    private void markByHand(ProtectionTabModel.Row row)
+    {
+        AnonymizationRules rules = null;
+        try
+        {
+            String configuration = row.projects().isEmpty() ? null
+                : MetadataFactsReader.configurationOf(row.projects().get(0));
+            rules = configuration == null ? null : AnonymizationRules.load(configuration);
+        }
+        catch (IOException e)
+        {
+            Log.warning("Cannot read the anonymization rules: " + e.getMessage()); //$NON-NLS-1$
+        }
+        boolean controlled = rules != null && !rules.controlFields().isEmpty();
+        if (!MarkDialog.confirmed(composite.getShell(), row, controlled))
+        {
+            return;
+        }
+        List<InfobaseProtection.Control> control = controlled ? collect(row, rules) : List.of();
+        if (control != null)
+        {
+            model.setMark(row.address(), mark(row, control));
+        }
+    }
+
+    /** @return the references, or {@code null} when the user does not want a mark without them */
+    private List<InfobaseProtection.Control> collect(ProtectionTabModel.Row row, AnonymizationRules rules)
+    {
+        List<InfobaseProtection.Control> result = new ArrayList<>();
+        String problem;
+        try
+        {
+            new ProgressMonitorDialog(composite.getShell()).run(true, true, monitor -> {
+                monitor.beginTask(Messages.ProtectionTab_Collecting, IProgressMonitor.UNKNOWN);
+                try
+                {
+                    result.addAll(InfobaseAnonymizer.collect(row.address(), rules, monitor::isCanceled));
+                }
+                catch (InterruptedException e)
+                {
+                    throw e;
+                }
+                catch (Exception e) // NOSONAR it is shown to the user
+                {
+                    if (monitor.isCanceled())
+                    {
+                        throw new InterruptedException();
+                    }
+                    throw new InvocationTargetException(e);
+                }
+            });
+            return result;
+        }
+        catch (InterruptedException e)
+        {
+            return null; // NOSONAR the user has cancelled: there is no mark
+        }
+        catch (InvocationTargetException e)
+        {
+            problem = PlatformFailures.describe(e.getCause());
+        }
+        return MessageDialog.openQuestion(composite.getShell(), Messages.ProtectionTab_MarkTitle,
+            NLS.bind(Messages.ProtectionTab_NotCollected, problem)) ? result : null;
     }
 
     /** Runs by the saved rules only: the user must have looked at them. */
@@ -357,16 +425,17 @@ public class ProtectionTab
     {
         private Button confirm;
 
-        private MarkDialog(Shell parent, ProtectionTabModel.Row row)
+        private MarkDialog(Shell parent, ProtectionTabModel.Row row, boolean controlled)
         {
             super(parent, Messages.ProtectionTab_MarkTitle, null,
-                NLS.bind(Messages.ProtectionTab_MarkQuestion, row.name(), location(row)), WARNING, 1,
+                NLS.bind(Messages.ProtectionTab_MarkQuestion, row.name(), location(row)) + "\n\n" //$NON-NLS-1$
+                    + (controlled ? Messages.ProtectionTab_MarkControl : Messages.ProtectionTab_MarkNoControl), WARNING, 1,
                 IDialogConstants.OK_LABEL, IDialogConstants.CANCEL_LABEL);
         }
 
-        static boolean confirmed(Shell parent, ProtectionTabModel.Row row)
+        static boolean confirmed(Shell parent, ProtectionTabModel.Row row, boolean controlled)
         {
-            return new MarkDialog(parent, row).open() == Window.OK;
+            return new MarkDialog(parent, row, controlled).open() == Window.OK;
         }
 
         @Override

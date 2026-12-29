@@ -7,13 +7,18 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 import com.ditrix.edt.mcp.server.host.PluginState;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -25,8 +30,9 @@ import com.google.gson.JsonParser;
  * the project, and only the preference page writes them.
  *
  * @param objects the rules by the full name of the object and the key of the field
+ * @param subjects the full names of the catalogs that hold people and companies: only the user knows them
  */
-public record AnonymizationRules(Map<String, Map<String, Rule>> objects)
+public record AnonymizationRules(Map<String, Map<String, Rule>> objects, Set<String> subjects)
 {
     /** The key of the standard description of a catalog. */
     public static final String DESCRIPTION = "Description"; //$NON-NLS-1$
@@ -40,6 +46,7 @@ public record AnonymizationRules(Map<String, Map<String, Rule>> objects)
     private static final int VERSION = 1;
     private static final String KEY_VERSION = "version"; //$NON-NLS-1$
     private static final String KEY_OBJECTS = "objects"; //$NON-NLS-1$
+    private static final String KEY_SUBJECTS = "subjects"; //$NON-NLS-1$
     private static final String KEY_ACTION = "action"; //$NON-NLS-1$
     private static final String KEY_TEMPLATE = "template"; //$NON-NLS-1$
     private static final String KEY_OWNER = "numberOf"; //$NON-NLS-1$
@@ -93,6 +100,34 @@ public record AnonymizationRules(Map<String, Map<String, Rule>> objects)
             }
         });
         objects = Collections.unmodifiableMap(copy);
+        subjects = Collections.unmodifiableSet(new TreeSet<>(subjects));
+    }
+
+    /**
+     * @return the fields that show later whether an infobase is still the anonymized one: those with a new text outside
+     *     tabular sections, by the object with references; the description comes first
+     */
+    public Map<String, List<String>> controlFields()
+    {
+        Map<String, List<String>> result = new TreeMap<>();
+        objects.forEach((fqn, rules) -> {
+            if (fqn.startsWith("Constant.") || fqn.contains("Register.")) //$NON-NLS-1$ //$NON-NLS-2$
+            {
+                return;
+            }
+            List<String> keys = new ArrayList<>();
+            rules.forEach((key, rule) -> {
+                if (rule.action() == Action.TEMPLATE && key.indexOf('.') < 0)
+                {
+                    keys.add(DESCRIPTION.equals(key) ? 0 : keys.size(), key);
+                }
+            });
+            if (!keys.isEmpty())
+            {
+                result.put(fqn, keys);
+            }
+        });
+        return result;
     }
 
     /** @return the rule, or {@code null} when nothing is decided for the field */
@@ -172,7 +207,12 @@ public record AnonymizationRules(Map<String, Map<String, Rule>> objects)
             }
             objects.put(object.getKey(), rules);
         }
-        return new AnonymizationRules(objects);
+        Set<String> subjects = new TreeSet<>();
+        if (root.has(KEY_SUBJECTS))
+        {
+            root.getAsJsonArray(KEY_SUBJECTS).forEach(item -> subjects.add(item.getAsString()));
+        }
+        return new AnonymizationRules(objects, subjects);
     }
 
     private static String text(JsonObject value, String key)
@@ -203,6 +243,9 @@ public record AnonymizationRules(Map<String, Map<String, Rule>> objects)
         });
         JsonObject root = new JsonObject();
         root.addProperty(KEY_VERSION, VERSION);
+        JsonArray marked = new JsonArray();
+        subjects.forEach(marked::add);
+        root.add(KEY_SUBJECTS, marked);
         root.add(KEY_OBJECTS, all);
         return new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root);
     }

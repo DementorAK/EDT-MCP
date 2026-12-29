@@ -3,6 +3,7 @@
 package com.ditrix.edt.mcp.server.preferences;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -23,6 +24,7 @@ import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.jface.viewers.ITreeContentProvider;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.jface.viewers.TreeViewerColumn;
+import org.eclipse.jface.window.Window;
 import org.eclipse.osgi.util.NLS;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.graphics.Color;
@@ -67,10 +69,12 @@ final class RulesDialog extends Dialog
     private Combo projectCombo;
     private Combo viewCombo;
     private Text filterText;
+    private Button subjectsButton;
     private Button proposeButton;
     private TreeViewer tree;
     private Combo actionCombo;
     private Text templateText;
+    private Combo numberCombo;
     private Button setButton;
     private Label messageLabel;
     private Label countLabel;
@@ -145,15 +149,18 @@ final class RulesDialog extends Dialog
     private void createHeader(Composite area)
     {
         createLabel(area, Messages.RulesDialog_Description);
-        Composite row = createRow(area, 6);
+        Composite row = createRow(area, 7);
         new Label(row, SWT.NONE).setText(Messages.RulesDialog_Project);
         projectCombo = new Combo(row, SWT.READ_ONLY);
         projectCombo.setItems(projects.toArray(String[]::new));
         projectCombo.select(projects.indexOf(project));
         projectCombo.addListener(SWT.Selection, event -> show(projectCombo.getText()));
+        subjectsButton = new Button(row, SWT.PUSH);
+        subjectsButton.setText(Messages.RulesDialog_Subjects);
+        subjectsButton.addListener(SWT.Selection, event -> chooseSubjects());
         new Label(row, SWT.NONE).setText(Messages.RulesDialog_Show);
         viewCombo = new Combo(row, SWT.READ_ONLY);
-        viewCombo.setItems(Messages.RulesDialog_ShowRules, Messages.RulesDialog_ShowSimilar, Messages.RulesDialog_ShowAll);
+        viewCombo.setItems(Messages.RulesDialog_ShowRules, Messages.RulesDialog_ShowRelated, Messages.RulesDialog_ShowAll);
         viewCombo.select(0);
         viewCombo.addListener(SWT.Selection, event -> refresh());
         filterText = new Text(row, SWT.SEARCH | SWT.ICON_SEARCH | SWT.ICON_CANCEL);
@@ -167,6 +174,17 @@ final class RulesDialog extends Dialog
             refresh();
             messageLabel.setText(NLS.bind(Messages.RulesDialog_Proposed, added));
         });
+    }
+
+    private void chooseSubjects()
+    {
+        SubjectsDialog dialog = new SubjectsDialog(getShell(), model.catalogs(), model.subjects());
+        if (dialog.open() == Window.OK)
+        {
+            int added = model.setSubjects(dialog.marked());
+            refresh();
+            messageLabel.setText(NLS.bind(Messages.RulesDialog_Proposed, added));
+        }
     }
 
     private void createTree(Composite area)
@@ -242,7 +260,7 @@ final class RulesDialog extends Dialog
 
     private void createEditor(Composite area)
     {
-        Composite row = createRow(area, 5);
+        Composite row = createRow(area, 7);
         new Label(row, SWT.NONE).setText(Messages.RulesDialog_Action);
         actionCombo = new Combo(row, SWT.READ_ONLY);
         actionCombo.setItems(Messages.RulesDialog_ActionNone, Messages.RulesDialog_ActionTemplate,
@@ -252,6 +270,13 @@ final class RulesDialog extends Dialog
         templateText = new Text(row, SWT.BORDER);
         templateText.setMessage(Messages.RulesDialog_TemplateHint);
         templateText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        new Label(row, SWT.NONE).setText(Messages.RulesDialog_Number);
+        numberCombo = new Combo(row, SWT.READ_ONLY);
+        numberCombo.setItems(Messages.RulesDialog_NumberByType, Messages.RulesDialog_NumberOwn);
+        numberCombo.select(0);
+        GridData numberData = new GridData(SWT.FILL, SWT.CENTER, false, false);
+        numberData.widthHint = 150;
+        numberCombo.setLayoutData(numberData);
         setButton = new Button(row, SWT.PUSH);
         setButton.setText(Messages.RulesDialog_Set);
         setButton.addListener(SWT.Selection, event -> setRule());
@@ -355,7 +380,11 @@ final class RulesDialog extends Dialog
     private String counts()
     {
         String text = NLS.bind(Messages.RulesDialog_Counts,
-            new Object[] {model.ruleCount(), model.objectCount(), model.similarCount()});
+            new Object[] {model.ruleCount(), model.objectCount(), model.relatedCount()});
+        if (model.subjects().isEmpty())
+        {
+            text = Messages.RulesDialog_NoSubjects + ' ' + text;
+        }
         int missing = model.missingCount();
         return missing == 0 ? text : text + ' ' + NLS.bind(Messages.RulesDialog_MissingCount, missing);
     }
@@ -363,6 +392,7 @@ final class RulesDialog extends Dialog
     private void showSelected()
     {
         IStructuredSelection selection = tree.getStructuredSelection();
+        showNumberFields();
         if (selection.size() == 1 && selection.getFirstElement() instanceof FieldRow field)
         {
             Rule rule = model.rule(field);
@@ -377,6 +407,42 @@ final class RulesDialog extends Dialog
         updateButtons();
     }
 
+    /** Offers the references next to the selected fields; for one field its present choice is shown. */
+    private void showNumberFields()
+    {
+        Set<FieldRow> selected = selectedFields();
+        List<String> items = new ArrayList<>(List.of(Messages.RulesDialog_NumberByType, Messages.RulesDialog_NumberOwn));
+        items.addAll(model.numberFields(selected));
+        numberCombo.setItems(items.toArray(String[]::new));
+        Rule rule = selected.size() == 1 ? model.rule(selected.iterator().next()) : null;
+        numberCombo.select(rule == null || rule.action() != Action.TEMPLATE ? 0
+            : rule.numberOf() == null ? 1 : Math.max(0, items.indexOf(rule.numberOf())));
+    }
+
+    /** @return {@code null} to choose by the types, empty for the number of the record itself, or a field */
+    private String numberOf()
+    {
+        int index = numberCombo.getSelectionIndex();
+        return index <= 0 ? null : index == 1 ? "" : numberCombo.getText(); //$NON-NLS-1$
+    }
+
+    private Set<FieldRow> selectedFields()
+    {
+        Set<FieldRow> fields = new LinkedHashSet<>();
+        for (Object element : tree.getStructuredSelection())
+        {
+            if (element instanceof ObjectRow object)
+            {
+                fields.addAll(object.fields());
+            }
+            else
+            {
+                fields.add((FieldRow)element);
+            }
+        }
+        return fields;
+    }
+
     private Action action()
     {
         int index = actionCombo.getSelectionIndex();
@@ -386,6 +452,8 @@ final class RulesDialog extends Dialog
     private void updateButtons()
     {
         proposeButton.setEnabled(model.isReady());
+        subjectsButton.setEnabled(model.isReady());
+        numberCombo.setEnabled(action() == Action.TEMPLATE);
         templateText.setEnabled(action() == Action.TEMPLATE);
         setButton.setEnabled(model.isReady() && !tree.getStructuredSelection().isEmpty());
         if (getButton(IDialogConstants.OK_ID) != null)
@@ -397,23 +465,11 @@ final class RulesDialog extends Dialog
     /** Applies the chosen action; an object stands for its fields that are shown. */
     private void setRule()
     {
-        Set<FieldRow> fields = new LinkedHashSet<>();
+        Set<FieldRow> fields = selectedFields();
         Set<String> objects = new LinkedHashSet<>();
-        for (Object element : tree.getStructuredSelection())
-        {
-            if (element instanceof ObjectRow object)
-            {
-                fields.addAll(object.fields());
-                objects.add(object.fqn());
-            }
-            else
-            {
-                fields.add((FieldRow)element);
-                objects.add(((FieldRow)element).fqn());
-            }
-        }
+        fields.forEach(field -> objects.add(field.fqn()));
         RulesDialogModel.Problem problem = action() == Action.DELETE ? model.deleteRecords(objects)
-            : model.set(fields, action(), templateText.getText().strip());
+            : model.set(fields, action(), templateText.getText().strip(), numberOf());
         if (problem == RulesDialogModel.Problem.NONE)
         {
             refresh();

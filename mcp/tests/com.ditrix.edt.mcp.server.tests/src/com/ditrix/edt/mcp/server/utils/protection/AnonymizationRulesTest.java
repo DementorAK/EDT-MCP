@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -30,7 +31,7 @@ public class AnonymizationRulesTest
                 "Контакты.Адрес", AnonymizationRules.Rule.of(Action.CLEAR)),
             "InformationRegister.ФИО", Map.of("Имя", new AnonymizationRules.Rule(Action.TEMPLATE, "Имя #####", "Физлицо")),
             "InformationRegister.Склонения", Map.of(AnonymizationRules.RECORDS, AnonymizationRules.Rule.of(Action.DELETE)),
-            "Catalog.Банки", Map.of("Адрес", AnonymizationRules.Rule.of(Action.KEEP))));
+            "Catalog.Банки", Map.of("Адрес", AnonymizationRules.Rule.of(Action.KEEP))), Set.of("Catalog.ФизическиеЛица"));
         Path directory = folder.getRoot().toPath().resolve("new");
         assertNull(AnonymizationRules.load(directory, "Trade"));
         rules.save(directory, "Trade");
