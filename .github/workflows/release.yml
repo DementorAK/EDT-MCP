@@ -68,7 +68,7 @@ jobs:
       - name: Package archive
         run: |
           cd mcp/repositories/com.ditrix.edt.mcp.server.repository/target/repository
-          zip -r "$GITHUB_WORKSPACE/MCP-EDT.$GITHUB_REF_NAME.zip" .
+          zip -r "$GITHUB_WORKSPACE/AIDA-MCP.$GITHUB_REF_NAME.zip" .
 
       - name: Stage release assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -76,7 +76,7 @@ jobs:
           name: release-assets
           if-no-files-found: error
           path: |
-            MCP-EDT.v*.zip
+            AIDA-MCP.v*.zip
             edt-mcp-proxy-v*.jar
 
   publish:
@@ -114,14 +114,14 @@ jobs:
           PGP_FINGERPRINT: ${{ vars.PGP_FINGERPRINT }}
         run: |
           set -euo pipefail
-          archive="$PWD/MCP-EDT.$GITHUB_REF_NAME.zip"
+          archive="$PWD/AIDA-MCP.$GITHUB_REF_NAME.zip"
           unzip -q "$archive" -d update-site
           python3 .github/scripts/sign_update_site.py update-site
           rm "$archive"
           (cd update-site && zip -qr "$archive" .)
 
       - name: Hash both assets
-        run: sha256sum "MCP-EDT.$GITHUB_REF_NAME.zip" "edt-mcp-proxy-$GITHUB_REF_NAME.jar" > SHA256SUMS
+        run: sha256sum "AIDA-MCP.$GITHUB_REF_NAME.zip" "edt-mcp-proxy-$GITHUB_REF_NAME.jar" > SHA256SUMS
 
       - name: Attest both release assets
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -133,8 +133,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-             --title "MCP-EDT $GITHUB_REF_NAME" --generate-notes \
-             "MCP-EDT.$GITHUB_REF_NAME.zip" "edt-mcp-proxy-$GITHUB_REF_NAME.jar" SHA256SUMS
+             --title "AIDA MCP $GITHUB_REF_NAME" --generate-notes \
+             "AIDA-MCP.$GITHUB_REF_NAME.zip" "edt-mcp-proxy-$GITHUB_REF_NAME.jar" SHA256SUMS
 
   # GITHUB_TOKEN does not start a second workflow from the published release event.
   deploy:

@@ -74,13 +74,14 @@ attested archive. The existing site stays online if verification fails.
 
 For a release with a `SHA256SUMS` asset, download the plugin ZIP, proxy JAR and
 checksum file into an empty directory. With GitHub CLI authenticated, set `tag`
-to the release tag you selected and run the following in Bash.
+to the release tag you selected and run the following in Bash. Archives of 1.3.3 and
+earlier are named `MCP-EDT.<tag>.zip`.
 
 ```bash
 set -euo pipefail
 repo=DementorAK/EDT-MCP
 sha256sum --check --strict SHA256SUMS
-for asset in "MCP-EDT.$tag.zip" "edt-mcp-proxy-$tag.jar"; do
+for asset in "AIDA-MCP.$tag.zip" "edt-mcp-proxy-$tag.jar"; do
   gh attestation verify "$asset" --repo "$repo" \
     --signer-workflow "$repo/.github/workflows/release.yml" \
     --source-ref "refs/tags/$tag"

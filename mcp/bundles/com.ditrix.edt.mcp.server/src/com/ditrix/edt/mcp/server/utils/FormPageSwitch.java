@@ -4,13 +4,19 @@
 package com.ditrix.edt.mcp.server.utils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
+import org.eclipse.emf.ecore.EObject;
 import org.eclipse.jface.viewers.IStructuredSelection;
+import org.eclipse.swt.graphics.ImageData;
 
 import com.ditrix.edt.mcp.server.host.Log;
 import com._1c.g5.v8.dt.form.model.Form;
+import com._1c.g5.v8.dt.form.model.FormGroup;
 import com._1c.g5.v8.dt.form.model.FormItem;
+import com._1c.g5.v8.dt.form.model.ManagedFormGroupType;
 import com.ditrix.edt.mcp.server.utils.EditorScreenshotHelper.RenderOutcome;
 import com.ditrix.edt.mcp.server.utils.EditorScreenshotHelper.ShowElementTarget;
 import com.ditrix.edt.mcp.server.utils.EditorScreenshotHelper.SyncRender;
@@ -21,9 +27,11 @@ import com.ditrix.edt.mcp.server.utils.EditorScreenshotHelper.SyncRender;
  * {@link #prepare} before anything is rendered, call {@link #show()} inside a {@code try}, capture with
  * no event pumping after it, and call {@link #restore()} in the {@code finally}. UI thread only.
  *
- * <p>Best effort by construction: EDT keeps no readable page state per Pages group (a render takes
- * only select-by-id ids), so the restore re-selects the editor's last domain selection, as
- * {@code FormWysiwygRepresentation.refreshSelection} does; other Pages groups show their default pages.</p>
+ * <p>EDT keeps no readable page state per Pages group (a render takes only select-by-id ids), so the
+ * restore re-selects the editor's last domain selection, as
+ * {@code FormWysiwygRepresentation.refreshSelection} does, and compares the image with the one from
+ * before the switch. Since EDT 2026.2.2 a full render keeps the switched page, so when the images differ
+ * the pages of the enclosing groups are selected one by one until the image is the earlier one again.</p>
  */
 public final class FormPageSwitch
 {
@@ -35,6 +43,10 @@ public final class FormPageSwitch
     private final Object representation;
     private final ShowElementTarget target;
     private final int[] previousSelection;
+    /** The pages a restore may have to select, see {@link #enclosingPages}. */
+    private final List<Integer> pages;
+    /** A copy of the image before the switch, or {@code null} when there is nothing to compare with. */
+    private final ImageData previousImage;
     private final long deadline;
     private final Runnable pump;
     /** Whether a render of ours may have changed the editor (a throw counts). */
@@ -47,12 +59,17 @@ public final class FormPageSwitch
         this.representation = representation;
         this.target = target;
         this.previousSelection = previousSelection;
+        this.pages = enclosingPages(target.getItem());
+        // A copy: the native render may write the next image into the same instance.
+        ImageData image = pages.isEmpty() ? null : EditorScreenshotHelper.readFormImageData(representation);
+        this.previousImage = image == null ? null : (ImageData)image.clone();
         this.deadline = deadline;
         this.pump = pump;
     }
 
     /**
-     * Records the editor's last domain selection, which the restore re-selects; renders nothing.
+     * Records the editor's last domain selection and current image, which the restore brings back; renders
+     * nothing.
      *
      * @param representation the {@code FormWysiwygRepresentation} instance
      * @param target the element resolved by {@link EditorScreenshotHelper#resolveShowElement}
@@ -156,8 +173,9 @@ public final class FormPageSwitch
     /**
      * Puts the editor back, once and only if a render of this switch may have changed it: one full
      * render selecting the editor's last domain selection (which re-opens the pages enclosing it), or a
-     * plain full render (the default pages) when nothing was selected. Best effort: other Pages groups
-     * show their default pages, and the previous selection frame is not guaranteed.
+     * plain full render when nothing was selected. If the image then still differs from the one before the
+     * switch, the earlier page is found by {@link #reopenPreviousPage()}. Best effort: a nested Pages group
+     * on a page that was not shown is left on its first page.
      *
      * @return {@code null} when nothing needed restoring or the render ran, else the error
      */
@@ -172,6 +190,10 @@ public final class FormPageSwitch
         try
         {
             SyncRender restore = render(previousSelection.length == 0 ? null : previousSelection, false);
+            if (restore.outcome == RenderOutcome.RENDERED && !showsPreviousImage())
+            {
+                restore = reopenPreviousPage();
+            }
             if (restore.outcome == RenderOutcome.RENDERED)
             {
                 return null;
@@ -187,8 +209,102 @@ public final class FormPageSwitch
         }
         return "The form editor could not be returned to the page it showed before the capture (" + cause //$NON-NLS-1$
             + "), so it may still show the page holding element '" + target.getName() //$NON-NLS-1$
-            + "', and a later capture without showElement may return that page. Call again with " //$NON-NLS-1$
-            + "refresh=true to re-render the editor."; //$NON-NLS-1$
+            + "', and a later capture without showElement may return that page. Call with " //$NON-NLS-1$
+            + "showElement naming an element of the wanted page to open it."; //$NON-NLS-1$
+    }
+
+    /**
+     * Selects the pages of the groups enclosing the target one by one until the editor shows the image from
+     * before the switch. When no page gives it, the first page of the outermost group stays open.
+     *
+     * @return the last render
+     */
+    private SyncRender reopenPreviousPage()
+    {
+        SyncRender last = null;
+        for (Integer page : pages)
+        {
+            if (last != null && System.currentTimeMillis() >= deadline)
+            {
+                break;
+            }
+            last = selectPage(page.intValue());
+            if (last.outcome != RenderOutcome.RENDERED || showsPreviousImage())
+            {
+                return last;
+            }
+        }
+        Log.warning("No page of the form gives the image from before the showElement capture; " //$NON-NLS-1$
+            + "the first page is left open"); //$NON-NLS-1$
+        return selectPage(firstPage(outermostPagesGroup(target.getItem())));
+    }
+
+    /** Opens the page, then repeats the editor's own selection (or drops the frame) without a page change. */
+    private SyncRender selectPage(int pageId)
+    {
+        SyncRender opened = render(new int[] { pageId }, false);
+        return opened.outcome == RenderOutcome.RENDERED ? render(previousSelection, true) : opened;
+    }
+
+    /** @return whether the editor shows the image from before the switch; {@code true} if there is none */
+    private boolean showsPreviousImage()
+    {
+        if (previousImage == null)
+        {
+            return true;
+        }
+        ImageData current = EditorScreenshotHelper.readFormImageData(representation);
+        return current != null && current.width == previousImage.width && current.height == previousImage.height
+            && current.depth == previousImage.depth && Arrays.equals(current.data, previousImage.data)
+            && Arrays.equals(current.alphaData, previousImage.alphaData);
+    }
+
+    /**
+     * The ids of the pages of every Pages group enclosing the item, the innermost group first. The first
+     * page, the likely one, leads in the outermost group and closes the list of an inner group: an inner
+     * group none of whose pages matched is then left on it.
+     */
+    static List<Integer> enclosingPages(FormItem item)
+    {
+        List<Integer> result = new ArrayList<>();
+        FormGroup outermost = outermostPagesGroup(item);
+        for (EObject container = item; container != null; container = container.eContainer())
+        {
+            if (container != item && isPagesGroup(container))
+            {
+                List<Integer> ids = new ArrayList<>();
+                ((FormGroup)container).getItems().forEach(page -> ids.add(Integer.valueOf(page.getId())));
+                if (container != outermost)
+                {
+                    Collections.rotate(ids, -1);
+                }
+                result.addAll(ids);
+            }
+        }
+        return result;
+    }
+
+    private static FormGroup outermostPagesGroup(FormItem item)
+    {
+        FormGroup result = null;
+        for (EObject container = item; container != null; container = container.eContainer())
+        {
+            if (container != item && isPagesGroup(container))
+            {
+                result = (FormGroup)container;
+            }
+        }
+        return result;
+    }
+
+    private static boolean isPagesGroup(EObject object)
+    {
+        return object instanceof FormGroup group && group.getType() == ManagedFormGroupType.PAGES;
+    }
+
+    private static int firstPage(FormGroup pagesGroup)
+    {
+        return pagesGroup.getItems().get(0).getId();
     }
 
     private static String cause(RenderOutcome outcome)
