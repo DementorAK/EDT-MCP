@@ -29,7 +29,7 @@ bash source/compile.sh --skip-tests
 Output:
 
 ```
-source/dist/MCP-EDT.v<VERSION>.zip
+source/dist/AIDA-MCP.v<VERSION>.zip
 ```
 
 This is a valid p2 update site — install via EDT → *Help → Install New Software → Add → Archive…*.
@@ -42,7 +42,7 @@ This is a valid p2 update site — install via EDT → *Help → Install New Sof
 |---|---|---|---|
 | `--skip-tests` | — | off | Skip Maven Surefire tests |
 | `--version X.Y.Z` | — | parsed from `README.md`, falls back to `dev` | Version label used in the output zip name |
-| `--archive-prefix PREFIX` | — | `MCP-EDT.v` | Archive name prefix (final name: `<prefix><version>.zip`) |
+| `--archive-prefix PREFIX` | — | `AIDA-MCP.v` | Archive name prefix (final name: `<prefix><version>.zip`) |
 | `--project-root PATH` | `EDT_MCP_PROJECT_ROOT` | parent of script dir | Repo root containing `mcp/` |
 | `--mcp-dir PATH` | — | `<project-root>/mcp` | Maven project directory |
 | `--repo-dir PATH` | — | `<project-root>/mcp/repositories/com.ditrix.edt.mcp.server.repository/target/repository` | Tycho p2 output to repackage |

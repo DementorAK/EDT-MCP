@@ -39,6 +39,7 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | 1.3.2 | Merge of the original project up to commit [`3a8ea331`](https://github.com/DitriXNew/EDT-MCP/commit/3a8ea331) (8 commits): a search field on the **Tools** tab, `git` refuses a file-changing command while a module editor holds unsaved text, property and reference names in `get_metadata_details` and `get_subsystems` can be passed to `modify_metadata` as printed. Changes of 1C:Workmate and semantic search are left out |
 | 1.3.3 | Two Java tests expect the new plugin name in the message of a cancelled background job. The plugin itself does not change. |
 | 1.3.4 | `get_form_screenshot` with `showElement` puts the form editor back on EDT 2026.2.2, where a repeated render keeps the switched page. |
+| 1.3.5 | Releases on GitHub are named **AIDA MCP**, and their archive `AIDA-MCP.v<version>.zip`. |
 | 1.4 (planned) | Anonymization of connected infobases: see [below](#planned-for-14) |
 
 The third number grows by one with every meaningful commit, in that same commit. A release takes the number its sources have

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Build script for MCP-EDT plugin.
+# Build script for the AIDA MCP plugin.
 #
 # Runs Maven/Tycho build, then repackages the p2 repository into a versioned
-# zip archive (MCP-EDT.v<version>.zip). All paths can be overridden via flags
+# zip archive (AIDA-MCP.v<version>.zip). All paths can be overridden via flags
 # or environment variables.
 
 set -euo pipefail
@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEFAULT_PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 DEFAULT_OUTPUT_DIR="$SCRIPT_DIR/dist"
 DEFAULT_REPO_SUBPATH="mcp/repositories/com.ditrix.edt.mcp.server.repository/target/repository"
-DEFAULT_ARCHIVE_PREFIX="MCP-EDT.v"
+DEFAULT_ARCHIVE_PREFIX="AIDA-MCP.v"
 
 usage() {
     cat <<EOF

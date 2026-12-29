@@ -26,7 +26,7 @@ The plugin must be built with the official build script `source/compile.sh`. It 
 bash source/compile.sh --java-home /usr/lib/jvm/temurin-25-jdk-amd64   # adjust the JDK 25 path
 ```
 Outputs:
-- update-site zip: `source/dist/MCP-EDT.v<version>.zip`
+- update-site zip: `source/dist/AIDA-MCP.v<version>.zip`
 - p2 repository: `mcp/repositories/com.ditrix.edt.mcp.server.repository/target/repository`
 
 To run only the unit tests (without packaging the archive) you can invoke Maven directly:
@@ -68,7 +68,7 @@ These tests send real HTTP requests to a running MCP server and validate every t
 plugin must be installed by hand before running E2E:
 
 1. In EDT: **Help → Install New Software… → Add… → Archive…**, select
-   `source/dist/MCP-EDT.v<version>.zip` (or **Local…** → the `repository` folder),
+   `source/dist/AIDA-MCP.v<version>.zip` (or **Local…** → the `repository` folder),
    install `com.dementorak.edt.mcp.server.feature`, restart EDT.
 2. Import the fixture projects **in place** (no copy into the workspace) from the
    same checkout that runs the suite, and wait until derived data is built. The
