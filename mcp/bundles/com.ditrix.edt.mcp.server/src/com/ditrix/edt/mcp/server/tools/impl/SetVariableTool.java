@@ -27,6 +27,7 @@ import com.ditrix.edt.mcp.server.utils.DebugSessionRegistry;
 import com.ditrix.edt.mcp.server.utils.FrameVariables;
 import com.ditrix.edt.mcp.server.utils.PlatformFailures;
 import com.ditrix.edt.mcp.server.utils.VariableSerializer;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
 
 /**
  * Sets the value of a single BSL variable in a suspended stack frame.
@@ -149,6 +150,11 @@ public class SetVariableTool implements IMcpTool
                 return fr.error;
             }
             IStackFrame frame = fr.frame;
+            String refusal = InfobaseDataGuard.refuse(frame);
+            if (refusal != null)
+            {
+                return refusal;
+            }
             if (!FrameVariables.isReadable(frame))
             {
                 return ToolResult.error(GetVariablesTool.FRAME_OF_THE_OTHER_SIDE).toJson();

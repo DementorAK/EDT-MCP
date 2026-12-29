@@ -24,8 +24,29 @@ public class Messages extends NLS {
     public static String McpServerPreferencePage_Description; // NOSONAR Eclipse NLS field: value injected by NLS.initializeMessages, cannot be final; Eclipse NLS field name must equal its .properties key
     public static String McpServerPreferencePage_TabGeneral; // NOSONAR Eclipse NLS field: value injected by NLS.initializeMessages, cannot be final; Eclipse NLS field name must equal its .properties key
     public static String McpServerPreferencePage_TabTools; // NOSONAR Eclipse NLS field: value injected by NLS.initializeMessages, cannot be final; Eclipse NLS field name must equal its .properties key
+    public static String McpServerPreferencePage_TabInfobases; // NOSONAR Eclipse NLS field
     public static String McpServerPreferencePage_TabHistory; // NOSONAR Eclipse NLS field: value injected by NLS.initializeMessages, cannot be final; Eclipse NLS field name must equal its .properties key
     public static String McpServerPreferencePage_TabSkills; // NOSONAR Eclipse NLS field: value injected by NLS.initializeMessages, cannot be final; Eclipse NLS field name must equal its .properties key
+
+    // InfobasesTab
+    public static String InfobasesTab_Enabled; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_Description; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_Limits; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_ColumnInfobase; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_ColumnState; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_ColumnProjects; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_ColumnLocation; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_StateOpen; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_StateBlocked; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_StateAnonymized; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_Mark; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_Unmark; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_Loading; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_Incomplete; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_Empty; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_MarkTitle; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_MarkQuestion; // NOSONAR Eclipse NLS field
+    public static String InfobasesTab_MarkConfirm; // NOSONAR Eclipse NLS field
 
     // GeneralTab
     public static String GeneralTab_HttpEnabled; // NOSONAR Eclipse NLS field

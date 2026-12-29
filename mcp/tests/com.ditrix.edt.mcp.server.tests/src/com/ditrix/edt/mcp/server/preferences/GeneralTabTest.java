@@ -426,7 +426,7 @@ public class GeneralTabTest
     {
         McpServerPreferencePage page = new McpServerPreferencePage();
         Object[][] tabs = {{"generalTab", tab}, {"toolsTab", mock(ToolsTab.class)},
-            {"historyTab", mock(HistoryTab.class)}};
+            {"infobasesTab", mock(InfobasesTab.class)}, {"historyTab", mock(HistoryTab.class)}};
         for (Object[] entry : tabs)
         {
             Field field = McpServerPreferencePage.class.getDeclaredField((String)entry[0]);

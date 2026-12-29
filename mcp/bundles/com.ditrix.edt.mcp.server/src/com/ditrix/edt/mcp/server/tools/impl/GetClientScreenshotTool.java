@@ -12,6 +12,7 @@ import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
 import com.ditrix.edt.mcp.server.utils.clientwindow.ClientScreenshot;
 import com.ditrix.edt.mcp.server.utils.clientwindow.RunningClients;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
 
 /** Returns a PNG of a running 1C client's window; the client is one EDT launched. */
 public class GetClientScreenshotTool implements IMcpTool
@@ -68,6 +69,11 @@ public class GetClientScreenshotTool implements IMcpTool
             RunningClients.Candidate chosen = RunningClients.choose(RunningClients.live(),
                 blankToNull(JsonUtils.extractStringArgument(params, McpKeys.APPLICATION_ID)),
                 blankToNull(JsonUtils.extractStringArgument(params, KEY_LAUNCH_CONFIGURATION_NAME)));
+            String refusal = InfobaseDataGuard.refuse(chosen.launch());
+            if (refusal != null)
+            {
+                return refusal;
+            }
             return ClientScreenshot.capture(chosen.launch(), blankToNull(JsonUtils.extractStringArgument(params, KEY_WINDOW_ID)));
         }
         catch (InterruptedException e)

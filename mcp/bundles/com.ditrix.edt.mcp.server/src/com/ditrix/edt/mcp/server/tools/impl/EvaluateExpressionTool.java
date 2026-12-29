@@ -29,6 +29,7 @@ import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.ditrix.edt.mcp.server.tools.IMcpTool;
 import com.ditrix.edt.mcp.server.utils.DebugSessionRegistry;
 import com.ditrix.edt.mcp.server.utils.VariableSerializer;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
 
 /**
  * Evaluates a BSL expression in the context of a suspended stack frame.
@@ -113,6 +114,11 @@ public class EvaluateExpressionTool implements IMcpTool
         if (frame == null)
         {
             return ToolResult.error("stale frameRef — call wait_for_break again").toJson(); //$NON-NLS-1$
+        }
+        String refusal = InfobaseDataGuard.refuse(frame);
+        if (refusal != null)
+        {
+            return refusal;
         }
 
         try

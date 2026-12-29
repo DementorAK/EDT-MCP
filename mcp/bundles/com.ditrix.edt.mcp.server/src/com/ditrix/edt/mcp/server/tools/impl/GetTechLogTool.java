@@ -21,6 +21,7 @@ import com.ditrix.edt.mcp.server.utils.techlog.TechLogEventTable;
 import com.ditrix.edt.mcp.server.utils.techlog.TechLogCapture;
 import com.ditrix.edt.mcp.server.utils.techlog.TechLogKnowledge;
 import com.ditrix.edt.mcp.server.utils.techlog.TechLogReader;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
 
 /** Read-only technological-log reference, aggregate and occurrence navigation. */
 public class GetTechLogTool implements IMcpTool
@@ -100,6 +101,11 @@ public class GetTechLogTool implements IMcpTool
             if (!List.of(SUMMARY, DETAILS, CHAIN, EVENTS).contains(mode))
                 throw new IllegalArgumentException("Unknown mode '" + mode + "'; use describe, summary, details, chain or events.");
             if (!present(path)) throw new IllegalArgumentException("path is required for " + mode + "; pass the '<root>/<path>' of a JSON log file/directory or use mode=describe. " + AllowedRoots.advice());
+            String refusal = InfobaseDataGuard.refuseTechnologicalLog();
+            if (refusal != null)
+            {
+                return refusal;
+            }
             String eventsOnly = eventsOnlyFilters(mode, event, minDuration, session, property, contains);
             if (eventsOnly != null) throw new IllegalArgumentException(eventsOnly);
             var index = TechLogReader.read(AllowedRoots.resolve(path, "path").path(), mb, seconds, from, to);

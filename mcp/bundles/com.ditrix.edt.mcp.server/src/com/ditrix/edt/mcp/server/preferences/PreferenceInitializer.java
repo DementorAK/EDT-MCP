@@ -13,6 +13,7 @@ import com.ditrix.edt.mcp.server.settings.PreferenceConstants;
 import com.ditrix.edt.mcp.server.host.PluginState;
 import com.ditrix.edt.mcp.server.utils.ToolParameterSettings;
 import com.ditrix.edt.mcp.server.utils.ToolPreferences;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection;
 import com.ditrix.edt.mcp.server.history.HistoryConfig;
 
 /**
@@ -58,6 +59,10 @@ public class PreferenceInitializer extends AbstractPreferenceInitializer
             ToolPreferences.DEFAULT_DESTRUCTIVE_ALLOWED_TOOLS);
         store.setDefault(ToolPreferences.PREF_DESTRUCTIVE_CONSENT_WAIT_SECONDS,
             ToolPreferences.DEFAULT_DESTRUCTIVE_CONSENT_WAIT_SECONDS);
+
+        // Protection of infobase data: off until the user turns it on
+        store.setDefault(InfobaseProtection.PREF_ENABLED, false);
+        store.setDefault(InfobaseProtection.PREF_INFOBASES, ""); //$NON-NLS-1$
 
         // MCP request/response history recorder (record ON by default; file log OFF for privacy)
         HistoryConfig.initializeDefaults(store);

@@ -24,6 +24,7 @@ import com.ditrix.edt.mcp.server.utils.DestructiveConsentGate;
 import com.ditrix.edt.mcp.server.utils.clientui.ClientUi;
 import com.ditrix.edt.mcp.server.utils.clientui.ClientUiAnswers;
 import com.ditrix.edt.mcp.server.utils.clientwindow.RunningClients;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
 
 /** Performs one user action in a running 1C test client. */
 public class ClientUiActionTool implements IMcpTool
@@ -155,6 +156,11 @@ public class ClientUiActionTool implements IMcpTool
             RunningClients.Candidate client = RunningClients.choose(RunningClients.live(),
                 blankToNull(JsonUtils.extractStringArgument(params, McpKeys.APPLICATION_ID)),
                 blankToNull(JsonUtils.extractStringArgument(params, KEY_LAUNCH_CONFIGURATION_NAME)));
+            String refusal = InfobaseDataGuard.refuse(client.launch());
+            if (refusal != null)
+            {
+                return refusal;
+            }
             ClientUi.check(client.launch());
             long started = System.nanoTime();
             DestructiveConsentGate.ConsentDecision decision = DestructiveConsentGate.getInstance()
