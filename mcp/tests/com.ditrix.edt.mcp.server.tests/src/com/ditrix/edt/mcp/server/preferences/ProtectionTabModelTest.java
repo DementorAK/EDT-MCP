@@ -57,9 +57,9 @@ public class ProtectionTabModelTest
     {
         ProtectionTabModel model = new ProtectionTabModel(new InfobaseProtection(true, Map.of()));
         model.add(List.of(FOUND));
-        model.setAnonymizedAt("file:a", "t");
+        model.setAnonymizedAt("file:a", "t", List.of());
         assertEquals(Access.ANONYMIZED, ProtectionTabModel.access(model.rows().get(0)));
-        model.setAnonymizedAt("file:a", null);
+        model.setAnonymizedAt("file:a", null, List.of());
         assertNull(model.rows().get(0).anonymizedAt());
         model.setChecked("file:a", false);
         assertEquals(Access.OPEN, ProtectionTabModel.access(model.rows().get(0)));

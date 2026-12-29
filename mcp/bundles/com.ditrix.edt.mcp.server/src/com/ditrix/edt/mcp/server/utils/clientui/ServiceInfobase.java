@@ -25,15 +25,20 @@ import com.ditrix.edt.mcp.server.utils.BslModuleAddress;
  * The plugin's own file infobase that the test manager runs in, one for each platform version. It is built from
  * the sources in {@code testmanager/} and holds no data; the infobase under test is never touched.
  */
-final class ServiceInfobase
+public final class ServiceInfobase
 {
     /** The configuration sources, as the Designer's file format lays them out. */
     private static final List<String> SOURCES = List.of("Configuration.xml", "Languages/English.xml", //$NON-NLS-1$ //$NON-NLS-2$
         "Ext/" + BslModuleAddress.Kind.MANAGED_APPLICATION_MODULE.fileName()); //$NON-NLS-1$
 
+    /** The sources of the data processor that anonymizes an infobase, under {@code anonymizer/}. */
+    private static final List<String> ANONYMIZER = List.of("AIDA.xml", //$NON-NLS-1$
+        "AIDA/Ext/" + BslModuleAddress.Kind.OBJECT_MODULE.fileName(), "AIDA/Forms/Form.xml", //$NON-NLS-1$ //$NON-NLS-2$
+        "AIDA/Forms/Form/Ext/Form.xml", "AIDA/Forms/Form/Ext/Form/" + BslModuleAddress.Kind.MODULE.fileName()); //$NON-NLS-1$ //$NON-NLS-2$
+
     private static final long DESIGNER_SECONDS = 120;
 
-    /** Reads one source by its path under {@code testmanager/}. */
+    /** Reads one source by its path in the plugin. */
     @FunctionalInterface
     interface Sources
     {
@@ -74,7 +79,7 @@ final class ServiceInfobase
     Path prepare(Path thickClient, String version) throws IOException, InterruptedException
     {
         List<byte[]> contents = new ArrayList<>();
-        for (String name : SOURCES) { contents.add(sources.read(name)); }
+        for (String name : SOURCES) { contents.add(sources.read("testmanager/" + name)); } //$NON-NLS-1$
         Path infobase = directory.resolve(version + "-" + digest(contents)); //$NON-NLS-1$
         if (Files.isDirectory(infobase)) { return infobase; }
         if (!Files.isRegularFile(thickClient))
@@ -87,12 +92,7 @@ final class ServiceInfobase
         try
         {
             Path tree = work.resolve("sources"); //$NON-NLS-1$
-            for (int i = 0; i < contents.size(); i++)
-            {
-                Path file = tree.resolve(SOURCES.get(i));
-                Files.createDirectories(file.getParent());
-                Files.write(file, contents.get(i));
-            }
+            write(tree, SOURCES, contents);
             Path fresh = work.resolve("infobase"); //$NON-NLS-1$
             Path log = work.resolve("designer.log"); //$NON-NLS-1$
             designer.run(List.of(thickClient.toString(), "CREATEINFOBASE", "File=" + fresh, "/DisableStartupDialogs", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
@@ -108,6 +108,54 @@ final class ServiceInfobase
         finally
         {
             deleteTree(work);
+        }
+    }
+
+    /**
+     * Builds the data processor that anonymizes an infobase. The file is kept: 1C asks the user to trust every new one.
+     *
+     * @param thickClient the platform executable that has the Designer
+     * @param version the platform version
+     * @return the {@code .epf} file
+     */
+    public static Path anonymizer(Path thickClient, String version) throws IOException, InterruptedException
+    {
+        return inWorkspace().buildAnonymizer(thickClient, version);
+    }
+
+    Path buildAnonymizer(Path thickClient, String version) throws IOException, InterruptedException
+    {
+        List<byte[]> contents = new ArrayList<>();
+        for (String name : ANONYMIZER) { contents.add(sources.read("anonymizer/" + name)); } //$NON-NLS-1$
+        Path file = directory.resolve("anonymizer-" + version + "-" + digest(contents) + ".epf"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+        if (Files.isRegularFile(file)) { return file; }
+        Path infobase = prepare(thickClient, version);
+        Path work = Files.createTempDirectory(directory, "build-"); //$NON-NLS-1$
+        try
+        {
+            Path tree = work.resolve("sources"); //$NON-NLS-1$
+            write(tree, ANONYMIZER, contents);
+            Path fresh = work.resolve("anonymizer.epf"); //$NON-NLS-1$
+            Path log = work.resolve("designer.log"); //$NON-NLS-1$
+            designer.run(List.of(thickClient.toString(), "DESIGNER", "/F", infobase.toString(), "/DisableStartupDialogs", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                "/DisableStartupMessages", "/Out", log.toString(), "/LoadExternalDataProcessorOrReportFromFiles", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                tree.resolve(ANONYMIZER.get(0)).toString(), fresh.toString()), log);
+            Files.move(fresh, file);
+            return file;
+        }
+        finally
+        {
+            deleteTree(work);
+        }
+    }
+
+    private static void write(Path tree, List<String> names, List<byte[]> contents) throws IOException
+    {
+        for (int i = 0; i < contents.size(); i++)
+        {
+            Path file = tree.resolve(names.get(i));
+            Files.createDirectories(file.getParent());
+            Files.write(file, contents.get(i));
         }
     }
 
@@ -137,8 +185,8 @@ final class ServiceInfobase
 
     private static byte[] bundled(String name) throws IOException
     {
-        URL entry = PluginState.current().getBundle().getEntry("testmanager/" + name); //$NON-NLS-1$
-        if (entry == null) { throw new IOException("This plugin build has no embedded testmanager/" + name); } //$NON-NLS-1$
+        URL entry = PluginState.current().getBundle().getEntry(name);
+        if (entry == null) { throw new IOException("This plugin build has no embedded " + name); } //$NON-NLS-1$
         try (InputStream input = entry.openStream()) { return input.readAllBytes(); }
     }
 

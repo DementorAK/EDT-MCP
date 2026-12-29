@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
 
 import org.eclipse.core.resources.IProject;
 
@@ -41,6 +42,11 @@ public final class ConnectedInfobases
     {
     }
 
+    /** An application with the project it was found in. */
+    public record Connection(IProject project, IApplication application)
+    {
+    }
+
     private ConnectedInfobases()
     {
     }
@@ -48,14 +54,36 @@ public final class ConnectedInfobases
     /** Asks EDT project by project; each answer is waited for, so never call this on the UI thread. */
     public static Listing list()
     {
+        Map<String, Infobase> found = new TreeMap<>();
+        boolean complete = visit((address, connection) -> add(address, connection, found));
+        List<Infobase> infobases = new ArrayList<>(found.values());
+        infobases.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
+        return new Listing(infobases, complete);
+    }
+
+    /** @return an application of the infobase, or {@code null} when no open project has it; not for the UI thread */
+    public static Connection find(String address)
+    {
+        List<Connection> found = new ArrayList<>();
+        visit((other, connection) -> {
+            if (other.equals(address))
+            {
+                found.add(connection);
+            }
+        });
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    /** @return whether every open project answered */
+    private static boolean visit(BiConsumer<String, Connection> visitor)
+    {
         IApplicationManager applications = EdtAccess.applications().getApplicationManager();
         IV8ProjectManager projects = EdtAccess.projects().getV8ProjectManager();
         if (applications == null || projects == null)
         {
-            return new Listing(List.of(), false);
+            return false;
         }
         boolean complete = true;
-        Map<String, Infobase> found = new TreeMap<>();
         for (IV8Project v8Project : projects.getProjects())
         {
             IProject project = v8Project.getProject();
@@ -63,14 +91,12 @@ public final class ConnectedInfobases
             {
                 continue;
             }
-            complete &= add(applications, project, found);
+            complete &= visit(applications, project, visitor);
         }
-        List<Infobase> infobases = new ArrayList<>(found.values());
-        infobases.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
-        return new Listing(infobases, complete);
+        return complete;
     }
 
-    private static boolean add(IApplicationManager manager, IProject project, Map<String, Infobase> found)
+    private static boolean visit(IApplicationManager manager, IProject project, BiConsumer<String, Connection> visitor)
     {
         try
         {
@@ -89,13 +115,7 @@ public final class ConnectedInfobases
                     complete = false;
                     continue;
                 }
-                Infobase known = found.get(address);
-                List<String> projects = new ArrayList<>(known == null ? List.of() : known.projects());
-                if (!projects.contains(project.getName()))
-                {
-                    projects.add(project.getName());
-                }
-                found.put(address, new Infobase(address, known == null ? application.getName() : known.name(), projects));
+                visitor.accept(address, new Connection(project, application));
             }
             return complete;
         }
@@ -104,5 +124,16 @@ public final class ConnectedInfobases
             Log.warning("Cannot list the infobases of project " + project.getName() + ": " + e.getMessage()); //$NON-NLS-1$ //$NON-NLS-2$
             return false;
         }
+    }
+
+    private static void add(String address, Connection connection, Map<String, Infobase> found)
+    {
+        Infobase known = found.get(address);
+        List<String> projects = new ArrayList<>(known == null ? List.of() : known.projects());
+        if (!projects.contains(connection.project().getName()))
+        {
+            projects.add(connection.project().getName());
+        }
+        found.put(address, new Infobase(address, known == null ? connection.application().getName() : known.name(), projects));
     }
 }

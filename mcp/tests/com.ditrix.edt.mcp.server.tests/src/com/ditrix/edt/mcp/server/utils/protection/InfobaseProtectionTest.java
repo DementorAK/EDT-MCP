@@ -6,6 +6,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.List;
 import java.util.Map;
 
 import org.eclipse.jface.preference.PreferenceStore;
@@ -52,6 +53,21 @@ public class InfobaseProtectionTest
         new InfobaseProtection(true, ENTRIES).save(store);
         assertTrue(store.getBoolean(InfobaseProtection.PREF_ENABLED));
         assertEquals(ENTRIES, InfobaseProtection.parse(store.getString(InfobaseProtection.PREF_INFOBASES)));
+    }
+
+    /** The data has changed already, so the mark of one infobase is saved without the other choices of the page. */
+    @Test
+    public void markIsSavedForOneInfobaseWithItsControls()
+    {
+        PreferenceStore store = new PreferenceStore();
+        new InfobaseProtection(true, ENTRIES).save(store);
+        Entry marked = new Entry("Real", true, "2026-12-29T10:00:00+06:00", //$NON-NLS-1$ //$NON-NLS-2$
+            List.of(new InfobaseProtection.Control("Catalog.A", "ref", "Description", "P 1"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        InfobaseProtection.saveMark(store, "file:real", marked); //$NON-NLS-1$
+        Map<String, Entry> saved = InfobaseProtection.parse(store.getString(InfobaseProtection.PREF_INFOBASES));
+        assertEquals(marked, saved.get("file:real")); //$NON-NLS-1$
+        assertEquals(ENTRIES.get("file:free"), saved.get("file:free")); //$NON-NLS-1$ //$NON-NLS-2$
+        assertTrue(store.getBoolean(InfobaseProtection.PREF_ENABLED));
     }
 
     @Test

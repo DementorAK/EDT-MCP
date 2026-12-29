@@ -49,6 +49,32 @@ public class Messages extends NLS {
     public static String ProtectionTab_MarkConfirm; // NOSONAR Eclipse NLS field
     public static String ProtectionTab_Rules; // NOSONAR Eclipse NLS field
     public static String ProtectionTab_NoConfiguration; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_Anonymize; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_RulesFirst; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Title; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Warning; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Location; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_What; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Counting; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Similar; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_NotCounted; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_How; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Exchange; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Confirm; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Start; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Stop; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Running; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Starting; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Changing; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_ClearingLog; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Stopping; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Done; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Stopped; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Failed; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Closed; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_LogKept; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Merged; // NOSONAR Eclipse NLS field
+    public static String AnonymizeDialog_Missing; // NOSONAR Eclipse NLS field
     public static String RulesDialog_Title; // NOSONAR Eclipse NLS field
     public static String RulesDialog_Description; // NOSONAR Eclipse NLS field
     public static String RulesDialog_Project; // NOSONAR Eclipse NLS field

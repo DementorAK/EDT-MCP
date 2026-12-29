@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Kinash Dmitry
 package com.ditrix.edt.mcp.server.utils.protection;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -11,6 +13,7 @@ import org.eclipse.jface.preference.IPreferenceStore;
 import com.ditrix.edt.mcp.server.host.Log;
 import com.ditrix.edt.mcp.server.host.PluginContext;
 import com.ditrix.edt.mcp.server.host.PluginState;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -33,6 +36,7 @@ public record InfobaseProtection(boolean enabled, Map<String, Entry> entries)
     private static final String KEY_NAME = "name"; //$NON-NLS-1$
     private static final String KEY_CHECKED = "protected"; //$NON-NLS-1$
     private static final String KEY_ANONYMIZED_AT = "anonymizedAt"; //$NON-NLS-1$
+    private static final String KEY_CONTROL = "control"; //$NON-NLS-1$
 
     /** What an MCP client may read of one infobase. */
     public enum Access
@@ -59,14 +63,64 @@ public record InfobaseProtection(boolean enabled, Map<String, Entry> entries)
     }
 
     /**
+     * A reference whose field got a new text: an infobase that shows another text there is not the anonymized one.
+     *
+     * @param object the full name of the object
+     * @param ref the unique identifier of the reference
+     * @param field the field
+     * @param value its text after the anonymization
+     */
+    public record Control(String object, String ref, String field, String value)
+    {
+        /** @return the control as the data processor writes it */
+        public JsonObject toJson()
+        {
+            JsonObject json = new JsonObject();
+            json.addProperty("object", object); //$NON-NLS-1$
+            json.addProperty("ref", ref); //$NON-NLS-1$
+            json.addProperty("field", field); //$NON-NLS-1$
+            json.addProperty("value", value); //$NON-NLS-1$
+            return json;
+        }
+
+        /** @return the controls of an array, or none when there is no array */
+        public static List<Control> read(JsonElement array)
+        {
+            List<Control> result = new ArrayList<>();
+            if (array != null)
+            {
+                for (JsonElement item : array.getAsJsonArray())
+                {
+                    JsonObject json = item.getAsJsonObject();
+                    result.add(new Control(json.get("object").getAsString(), json.get("ref").getAsString(), //$NON-NLS-1$ //$NON-NLS-2$
+                        json.get("field").getAsString(), json.get("value").getAsString())); //$NON-NLS-1$ //$NON-NLS-2$
+                }
+            }
+            return result;
+        }
+    }
+
+    /**
      * The user's decision on one infobase.
      *
      * @param name the name shown in the table
      * @param checked whether the infobase is protected
      * @param anonymizedAt ISO time of the mark, or {@code null} when it is not anonymized
+     * @param control one reference of each type AIDA MCP has anonymized; none when the user set the mark by hand
      */
-    public record Entry(String name, boolean checked, String anonymizedAt)
+    public record Entry(String name, boolean checked, String anonymizedAt, List<Control> control)
     {
+        public Entry
+        {
+            control = List.copyOf(control);
+        }
+
+        /** An entry without controls. */
+        public Entry(String name, boolean checked, String anonymizedAt)
+        {
+            this(name, checked, anonymizedAt, List.of());
+        }
+
         /** @return whether the user marked the infobase as anonymized */
         public boolean anonymized()
         {
@@ -86,6 +140,16 @@ public record InfobaseProtection(boolean enabled, Map<String, Entry> entries)
         IPreferenceStore store = context == null ? null : context.getPreferenceStore();
         return store == null ? new InfobaseProtection(false, Map.of())
             : new InfobaseProtection(store.getBoolean(PREF_ENABLED), parse(store.getString(PREF_INFOBASES)));
+    }
+
+    /**
+     * Marks an infobase as anonymized at once: its data has changed already, whatever the user does with the page.
+     */
+    public static void saveMark(IPreferenceStore store, String address, Entry entry)
+    {
+        Map<String, Entry> entries = new TreeMap<>(parse(store.getString(PREF_INFOBASES)));
+        entries.put(address, entry);
+        new InfobaseProtection(store.getBoolean(PREF_ENABLED), entries).save(store);
     }
 
     /** Writes the settings; called by the preference page only. */
@@ -132,7 +196,8 @@ public record InfobaseProtection(boolean enabled, Map<String, Entry> entries)
                 JsonObject value = item.getValue().getAsJsonObject();
                 JsonElement anonymized = value.get(KEY_ANONYMIZED_AT);
                 result.put(item.getKey(), new Entry(value.get(KEY_NAME).getAsString(),
-                    value.get(KEY_CHECKED).getAsBoolean(), anonymized == null ? null : anonymized.getAsString()));
+                    value.get(KEY_CHECKED).getAsBoolean(), anonymized == null ? null : anonymized.getAsString(),
+                    Control.read(value.get(KEY_CONTROL))));
             }
             return result;
         }
@@ -154,6 +219,12 @@ public record InfobaseProtection(boolean enabled, Map<String, Entry> entries)
             if (entry.anonymized())
             {
                 value.addProperty(KEY_ANONYMIZED_AT, entry.anonymizedAt());
+            }
+            if (!entry.control().isEmpty())
+            {
+                JsonArray control = new JsonArray();
+                entry.control().forEach(item -> control.add(item.toJson()));
+                value.add(KEY_CONTROL, control);
             }
             result.add(address, value);
         });

@@ -56,7 +56,8 @@ public record AnonymizationRules(Map<String, Map<String, Rule>> objects)
         /** All records of the register are deleted. */
         DELETE;
 
-        String token()
+        /** @return the word for the action in the saved rules and in the job of the data processor */
+        public String token()
         {
             return name().toLowerCase(Locale.ROOT);
         }

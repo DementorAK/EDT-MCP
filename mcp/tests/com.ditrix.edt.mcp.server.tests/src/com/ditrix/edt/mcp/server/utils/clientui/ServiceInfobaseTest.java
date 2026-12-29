@@ -44,6 +44,15 @@ public class ServiceInfobaseTest
                 Files.createDirectories(Path.of(command.get(2).substring("File=".length())));
                 return;
             }
+            int processor = command.indexOf("/LoadExternalDataProcessorOrReportFromFiles");
+            if (processor > 0)
+            {
+                Path root = Path.of(command.get(processor + 1));
+                assertTrue(Files.isRegularFile(root));
+                assertTrue(Files.isRegularFile(root.resolveSibling("AIDA/Ext/ObjectModule.bsl")));
+                Files.writeString(Path.of(command.get(processor + 2)), "built");
+                return;
+            }
             Path tree = Path.of(command.get(command.indexOf("/LoadConfigFromFiles") + 1));
             assertTrue(Files.isRegularFile(tree.resolve("Configuration.xml")));
             assertTrue(Files.isRegularFile(tree.resolve("Ext/ManagedApplicationModule.bsl")));
@@ -78,6 +87,18 @@ public class ServiceInfobaseTest
         assertTrue(Files.exists(fresh));
     }
 
+    /** 1C asks the user to trust every new file, so the same sources must keep the same one. */
+    @Test public void theAnonymizerIsBuiltOnceForAVersion() throws Exception
+    {
+        Path first = infobase().buildAnonymizer(thickClient, "8.3.27.1");
+        assertEquals("built", Files.readString(first));
+        assertEquals(first, infobase().buildAnonymizer(thickClient, "8.3.27.1"));
+        assertEquals(List.of("CREATEINFOBASE", "DESIGNER", "DESIGNER"), modes);
+        assertEquals(2, contents().length);
+        text = "two";
+        assertFalse(first.equals(infobase().buildAnonymizer(thickClient, "8.3.27.1")));
+    }
+
     @Test public void aFailedBuildLeavesNothingToReuse() throws Exception
     {
         ServiceInfobase failing = new ServiceInfobase(directory, name -> new byte[0], (command, log) -> {
@@ -98,7 +119,9 @@ public class ServiceInfobaseTest
     {
         // Tycho runs the tests in the test project, the plain runner in the bundle.
         Path bundle = Path.of("../../bundles/com.ditrix.edt.mcp.server/testmanager");
-        for (String name : List.of("Configuration.xml", "Languages/English.xml", "Ext/ManagedApplicationModule.bsl"))
+        for (String name : List.of("Configuration.xml", "Languages/English.xml", "Ext/ManagedApplicationModule.bsl",
+            "../anonymizer/AIDA.xml", "../anonymizer/AIDA/Ext/ObjectModule.bsl", "../anonymizer/AIDA/Forms/Form.xml",
+            "../anonymizer/AIDA/Forms/Form/Ext/Form.xml", "../anonymizer/AIDA/Forms/Form/Ext/Form/Module.bsl"))
         {
             for (byte value : Files.readAllBytes(bundle.resolve(name)))
             {
@@ -106,5 +129,6 @@ public class ServiceInfobaseTest
             }
         }
         assertTrue(Files.readString(bundle.resolveSibling("build.properties")).contains("testmanager/"));
+        assertTrue(Files.readString(bundle.resolveSibling("build.properties")).contains("anonymizer/"));
     }
 }

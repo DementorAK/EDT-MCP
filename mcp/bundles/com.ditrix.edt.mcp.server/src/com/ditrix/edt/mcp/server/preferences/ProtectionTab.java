@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kinash Dmitry
 package com.ditrix.edt.mcp.server.preferences;
 
+import java.io.IOException;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -33,7 +34,9 @@ import org.eclipse.swt.widgets.TableItem;
 
 import com.ditrix.edt.mcp.server.host.PluginState;
 import com.ditrix.edt.mcp.server.utils.EdtDialogs;
+import com.ditrix.edt.mcp.server.utils.protection.AnonymizationRules;
 import com.ditrix.edt.mcp.server.utils.protection.ConnectedInfobases;
+import com.ditrix.edt.mcp.server.utils.anonymization.InfobaseAnonymizer;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Access;
 import com.ditrix.edt.mcp.server.utils.protection.MetadataFactsReader;
@@ -48,6 +51,7 @@ public class ProtectionTab
 
     private Button enabledCheck;
     private Table table;
+    private Button anonymizeButton;
     private Button markButton;
     private Button unmarkButton;
     private Label statusLabel;
@@ -120,18 +124,52 @@ public class ProtectionTab
         layout.marginHeight = 0;
         buttons.setLayout(layout);
         buttons.setLayoutData(new GridData(SWT.FILL, SWT.TOP, false, false));
+        anonymizeButton = createButton(buttons, Messages.ProtectionTab_Anonymize, this::anonymize);
         markButton = createButton(buttons, Messages.ProtectionTab_Mark, row -> {
             if (MarkDialog.confirmed(composite.getShell(), row))
             {
-                model.setAnonymizedAt(row.address(), OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString());
+                model.setAnonymizedAt(row.address(), OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString(),
+                    List.of());
             }
         });
         unmarkButton = createButton(buttons, Messages.ProtectionTab_Unmark,
-            row -> model.setAnonymizedAt(row.address(), null));
+            row -> model.setAnonymizedAt(row.address(), null, List.of()));
         Button rulesButton = new Button(buttons, SWT.PUSH);
         rulesButton.setText(Messages.ProtectionTab_Rules);
         rulesButton.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         rulesButton.addListener(SWT.Selection, event -> openRules());
+    }
+
+    /** Runs by the saved rules only: the user must have looked at them. */
+    private void anonymize(ProtectionTabModel.Row row)
+    {
+        String configuration = MetadataFactsReader.configurationOf(row.projects().get(0));
+        AnonymizationRules rules = null;
+        String problem = Messages.ProtectionTab_RulesFirst;
+        try
+        {
+            rules = configuration == null ? null : AnonymizationRules.load(configuration);
+        }
+        catch (IOException e)
+        {
+            problem = e.getMessage();
+        }
+        if (rules == null || new RulesDialogModel(rules).ruleCount() == 0)
+        {
+            MessageDialog.openInformation(composite.getShell(), Messages.AnonymizeDialog_Title, problem);
+            return;
+        }
+        AnonymizeDialog dialog = new AnonymizeDialog(composite.getShell(), row, location(row), configuration, rules);
+        dialog.open();
+        InfobaseAnonymizer.Outcome outcome = dialog.outcome();
+        if (outcome != null && outcome.state() == InfobaseAnonymizer.State.DONE)
+        {
+            String time = OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString();
+            model.setAnonymizedAt(row.address(), time, outcome.control());
+            // The data has changed for good, so the mark does not wait for Apply.
+            InfobaseProtection.saveMark(PluginState.current().getPreferenceStore(), row.address(),
+                new InfobaseProtection.Entry(row.name(), true, time, outcome.control()));
+        }
     }
 
     /** The rules are saved by their own window: they are long, and they do not depend on the ticks here. */
@@ -249,6 +287,7 @@ public class ProtectionTab
     {
         ProtectionTabModel.Row row = selected();
         boolean usable = model.isEnabled() && row != null;
+        anonymizeButton.setEnabled(usable && row.checked() && !row.projects().isEmpty());
         markButton.setEnabled(usable && row.checked() && row.anonymizedAt() == null);
         unmarkButton.setEnabled(usable && row.anonymizedAt() != null);
     }

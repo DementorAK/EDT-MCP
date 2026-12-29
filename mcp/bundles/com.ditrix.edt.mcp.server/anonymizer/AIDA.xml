@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MetaDataObject xmlns="http://v8.1c.ru/8.3/MDClasses" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.3">
+	<ExternalDataProcessor uuid="7b1d2f1e-2f1b-4a52-8b4e-1d3c5b7a9100">
+		<InternalInfo>
+			<xr:ContainedObject>
+				<xr:ClassId>c3831ec8-d8d5-4f93-8a22-f9bfae07327f</xr:ClassId>
+				<xr:ObjectId>7b1d2f1e-2f1b-4a52-8b4e-1d3c5b7a9101</xr:ObjectId>
+			</xr:ContainedObject>
+			<xr:GeneratedType name="ExternalDataProcessorObject.AIDA" category="Object">
+				<xr:TypeId>7b1d2f1e-2f1b-4a52-8b4e-1d3c5b7a9102</xr:TypeId>
+				<xr:ValueId>7b1d2f1e-2f1b-4a52-8b4e-1d3c5b7a9103</xr:ValueId>
+			</xr:GeneratedType>
+		</InternalInfo>
+		<Properties>
+			<Name>AIDA</Name>
+			<DefaultForm>ExternalDataProcessor.AIDA.Form.Form</DefaultForm>
+		</Properties>
+		<ChildObjects>
+			<Form>Form</Form>
+		</ChildObjects>
+	</ExternalDataProcessor>
+</MetaDataObject>

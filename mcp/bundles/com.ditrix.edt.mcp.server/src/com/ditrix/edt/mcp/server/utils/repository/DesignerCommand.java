@@ -35,6 +35,9 @@ public final class DesignerCommand
     /** Options the runner owns. */
     private static final Set<String> RESERVED_OPTIONS = Set.of("-objects"); //$NON-NLS-1$
 
+    /** Written without quotation marks: {@code /ReduceEventLogSize} does not see a date inside them. */
+    private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}"); //$NON-NLS-1$
+
     /** A switch as the code writes it: {@code /L}, {@code -force}, {@code /AppAutoCheckVersion-}. */
     private static final Pattern KEY = Pattern.compile("[/-][A-Za-z][A-Za-z0-9]*-?"); //$NON-NLS-1$
 
@@ -270,7 +273,9 @@ public final class DesignerCommand
             {
                 String what = previousKey == null ? "A Designer parameter value" //$NON-NLS-1$
                     : "The value of " + previousKey; //$NON-NLS-1$
-                line.append('"').append(checkedValue(token.text(), what)).append('"');
+                String value = checkedValue(token.text(), what);
+                String mark = DATE.matcher(value).matches() ? "" : "\""; //$NON-NLS-1$ //$NON-NLS-2$
+                line.append(mark).append(value).append(mark);
             }
             else
             {

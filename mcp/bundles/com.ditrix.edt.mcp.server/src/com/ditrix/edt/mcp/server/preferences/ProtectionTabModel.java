@@ -10,13 +10,15 @@ import java.util.Map;
 import com.ditrix.edt.mcp.server.utils.protection.ConnectedInfobases;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Access;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Control;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Entry;
 
 /** The choices on the Protection tab before Apply: the saved ones, completed with the infobases EDT knows now. */
 final class ProtectionTabModel
 {
     /** One row of the table. */
-    record Row(String address, String name, List<String> projects, boolean checked, String anonymizedAt)
+    record Row(String address, String name, List<String> projects, boolean checked, String anonymizedAt,
+        List<Control> control)
     {
     }
 
@@ -29,7 +31,7 @@ final class ProtectionTabModel
         savedEnabled = saved.enabled();
         enabled = saved.enabled();
         saved.entries().forEach((address, entry) -> rows.put(address,
-            new Row(address, entry.name(), List.of(), entry.checked(), entry.anonymizedAt())));
+            new Row(address, entry.name(), List.of(), entry.checked(), entry.anonymizedAt(), entry.control())));
     }
 
     /**
@@ -42,7 +44,8 @@ final class ProtectionTabModel
         {
             Row known = rows.get(infobase.address());
             rows.put(infobase.address(), new Row(infobase.address(), infobase.name(), infobase.projects(),
-                known == null ? savedEnabled : known.checked(), known == null ? null : known.anonymizedAt()));
+                known == null ? savedEnabled : known.checked(), known == null ? null : known.anonymizedAt(),
+                known == null ? List.of() : known.control()));
         }
     }
 
@@ -68,13 +71,14 @@ final class ProtectionTabModel
     void setChecked(String address, boolean checked)
     {
         rows.computeIfPresent(address, (key, row) ->
-            new Row(key, row.name(), row.projects(), checked, row.anonymizedAt()));
+            new Row(key, row.name(), row.projects(), checked, row.anonymizedAt(), row.control()));
     }
 
-    void setAnonymizedAt(String address, String time)
+    /** Sets the mark, or takes it away when the time is {@code null}. */
+    void setAnonymizedAt(String address, String time, List<Control> control)
     {
         rows.computeIfPresent(address, (key, row) ->
-            new Row(key, row.name(), row.projects(), row.checked(), time));
+            new Row(key, row.name(), row.projects(), row.checked(), time, control));
     }
 
     /** What the row will mean once protection is on, so that the table reads the same before Apply. */
@@ -87,10 +91,15 @@ final class ProtectionTabModel
         return row.anonymizedAt() == null ? Access.BLOCKED : Access.ANONYMIZED;
     }
 
+    static Entry entry(Row row)
+    {
+        return new Entry(row.name(), row.checked(), row.anonymizedAt(), row.control());
+    }
+
     InfobaseProtection toProtection()
     {
         Map<String, Entry> entries = new LinkedHashMap<>();
-        rows.forEach((address, row) -> entries.put(address, new Entry(row.name(), row.checked(), row.anonymizedAt())));
+        rows.forEach((address, row) -> entries.put(address, entry(row)));
         return new InfobaseProtection(enabled, entries);
     }
 }

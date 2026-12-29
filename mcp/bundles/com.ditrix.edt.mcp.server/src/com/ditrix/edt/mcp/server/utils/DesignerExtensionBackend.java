@@ -32,7 +32,8 @@ import com.e1c.g5.dt.applications.IApplication;
 /** Native Designer operations, using EDT's cached connection and its connection-use lock. */
 public final class DesignerExtensionBackend implements Backend
 {
-    private static final String CONNECTION_PACKAGE =
+    /** The internal package of EDT's cached Designer connections. */
+    static final String CONNECTION_PACKAGE =
         "com._1c.g5.v8.dt.internal.platform.services.core.runtimes.execution.";
 
     private final IDesignerSession session;
