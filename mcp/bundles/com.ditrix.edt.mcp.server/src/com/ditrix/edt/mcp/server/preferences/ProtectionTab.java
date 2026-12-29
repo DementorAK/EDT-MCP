@@ -39,6 +39,7 @@ import com.ditrix.edt.mcp.server.utils.protection.ConnectedInfobases;
 import com.ditrix.edt.mcp.server.utils.anonymization.InfobaseAnonymizer;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Access;
+import com.ditrix.edt.mcp.server.utils.protection.MarkCheck;
 import com.ditrix.edt.mcp.server.utils.protection.MetadataFactsReader;
 
 /** Which infobases may show their data to the AI: the protection switch and a tick for each infobase. */
@@ -128,12 +129,11 @@ public class ProtectionTab
         markButton = createButton(buttons, Messages.ProtectionTab_Mark, row -> {
             if (MarkDialog.confirmed(composite.getShell(), row))
             {
-                model.setAnonymizedAt(row.address(), OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString(),
-                    List.of());
+                model.setMark(row.address(), mark(row, List.of()));
             }
         });
         unmarkButton = createButton(buttons, Messages.ProtectionTab_Unmark,
-            row -> model.setAnonymizedAt(row.address(), null, List.of()));
+            row -> model.setMark(row.address(), null));
         Button rulesButton = new Button(buttons, SWT.PUSH);
         rulesButton.setText(Messages.ProtectionTab_Rules);
         rulesButton.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
@@ -164,12 +164,18 @@ public class ProtectionTab
         InfobaseAnonymizer.Outcome outcome = dialog.outcome();
         if (outcome != null && outcome.state() == InfobaseAnonymizer.State.DONE)
         {
-            String time = OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString();
-            model.setAnonymizedAt(row.address(), time, outcome.control());
+            InfobaseProtection.Mark mark = mark(row, outcome.control());
+            model.setMark(row.address(), mark);
             // The data has changed for good, so the mark does not wait for Apply.
             InfobaseProtection.saveMark(PluginState.current().getPreferenceStore(), row.address(),
-                new InfobaseProtection.Entry(row.name(), true, time, outcome.control()));
+                new InfobaseProtection.Entry(row.name(), true, mark));
         }
+    }
+
+    private static InfobaseProtection.Mark mark(ProtectionTabModel.Row row, List<InfobaseProtection.Control> control)
+    {
+        return new InfobaseProtection.Mark(OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString(), control,
+            MarkCheck.logStart(row.address()));
     }
 
     /** The rules are saved by their own window: they are long, and they do not depend on the ticks here. */
@@ -288,8 +294,8 @@ public class ProtectionTab
         ProtectionTabModel.Row row = selected();
         boolean usable = model.isEnabled() && row != null;
         anonymizeButton.setEnabled(usable && row.checked() && !row.projects().isEmpty());
-        markButton.setEnabled(usable && row.checked() && row.anonymizedAt() == null);
-        unmarkButton.setEnabled(usable && row.anonymizedAt() != null);
+        markButton.setEnabled(usable && row.checked() && row.mark() == null);
+        unmarkButton.setEnabled(usable && row.mark() != null);
     }
 
     private ProtectionTabModel.Row selected()
@@ -308,8 +314,8 @@ public class ProtectionTab
         return switch (ProtectionTabModel.access(row))
         {
             case OPEN -> Messages.ProtectionTab_StateOpen;
-            case BLOCKED -> Messages.ProtectionTab_StateBlocked;
-            case ANONYMIZED -> NLS.bind(Messages.ProtectionTab_StateAnonymized, date(row.anonymizedAt()));
+            case BLOCKED -> row.replaced() ? Messages.ProtectionTab_StateReplaced : Messages.ProtectionTab_StateBlocked;
+            case ANONYMIZED -> NLS.bind(Messages.ProtectionTab_StateAnonymized, date(row.mark().time()));
         };
     }
 
@@ -334,7 +340,7 @@ public class ProtectionTab
     /** Saves the choices; the tools read them on their next call. */
     public void performOk()
     {
-        model.toProtection().save(PluginState.current().getPreferenceStore());
+        model.toProtection(InfobaseProtection.current()).save(PluginState.current().getPreferenceStore());
         model = new ProtectionTabModel(InfobaseProtection.current());
         findInfobases();
     }

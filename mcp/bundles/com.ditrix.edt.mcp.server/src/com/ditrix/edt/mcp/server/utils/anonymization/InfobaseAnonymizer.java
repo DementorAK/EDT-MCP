@@ -102,6 +102,32 @@ public final class InfobaseAnonymizer
         }
     }
 
+    /** The infobase with the platform that opens it. */
+    private record Target(Platform platform, DesignerInfobase infobase, InfobaseReference reference)
+    {
+        static Target of(String address) throws Exception // NOSONAR see run
+        {
+            ConnectedInfobases.Connection connection = ConnectedInfobases.find(address);
+            if (connection == null)
+            {
+                throw new IOException("No open project has this infobase any more"); //$NON-NLS-1$
+            }
+            IApplication application = connection.application();
+            InfobaseReference reference = InfobaseAccessSupport.resolveInfobaseReference(application);
+            DesignerInfobase infobase = locate(application, reference);
+            if (infobase == null)
+            {
+                throw new IOException("Only file and server infobases can be anonymized here"); //$NON-NLS-1$
+            }
+            String configuration = MetadataFactsReader.configurationOf(connection.project().getName());
+            return new Target(Platform.of(ConfigurationFileExportSupport.resolveThickClient(
+                ProjectContext.of(configuration).project(), reference).getComponent().getFile().toPath()), infobase, reference);
+        }
+    }
+
+    /** How long a check may take; the first one can wait for the user's answer to the security warning of 1C. */
+    private static final long CHECK_NANOS = 300_000_000_000L;
+
     private InfobaseAnonymizer()
     {
     }
@@ -119,22 +145,7 @@ public final class InfobaseAnonymizer
         progress.accept(Progress.of(Phase.STARTING));
         try
         {
-            ConnectedInfobases.Connection connection = ConnectedInfobases.find(address);
-            if (connection == null)
-            {
-                return Outcome.failed("No open project has this infobase any more."); //$NON-NLS-1$
-            }
-            IApplication application = connection.application();
-            InfobaseReference reference = InfobaseAccessSupport.resolveInfobaseReference(application);
-            DesignerInfobase infobase = locate(application, reference);
-            if (infobase == null)
-            {
-                return Outcome.failed("Only file and server infobases can be anonymized here."); //$NON-NLS-1$
-            }
-            String configuration = MetadataFactsReader.configurationOf(connection.project().getName());
-            Platform platform = Platform.of(ConfigurationFileExportSupport.resolveThickClient(
-                ProjectContext.of(configuration).project(), reference).getComponent().getFile().toPath());
-            return run(platform, infobase, reference, rules, clearExchange, progress, stop);
+            return run(Target.of(address), rules, clearExchange, progress, stop);
         }
         catch (InterruptedException e)
         {
@@ -144,6 +155,33 @@ public final class InfobaseAnonymizer
         {
             return Outcome.failed(PlatformFailures.describe(e));
         }
+    }
+
+    /**
+     * Compares the control references of an anonymized infobase with their texts now, in a 1C client of its own.
+     *
+     * @return the full name of the first object with another text, or an empty string
+     */
+    public static String differs(String address, List<InfobaseProtection.Control> control) throws Exception // NOSONAR the platform services throw unrelated checked exceptions
+    {
+        Target target = Target.of(address);
+        try (AnonymizerFolder folder = new AnonymizerFolder(parent()))
+        {
+            folder.write(control);
+            long until = System.nanoTime() + CHECK_NANOS;
+            AnonymizerFolder.Result result = execute(target, folder, step -> { }, () -> System.nanoTime() - until > 0);
+            if (result.state() != AnonymizerFolder.State.CHECKED)
+            {
+                throw new IOException(result.error() == null || result.error().isEmpty()
+                    ? "the 1C client ended without an answer" : result.error()); //$NON-NLS-1$
+            }
+            return result.error();
+        }
+    }
+
+    private static Path parent()
+    {
+        return PluginState.current().getStateLocation().toFile().toPath().resolve("anonymization"); //$NON-NLS-1$
     }
 
     private static DesignerInfobase locate(IApplication application, InfobaseReference reference)
@@ -167,41 +205,46 @@ public final class InfobaseAnonymizer
         return result == null ? null : result.withLogin(login.userName(), login.password());
     }
 
-    private static Outcome run(Platform platform, DesignerInfobase infobase, InfobaseReference reference,
-        AnonymizationRules rules, boolean clearExchange, Consumer<Progress> progress, BooleanSupplier stop) throws Exception // NOSONAR see run
+    private static Outcome run(Target target, AnonymizationRules rules, boolean clearExchange,
+        Consumer<Progress> progress, BooleanSupplier stop) throws Exception // NOSONAR see run
     {
-        Path processor = ServiceInfobase.anonymizer(platform.thickClient(), platform.version());
-        Path parent = PluginState.current().getStateLocation().toFile().toPath().resolve("anonymization"); //$NON-NLS-1$
-        try (AnonymizerFolder folder = new AnonymizerFolder(parent))
+        try (AnonymizerFolder folder = new AnonymizerFolder(parent()))
         {
             folder.write(rules, clearExchange);
-            Map<String, String> switches = new LinkedHashMap<>();
-            switches.put("/DisableStartupMessages", null); //$NON-NLS-1$
-            switches.put("/Execute", processor.toString()); //$NON-NLS-1$
-            switches.put("/C", folder.directory().toString()); //$NON-NLS-1$
-            AnonymizerFolder.Result result;
-            try (PlatformCommandFile file = PlatformCommandFile.create("ENTERPRISE", infobase, switches)) //$NON-NLS-1$
-            {
-                result = folder.await(client(start(file.command(platform.client()))), step -> progress.accept(
-                    new Progress(Phase.CHANGING, step.done(), step.total(), step.object())), stop);
-            }
+            AnonymizerFolder.Result result = execute(target, folder, step -> progress.accept(
+                new Progress(Phase.CHANGING, step.done(), step.total(), step.object())), stop);
             String error = result.error();
             State state = switch (result.state())
             {
                 case DONE -> State.DONE;
                 case STOPPED -> State.STOPPED;
-                case FAILED -> error.isEmpty() ? State.CLOSED : State.FAILED;
+                case FAILED, CHECKED -> error.isEmpty() ? State.CLOSED : State.FAILED;
             };
             if (state == State.DONE)
             {
                 progress.accept(Progress.of(Phase.CLEARING_LOG));
-                try (DesignerSuspension suspension = DesignerSuspension.of(reference))
+                try (DesignerSuspension suspension = DesignerSuspension.of(target.reference()))
                 {
-                    error = clearLog(platform, infobase, folder.directory().resolveSibling("designer.log")); //$NON-NLS-1$
+                    error = clearLog(target.platform(), target.infobase(), folder.directory().resolveSibling("designer.log")); //$NON-NLS-1$
                 }
                 state = error == null ? State.DONE : State.LOG_KEPT;
             }
             return new Outcome(state, result.changed(), result.merged(), result.missing(), result.control(), error);
+        }
+    }
+
+    /** Runs the data processor with the job of the folder in a 1C client. */
+    private static AnonymizerFolder.Result execute(Target target, AnonymizerFolder folder,
+        Consumer<AnonymizerFolder.Progress> progress, BooleanSupplier stop) throws IOException, InterruptedException
+    {
+        Platform platform = target.platform();
+        Map<String, String> switches = new LinkedHashMap<>();
+        switches.put("/DisableStartupMessages", null); //$NON-NLS-1$
+        switches.put("/Execute", ServiceInfobase.anonymizer(platform.thickClient(), platform.version()).toString()); //$NON-NLS-1$
+        switches.put("/C", folder.directory().toString()); //$NON-NLS-1$
+        try (PlatformCommandFile file = PlatformCommandFile.create("ENTERPRISE", target.infobase(), switches)) //$NON-NLS-1$
+        {
+            return folder.await(client(start(file.command(platform.client()))), progress, stop);
         }
     }
 

@@ -14,12 +14,14 @@ import org.junit.Test;
 
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Access;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Entry;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Mark;
 
 public class InfobaseProtectionTest
 {
     private static final String TIME = "2026-12-29T10:00:00+03:00";
     private static final Map<String, Entry> ENTRIES = Map.of("file:real", new Entry("Real", true, null),
-        "file:clean", new Entry("Clean", true, TIME), "file:free", new Entry("Free", false, null));
+        "file:clean", new Entry("Clean", true, new Mark(TIME, List.of(), 20261229100000L)),
+        "file:lost", new Entry("Lost", true, null, true), "file:free", new Entry("Free", false, null));
 
     @Test
     public void everythingIsOpenWhileTheModeIsOff()
@@ -61,8 +63,8 @@ public class InfobaseProtectionTest
     {
         PreferenceStore store = new PreferenceStore();
         new InfobaseProtection(true, ENTRIES).save(store);
-        Entry marked = new Entry("Real", true, "2026-12-29T10:00:00+06:00", //$NON-NLS-1$ //$NON-NLS-2$
-            List.of(new InfobaseProtection.Control("Catalog.A", "ref", "Description", "P 1"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+        Entry marked = new Entry("Real", true, new Mark("2026-12-29T10:00:00+06:00",
+            List.of(new InfobaseProtection.Control("Catalog.A", "ref", "Description", "P 1")), null));
         InfobaseProtection.saveMark(store, "file:real", marked); //$NON-NLS-1$
         Map<String, Entry> saved = InfobaseProtection.parse(store.getString(InfobaseProtection.PREF_INFOBASES));
         assertEquals(marked, saved.get("file:real")); //$NON-NLS-1$

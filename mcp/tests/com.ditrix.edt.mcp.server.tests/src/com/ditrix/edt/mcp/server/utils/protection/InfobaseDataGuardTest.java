@@ -71,6 +71,20 @@ public class InfobaseDataGuardTest
         assertNull(InfobaseDataGuard.refusal(ON, () -> "file:free"));
     }
 
+    /** A failed update can quote the names that are no longer unique. */
+    @Test
+    public void thePlatformTextOfAnUnknownOrClosedInfobaseIsHidden() throws Exception
+    {
+        PreferenceStore store = new PreferenceStore();
+        try (ActivatorSwap swap = ActivatorSwap.install(activator -> when(activator.getPreferenceStore()).thenReturn(store)))
+        {
+            PluginState.install(Activator::getDefault);
+            assertEquals("Not unique: Ivanov", InfobaseDataGuard.platformText("P", "", "Not unique: Ivanov"));
+            new InfobaseProtection(true, Map.of()).save(store);
+            assertFalse(InfobaseDataGuard.platformText("P", "", "Not unique: Ivanov").contains("Ivanov"));
+        }
+    }
+
     @Test
     public void theTechnologicalLogNeedsEveryInfobaseOpen()
     {

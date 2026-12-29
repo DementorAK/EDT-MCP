@@ -183,4 +183,19 @@ public class AnonymizerFolderTest
         assertEquals("busy", AnonymizerFolder.result(JsonParser //$NON-NLS-1$
             .parseString("{\"state\":\"failed\",\"error\":\"busy\"}").getAsJsonObject()).error()); //$NON-NLS-1$
     }
+
+    @Test
+    public void theCheckSendsTheReferencesAndReadsWhatDiffers() throws Exception
+    {
+        try (AnonymizerFolder folder = folder())
+        {
+            folder.write(List.of(new Control("Catalog.A", "r", "Description", "P 1"))); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            assertEquals("{\"control\":[{\"object\":\"Catalog.A\",\"ref\":\"r\",\"field\":\"Description\",\"value\":\"P 1\"}]}", //$NON-NLS-1$
+                java.nio.file.Files.readString(folder.directory().resolve("job.json"))); //$NON-NLS-1$
+        }
+        AnonymizerFolder.Result result = AnonymizerFolder.result(
+            JsonParser.parseString("{\"state\":\"checked\",\"differs\":\"Catalog.A\"}").getAsJsonObject()); //$NON-NLS-1$
+        assertEquals(State.CHECKED, result.state());
+        assertEquals("Catalog.A", result.error()); //$NON-NLS-1$
+    }
 }

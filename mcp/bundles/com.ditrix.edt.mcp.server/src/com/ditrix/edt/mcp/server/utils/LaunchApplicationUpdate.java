@@ -169,7 +169,8 @@ public final class LaunchApplicationUpdate
             Log.error("Error during pre-launch DB update", e); //$NON-NLS-1$
             // PlatformFailures, not getMessage(): EDT wraps IStatus failures, so the exception's
             // own message is routinely empty or generic while the reason sits in the status tree.
-            return Optional.of("Database update failed: " + PlatformFailures.describe(e)); //$NON-NLS-1$
+            return Optional.of("Database update failed: " //$NON-NLS-1$
+                + InfobaseFailureText.describe(project.getName(), applicationId, e));
         }
     }
 

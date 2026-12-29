@@ -52,7 +52,7 @@ final class AnonymizerFolder implements AutoCloseable
     /** How the job ended. */
     enum State
     {
-        DONE, STOPPED, FAILED
+        DONE, STOPPED, FAILED, CHECKED
     }
 
     /**
@@ -62,7 +62,8 @@ final class AnonymizerFolder implements AutoCloseable
      * @param merged how many register records became equal and were joined
      * @param missing the rules without a field in the infobase
      * @param control one reference of each changed type
-     * @param error what went wrong, {@code null} when nothing did; empty when the client ended without a word
+     * @param error what went wrong, {@code null} when nothing did; empty when the client ended without a word. After a
+     *     check it is the full name of the first object that differs, or empty
      */
     record Result(State state, int changed, int merged, List<String> missing, List<Control> control, String error)
     {
@@ -127,6 +128,21 @@ final class AnonymizerFolder implements AutoCloseable
         JsonObject job = new JsonObject();
         job.addProperty("clearExchange", clearExchange); //$NON-NLS-1$
         job.add("objects", objects); //$NON-NLS-1$
+        write(job);
+    }
+
+    /** Writes the job that only compares the control references. */
+    void write(List<Control> control) throws IOException
+    {
+        JsonArray items = new JsonArray();
+        control.forEach(item -> items.add(item.toJson()));
+        JsonObject job = new JsonObject();
+        job.add("control", items); //$NON-NLS-1$
+        write(job);
+    }
+
+    private void write(JsonObject job) throws IOException
+    {
         Files.writeString(directory.resolve(JOB), job.toString(), StandardCharsets.UTF_8);
     }
 
@@ -195,6 +211,10 @@ final class AnonymizerFolder implements AutoCloseable
         if (state == State.FAILED)
         {
             return Result.of(state, json.get("error").getAsString()); //$NON-NLS-1$
+        }
+        if (state == State.CHECKED)
+        {
+            return Result.of(state, json.get("differs").getAsString()); //$NON-NLS-1$
         }
         List<String> missing = new ArrayList<>();
         for (JsonElement item : json.getAsJsonArray("missing")) //$NON-NLS-1$

@@ -86,6 +86,12 @@ public final class InfobaseAddress
         return FILE_PREFIX + (File.separatorChar == '\\' ? text.toLowerCase(Locale.ROOT) : text);
     }
 
+    /** @return the folder of a file infobase, or {@code null} for another one */
+    static Path directoryOf(String address)
+    {
+        return address != null && address.startsWith(FILE_PREFIX) ? Paths.get(address.substring(FILE_PREFIX.length())) : null;
+    }
+
     private static boolean isBlank(String value)
     {
         return value == null || value.isBlank();

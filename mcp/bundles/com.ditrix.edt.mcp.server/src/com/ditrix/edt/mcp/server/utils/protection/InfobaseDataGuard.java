@@ -28,6 +28,9 @@ public final class InfobaseDataGuard
     /** Where the user decides; the same words as on the page. */
     static final String WHERE = "Window > Preferences > AIDA MCP > Protection"; //$NON-NLS-1$
 
+    private static final String HIDDEN_TEXT = "(the text of the platform is hidden, because it can hold data of an " //$NON-NLS-1$
+        + "infobase that is protected and not anonymized; the user can see it in the Error Log of EDT)"; //$NON-NLS-1$
+
     private InfobaseDataGuard()
     {
     }
@@ -35,19 +38,20 @@ public final class InfobaseDataGuard
     /** @return the error to answer with, or {@code null} when the data of this client may be read */
     public static String refuse(ILaunch launch)
     {
-        return refusal(InfobaseProtection.current(), () -> addressOf(launch));
+        return checkedRefusal(() -> addressOf(launch), launch);
     }
 
     /** @return the error to answer with, or {@code null} when the variables of this frame may be read */
     public static String refuse(IStackFrame frame)
     {
-        return refusal(InfobaseProtection.current(), () -> addressOf(frame));
+        IDebugTarget target = frame == null ? null : frame.getDebugTarget();
+        return checkedRefusal(() -> addressOf(frame), target == null ? null : target.getLaunch());
     }
 
     /** @return the error to answer with, or {@code null} when this {@code 1Cv8Log} folder may be read */
     public static String refuseEventLog(Path logDirectory)
     {
-        return refusal(InfobaseProtection.current(), () -> addressOfLog(logDirectory));
+        return checkedRefusal(() -> addressOfLog(logDirectory), null);
     }
 
     /**
@@ -58,14 +62,55 @@ public final class InfobaseDataGuard
     public static String refuseTechnologicalLog()
     {
         InfobaseProtection protection = InfobaseProtection.current();
-        return protection.enabled() ? technologicalLogRefusal(protection, ConnectedInfobases.list()) : null;
+        if (!protection.enabled())
+        {
+            return null;
+        }
+        ConnectedInfobases.Listing listing = ConnectedInfobases.list();
+        listing.infobases().forEach(infobase -> MarkCheck.verify(protection, infobase.address(), null));
+        return technologicalLogRefusal(InfobaseProtection.current(), listing);
+    }
+
+    /** Checks the mark first: it may be gone after that. */
+    private static String checkedRefusal(Supplier<String> address, ILaunch launch)
+    {
+        InfobaseProtection protection = InfobaseProtection.current();
+        if (!protection.enabled())
+        {
+            return null;
+        }
+        String found = address.get();
+        String notNow = MarkCheck.verify(protection, found, launch);
+        return notNow != null ? ToolResult.error(notNow).toJson() : refusal(InfobaseProtection.current(), () -> found);
+    }
+
+    /**
+     * Texts of the platform about a database update can quote the data, such as the names that are no longer unique.
+     *
+     * @return the text, or a note in its place when the data of the infobase may not be read
+     */
+    public static String platformText(String projectName, String applicationId, String text)
+    {
+        InfobaseProtection protection = InfobaseProtection.current();
+        if (!protection.enabled())
+        {
+            return text;
+        }
+        String address = addressOf(projectName, applicationId);
+        MarkCheck.verify(protection, address, null);
+        return InfobaseProtection.current().accessTo(address) == Access.BLOCKED ? HIDDEN_TEXT : text;
     }
 
     /** @return whether texts of this client, such as window titles, must be left out of an answer */
     public static boolean hides(ILaunch launch)
     {
         InfobaseProtection protection = InfobaseProtection.current();
-        return protection.enabled() && protection.accessTo(addressOf(launch)) == Access.BLOCKED;
+        if (!protection.enabled())
+        {
+            return false;
+        }
+        String address = addressOf(launch);
+        return protection.accessTo(address) == Access.BLOCKED || !MarkCheck.verified(protection, address, launch);
     }
 
     static String technologicalLogRefusal(InfobaseProtection protection, ConnectedInfobases.Listing listing)
@@ -103,6 +148,11 @@ public final class InfobaseDataGuard
         else if (entry == null)
         {
             subject = "This infobase is new to the protection of infobase data and is not anonymized"; //$NON-NLS-1$
+        }
+        else if (entry.replaced())
+        {
+            subject = "Infobase '" + entry.name() //$NON-NLS-1$
+                + "' has lost the mark of anonymization, because other data was found in it"; //$NON-NLS-1$
         }
         else
         {
@@ -157,7 +207,12 @@ public final class InfobaseDataGuard
         }
         String project = LaunchConfigUtils.readAttribute(configuration, LaunchConfigUtils.ATTR_PROJECT_NAME, ""); //$NON-NLS-1$
         String application = LaunchConfigUtils.readAttribute(configuration, LaunchConfigUtils.ATTR_APPLICATION_ID, ""); //$NON-NLS-1$
-        if (project.isBlank() || application.isBlank())
+        return addressOf(project, application);
+    }
+
+    private static String addressOf(String project, String application)
+    {
+        if (project == null || project.isBlank() || application == null || application.isBlank())
         {
             return null;
         }

@@ -60,7 +60,31 @@ Procedure Finish(Job) Export
 	If Job.clearExchange Then
 		ClearExchange();
 	EndIf;
+	// The index of the full-text search keeps the old words until it is built again.
+	FullTextSearch.ClearIndex();
 EndProcedure
+
+// Compares the references AIDA MCP remembered with their texts now. It changes nothing.
+//
+// Parameters:
+//  Items - Array of Structure - object, ref, field, value
+//
+// Returns:
+//  String - the full name of the first object with another text, or an empty string. The text itself is not returned:
+//           it may be real data.
+//
+Function Differs(Items) Export
+	If SafeMode() <> False Then
+		Raise "The data processor runs in safe mode, so it cannot read the control references.";
+	EndIf;
+	SetPrivilegedMode(True);
+	For Each Item In Items Do
+		If Not Same(Item) Then
+			Return Item.object;
+		EndIf;
+	EndDo;
+	Return "";
+EndFunction
 
 #EndRegion
 
@@ -325,6 +349,22 @@ Procedure ChangeObjects(Meta, Name, Rules, Result)
 		Raise;
 	EndTry;
 EndProcedure
+
+Function Same(Item)
+	Meta = Metadata.FindByFullName(Item.object);
+	If Meta = Undefined Then
+		Return False;
+	EndIf;
+	Kind = Left(Item.object, StrFind(Item.object, ".") - 1);
+	If Field(Meta, Kind, "", Item.field) = Undefined Then
+		Return False;
+	EndIf;
+	Query = New Query("SELECT Source." + Item.field + " AS Value FROM " + Meta.FullName()
+		+ " AS Source WHERE Source.Ref = &Ref");
+	Query.SetParameter("Ref", XMLValue(Meta.StandardAttributes.Ref.Type.Types()[0], Item.ref));
+	Selection = Query.Execute().Select();
+	Return Selection.Next() And Selection.Value = Item.value;
+EndFunction
 
 // One reference with its new text: it shows later whether the infobase is still the anonymized one.
 Function Control(Name, Object, Rules)

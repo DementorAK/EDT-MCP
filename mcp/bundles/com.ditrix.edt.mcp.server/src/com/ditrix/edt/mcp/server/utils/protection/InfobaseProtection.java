@@ -37,6 +37,8 @@ public record InfobaseProtection(boolean enabled, Map<String, Entry> entries)
     private static final String KEY_CHECKED = "protected"; //$NON-NLS-1$
     private static final String KEY_ANONYMIZED_AT = "anonymizedAt"; //$NON-NLS-1$
     private static final String KEY_CONTROL = "control"; //$NON-NLS-1$
+    private static final String KEY_LOG_START = "logStart"; //$NON-NLS-1$
+    private static final String KEY_REPLACED = "replaced"; //$NON-NLS-1$
 
     /** What an MCP client may read of one infobase. */
     public enum Access
@@ -105,26 +107,37 @@ public record InfobaseProtection(boolean enabled, Map<String, Entry> entries)
      *
      * @param name the name shown in the table
      * @param checked whether the infobase is protected
-     * @param anonymizedAt ISO time of the mark, or {@code null} when it is not anonymized
-     * @param control one reference of each type AIDA MCP has anonymized; none when the user set the mark by hand
+     * @param mark the mark, or {@code null} when it is not anonymized
+     * @param replaced whether it had a mark and lost it, because other data was found in it
      */
-    public record Entry(String name, boolean checked, String anonymizedAt, List<Control> control)
+    public record Entry(String name, boolean checked, Mark mark, boolean replaced)
     {
-        public Entry
+        /** An infobase that has not lost its mark. */
+        public Entry(String name, boolean checked, Mark mark)
         {
-            control = List.copyOf(control);
+            this(name, checked, mark, false);
         }
 
-        /** An entry without controls. */
-        public Entry(String name, boolean checked, String anonymizedAt)
-        {
-            this(name, checked, anonymizedAt, List.of());
-        }
-
-        /** @return whether the user marked the infobase as anonymized */
+        /** @return whether the infobase is marked as anonymized */
         public boolean anonymized()
         {
-            return anonymizedAt != null;
+            return mark != null;
+        }
+    }
+
+    /**
+     * The mark of an anonymized infobase, with what shows later that it is still the same one.
+     *
+     * @param time ISO time of the mark
+     * @param control one reference of each type AIDA MCP has anonymized; none when the user set the mark by hand
+     * @param logStart time of the oldest record in the event log then, as {@code YYYYMMDDhhmmss}, or {@code null} when it
+     *     cannot be read, as for an infobase on a server
+     */
+    public record Mark(String time, List<Control> control, Long logStart)
+    {
+        public Mark
+        {
+            control = List.copyOf(control);
         }
     }
 
@@ -145,11 +158,23 @@ public record InfobaseProtection(boolean enabled, Map<String, Entry> entries)
     /**
      * Marks an infobase as anonymized at once: its data has changed already, whatever the user does with the page.
      */
-    public static void saveMark(IPreferenceStore store, String address, Entry entry)
+    public static synchronized void saveMark(IPreferenceStore store, String address, Entry entry)
     {
         Map<String, Entry> entries = new TreeMap<>(parse(store.getString(PREF_INFOBASES)));
         entries.put(address, entry);
         new InfobaseProtection(store.getBoolean(PREF_ENABLED), entries).save(store);
+    }
+
+    /** Takes the mark away because the infobase has other data now, unless the user has changed it meanwhile. */
+    static synchronized void saveReplaced(IPreferenceStore store, String address, Mark mark)
+    {
+        Map<String, Entry> entries = new TreeMap<>(parse(store.getString(PREF_INFOBASES)));
+        Entry entry = entries.get(address);
+        if (entry != null && mark.equals(entry.mark()))
+        {
+            entries.put(address, new Entry(entry.name(), entry.checked(), null, true));
+            new InfobaseProtection(store.getBoolean(PREF_ENABLED), entries).save(store);
+        }
     }
 
     /** Writes the settings; called by the preference page only. */
@@ -195,9 +220,11 @@ public record InfobaseProtection(boolean enabled, Map<String, Entry> entries)
             {
                 JsonObject value = item.getValue().getAsJsonObject();
                 JsonElement anonymized = value.get(KEY_ANONYMIZED_AT);
+                JsonElement logStart = value.get(KEY_LOG_START);
                 result.put(item.getKey(), new Entry(value.get(KEY_NAME).getAsString(),
-                    value.get(KEY_CHECKED).getAsBoolean(), anonymized == null ? null : anonymized.getAsString(),
-                    Control.read(value.get(KEY_CONTROL))));
+                    value.get(KEY_CHECKED).getAsBoolean(), anonymized == null ? null : new Mark(anonymized.getAsString(),
+                        Control.read(value.get(KEY_CONTROL)), logStart == null ? null : logStart.getAsLong()),
+                    value.has(KEY_REPLACED)));
             }
             return result;
         }
@@ -218,13 +245,21 @@ public record InfobaseProtection(boolean enabled, Map<String, Entry> entries)
             value.addProperty(KEY_CHECKED, entry.checked());
             if (entry.anonymized())
             {
-                value.addProperty(KEY_ANONYMIZED_AT, entry.anonymizedAt());
+                value.addProperty(KEY_ANONYMIZED_AT, entry.mark().time());
+                if (!entry.mark().control().isEmpty())
+                {
+                    JsonArray control = new JsonArray();
+                    entry.mark().control().forEach(item -> control.add(item.toJson()));
+                    value.add(KEY_CONTROL, control);
+                }
+                if (entry.mark().logStart() != null)
+                {
+                    value.addProperty(KEY_LOG_START, entry.mark().logStart());
+                }
             }
-            if (!entry.control().isEmpty())
+            if (entry.replaced())
             {
-                JsonArray control = new JsonArray();
-                entry.control().forEach(item -> control.add(item.toJson()));
-                value.add(KEY_CONTROL, control);
+                value.addProperty(KEY_REPLACED, true);
             }
             result.add(address, value);
         });

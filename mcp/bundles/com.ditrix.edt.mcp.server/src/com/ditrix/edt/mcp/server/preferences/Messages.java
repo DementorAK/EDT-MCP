@@ -37,6 +37,7 @@ public class Messages extends NLS {
     public static String ProtectionTab_ColumnProjects; // NOSONAR Eclipse NLS field
     public static String ProtectionTab_ColumnLocation; // NOSONAR Eclipse NLS field
     public static String ProtectionTab_StateOpen; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_StateReplaced; // NOSONAR Eclipse NLS field
     public static String ProtectionTab_StateBlocked; // NOSONAR Eclipse NLS field
     public static String ProtectionTab_StateAnonymized; // NOSONAR Eclipse NLS field
     public static String ProtectionTab_Mark; // NOSONAR Eclipse NLS field
