@@ -14,16 +14,22 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import org.eclipse.emf.ecore.EObject;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.jface.viewers.StructuredSelection;
+import org.eclipse.swt.graphics.ImageData;
+import org.eclipse.swt.graphics.PaletteData;
 import org.junit.Test;
 
 import com._1c.g5.v8.dt.form.model.Form;
 import com._1c.g5.v8.dt.form.model.FormFactory;
 import com._1c.g5.v8.dt.form.model.FormField;
 import com._1c.g5.v8.dt.form.model.FormGroup;
+import com._1c.g5.v8.dt.form.model.FormItem;
 import com._1c.g5.v8.dt.form.model.ManagedFormGroupType;
 
 /**
@@ -329,7 +335,7 @@ public class FormPageSwitchTest
         assertNotNull(restoreError);
         assertTrue(restoreError, restoreError.contains("could not be returned to the page it showed before")); //$NON-NLS-1$
         assertTrue(restoreError, restoreError.contains("'Delivery'")); //$NON-NLS-1$
-        assertTrue(restoreError, restoreError.contains("refresh=true")); //$NON-NLS-1$
+        assertTrue(restoreError, restoreError.contains("Call with showElement")); //$NON-NLS-1$
         assertNull("the restore runs once", pageSwitch.restore()); //$NON-NLS-1$
     }
 
@@ -374,6 +380,228 @@ public class FormPageSwitchTest
         assertTrue(error, error.contains("still loading")); //$NON-NLS-1$
         assertFalse(pageSwitch.isTouched());
         assertTrue("the render was retried until the deadline", early.calls > 1); //$NON-NLS-1$
+    }
+
+    @Test
+    public void testAKeptPageIsClosedByReopeningThePreviousOne()
+    {
+        // EDT 2026.2.2: a full render keeps the switched page, so it does not put the editor back.
+        FakePagedEditor editor = new FakePagedEditor(pagesGroup(1, page(10), page(11), page(12)));
+        editor.open(12);
+        FormPageSwitch pageSwitch = editor.prepare(11);
+        byte[] before = editor.image.data.clone();
+
+        assertNull(pageSwitch.show());
+        assertEquals(List.of(11), editor.shown());
+        assertNull(pageSwitch.restore());
+
+        assertEquals("the page the user had open, not the first one", List.of(12), editor.shown()); //$NON-NLS-1$
+        assertTrue(Arrays.equals(before, editor.image.data));
+        assertEquals(List.of("select[11]/full", "select[]/updateOnly", "update/full", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            "select[10]/full", "select[]/updateOnly", "select[11]/full", "select[]/updateOnly", //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            "select[12]/full", "select[]/updateOnly"), editor.renders); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    @Test
+    public void testAnUnchangedPageNeedsNoSearch()
+    {
+        FakePagedEditor editor = new FakePagedEditor(pagesGroup(1, page(10), page(11)));
+        editor.open(11);
+        FormPageSwitch pageSwitch = editor.prepare(11);
+        pageSwitch.show();
+        assertNull(pageSwitch.restore());
+        assertEquals(List.of(11), editor.shown());
+        assertEquals(3, editor.renders.size());
+    }
+
+    @Test
+    public void testTheSelectionFrameOutsideThePagesIsPutBackToo()
+    {
+        FakePagedEditor editor = new FakePagedEditor(pagesGroup(1, page(10), page(11)));
+        editor.open(10);
+        editor.lastDomainSelection = new StructuredSelection(FormFactory.eINSTANCE.createForm());
+        editor.rebuildInternal(null, null, FakeEvent.buildSelectByIdEvent(0, new int[] { 0 }), true);
+        byte[] before = editor.image.data.clone();
+        FormPageSwitch pageSwitch = editor.prepare(11);
+
+        pageSwitch.show();
+        assertNull(pageSwitch.restore());
+
+        assertEquals(List.of(10), editor.shown());
+        assertTrue(Arrays.equals(before, editor.image.data));
+    }
+
+    @Test
+    public void testNestedPagesAreReopened()
+    {
+        FormGroup inner = pagesGroup(2, page(20), page(21));
+        FormGroup outerPage = page(11);
+        outerPage.getItems().add(inner);
+        FakePagedEditor editor = new FakePagedEditor(pagesGroup(1, page(10), outerPage));
+
+        // Both groups are switched: the outer page is found, the hidden inner group is left on its first page.
+        editor.open(10);
+        FormPageSwitch both = editor.prepare(21);
+        both.show();
+        assertEquals(List.of(11, 21), editor.shown());
+        assertNull(both.restore());
+        assertEquals(List.of(10), editor.shown());
+        assertEquals(Integer.valueOf(20), editor.current.get(inner));
+
+        // Only the inner group is switched.
+        editor.open(20);
+        FormPageSwitch innerOnly = editor.prepare(21);
+        innerOnly.show();
+        assertNull(innerOnly.restore());
+        assertEquals(List.of(11, 20), editor.shown());
+    }
+
+    @Test
+    public void testAnImageNoPageGivesLeavesTheFirstPageOpen()
+    {
+        FakePagedEditor editor = new FakePagedEditor(pagesGroup(1, page(10), page(11)));
+        editor.open(11);
+        editor.image.data[0] = 99;
+        FormPageSwitch pageSwitch = editor.prepare(11);
+        pageSwitch.show();
+        assertNull(pageSwitch.restore());
+        assertEquals(List.of(10), editor.shown());
+    }
+
+    private static FormGroup page(int id)
+    {
+        return group(id, ManagedFormGroupType.PAGE);
+    }
+
+    private static FormGroup pagesGroup(int id, FormGroup... pages)
+    {
+        FormGroup result = group(id, ManagedFormGroupType.PAGES);
+        result.getItems().addAll(List.of(pages));
+        return result;
+    }
+
+    private static FormGroup group(int id, ManagedFormGroupType type)
+    {
+        FormGroup result = FormFactory.eINSTANCE.createFormGroup();
+        result.setId(id);
+        result.setName("Group" + id); //$NON-NLS-1$
+        result.setType(type);
+        return result;
+    }
+
+    /**
+     * An editor of EDT 2026.2.2: a Pages group keeps its page through every render until an element of
+     * another page is selected, and each render writes into the same image.
+     */
+    private static final class FakePagedEditor
+    {
+        @SuppressWarnings("unused") // read reflectively
+        final Object form = new Object();
+        @SuppressWarnings("unused") // read reflectively
+        final FakeController controller = new FakeController();
+        @SuppressWarnings("unused") // read reflectively
+        Object hippoSession = new Object();
+        @SuppressWarnings("unused") // read reflectively
+        IStructuredSelection lastDomainSelection;
+        final List<String> renders = new ArrayList<>();
+        final ImageData image = new ImageData(4, 1, 8, new PaletteData(0xFF, 0xFF00, 0xFF0000));
+        final Map<FormGroup, Integer> current = new HashMap<>();
+        private final FormGroup root;
+
+        FakePagedEditor(FormGroup root)
+        {
+            this.root = root;
+        }
+
+        void open(int pageId)
+        {
+            rebuildInternal(null, null, FakeEvent.buildSelectByIdEvent(0, new int[] { pageId }), false);
+            rebuildInternal(null, null, FakeEvent.buildSelectByIdEvent(0, new int[0]), true);
+            renders.clear();
+        }
+
+        FormPageSwitch prepare(int pageId)
+        {
+            return FormPageSwitch.prepare(this,
+                EditorScreenshotHelper.ShowElementTarget.resolved("Shown", find(root, pageId)), //$NON-NLS-1$
+                60_000, NO_PUMP);
+        }
+
+        /** The visible pages, the outer one first. */
+        List<Integer> shown()
+        {
+            List<Integer> result = new ArrayList<>();
+            addShown(root, result);
+            return result;
+        }
+
+        private void addShown(FormGroup group, List<Integer> result)
+        {
+            for (FormItem item : group.getItems())
+            {
+                if (item instanceof FormGroup child && (group.getType() != ManagedFormGroupType.PAGES
+                    || child.getId() == pageOf(group)))
+                {
+                    if (group.getType() == ManagedFormGroupType.PAGES)
+                    {
+                        result.add(child.getId());
+                    }
+                    addShown(child, result);
+                }
+            }
+        }
+
+        private int pageOf(FormGroup pages)
+        {
+            return current.computeIfAbsent(pages, group -> group.getItems().get(0).getId());
+        }
+
+        private static FormGroup find(FormGroup group, int id)
+        {
+            if (group.getId() == id)
+            {
+                return group;
+            }
+            for (FormItem item : group.getItems())
+            {
+                FormGroup found = item instanceof FormGroup child ? find(child, id) : null;
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+            return null;
+        }
+
+        @SuppressWarnings("unused") // invoked reflectively
+        private ImageData getFormImageData()
+        {
+            return image;
+        }
+
+        private void rebuildInternal(Object renderedForm, FakeMapping mapping, FakeEvent event, boolean updateOnly)
+        {
+            renders.add((event.selectedIds == null ? "update" : "select" + Arrays.toString(event.selectedIds)) //$NON-NLS-1$ //$NON-NLS-2$
+                + (updateOnly ? "/updateOnly" : "/full")); //$NON-NLS-1$ //$NON-NLS-2$
+            Arrays.fill(image.data, (byte)0);
+            for (int id : event.selectedIds == null ? new int[0] : event.selectedIds)
+            {
+                image.data[3] = (byte)(id + 1);
+                for (EObject item = find(root, id); item != null; item = item.eContainer())
+                {
+                    if (item.eContainer() instanceof FormGroup pages && pages.getType() == ManagedFormGroupType.PAGES)
+                    {
+                        current.put(pages, ((FormGroup)item).getId());
+                    }
+                }
+            }
+            List<Integer> visible = shown();
+            for (int i = 0; i < visible.size(); i++)
+            {
+                image.data[i] = visible.get(i).byteValue();
+            }
+            hippoSession = new Object();
+        }
     }
 
     /** An editor whose render returns early and never replaces the session. */

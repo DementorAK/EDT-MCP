@@ -859,6 +859,11 @@ public final class EditorScreenshotHelper
             return new ShowElementTarget(name, null, itemId, onPage, null);
         }
 
+        static ShowElementTarget resolved(String name, FormItem item)
+        {
+            return new ShowElementTarget(name, item, item.getId(), isInPagesGroup(item), null);
+        }
+
         static ShowElementTarget failed(String name, String error)
         {
             return new ShowElementTarget(name, null, 0, false, error);
@@ -926,7 +931,7 @@ public final class EditorScreenshotHelper
         {
             return ShowElementTarget.failed(elementName, elementNotFoundMessage(form, elementName));
         }
-        return new ShowElementTarget(elementName, formItem, formItem.getId(), isInPagesGroup(formItem), null);
+        return ShowElementTarget.resolved(elementName, formItem);
     }
 
     /** Whether a Pages group encloses the item (a page itself included). */
