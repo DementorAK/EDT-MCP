@@ -24,29 +24,69 @@ public class Messages extends NLS {
     public static String McpServerPreferencePage_Description; // NOSONAR Eclipse NLS field: value injected by NLS.initializeMessages, cannot be final; Eclipse NLS field name must equal its .properties key
     public static String McpServerPreferencePage_TabGeneral; // NOSONAR Eclipse NLS field: value injected by NLS.initializeMessages, cannot be final; Eclipse NLS field name must equal its .properties key
     public static String McpServerPreferencePage_TabTools; // NOSONAR Eclipse NLS field: value injected by NLS.initializeMessages, cannot be final; Eclipse NLS field name must equal its .properties key
-    public static String McpServerPreferencePage_TabInfobases; // NOSONAR Eclipse NLS field
+    public static String McpServerPreferencePage_TabProtection; // NOSONAR Eclipse NLS field
     public static String McpServerPreferencePage_TabHistory; // NOSONAR Eclipse NLS field: value injected by NLS.initializeMessages, cannot be final; Eclipse NLS field name must equal its .properties key
     public static String McpServerPreferencePage_TabSkills; // NOSONAR Eclipse NLS field: value injected by NLS.initializeMessages, cannot be final; Eclipse NLS field name must equal its .properties key
 
-    // InfobasesTab
-    public static String InfobasesTab_Enabled; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_Description; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_Limits; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_ColumnInfobase; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_ColumnState; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_ColumnProjects; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_ColumnLocation; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_StateOpen; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_StateBlocked; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_StateAnonymized; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_Mark; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_Unmark; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_Loading; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_Incomplete; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_Empty; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_MarkTitle; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_MarkQuestion; // NOSONAR Eclipse NLS field
-    public static String InfobasesTab_MarkConfirm; // NOSONAR Eclipse NLS field
+    // ProtectionTab
+    public static String ProtectionTab_Enabled; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_Description; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_Limits; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_ColumnInfobase; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_ColumnState; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_ColumnProjects; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_ColumnLocation; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_StateOpen; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_StateBlocked; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_StateAnonymized; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_Mark; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_Unmark; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_Loading; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_Incomplete; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_Empty; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_MarkTitle; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_MarkQuestion; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_MarkConfirm; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_Rules; // NOSONAR Eclipse NLS field
+    public static String ProtectionTab_NoConfiguration; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Title; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Description; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Project; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Show; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ShowRules; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ShowSimilar; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ShowAll; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Filter; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Propose; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Proposed; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ColumnField; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ColumnValue; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ColumnNumber; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ColumnLength; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Records; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_FieldCount; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ValueClear; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ValueKeep; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ValueDelete; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Missing; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Action; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ActionNone; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ActionTemplate; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ActionClear; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ActionKeep; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_ActionDelete; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_TemplateHint; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Set; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_NoDigits; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_TooLong; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_NotARegister; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Reading; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_NotRead; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Counts; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_MissingCount; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Unreadable; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_NotSaved; // NOSONAR Eclipse NLS field
+    public static String RulesDialog_Discard; // NOSONAR Eclipse NLS field
 
     // GeneralTab
     public static String GeneralTab_HttpEnabled; // NOSONAR Eclipse NLS field

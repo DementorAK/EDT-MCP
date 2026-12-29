@@ -24,7 +24,7 @@ JSON: `applications` - each with `id`, `name`, `type`, `updateState` (e.g. UPDAT
 
 `updateState` is a cached infobase-equality comparison that EDT refreshes asynchronously. Immediately after `update_database` it can still show the pre-update value; use that call's `stateAfter` as the authoritative post-update answer.
 
-`dataAccess` tells whether the tools return data of the infobase. `open`: protection is off or the user excluded this infobase. `anonymized`: the user marked it as anonymized. `blocked`: `get_client_ui`, `client_ui_action`, `get_client_screenshot`, `get_variables`, `evaluate_expression`, `set_variable`, `get_event_log` and `get_tech_log` refuse until the user anonymizes or excludes it in Window > Preferences > AIDA MCP > Infobases; ask them, no tool can change it. Code, metadata, launches, breakpoints and `update_database` work in every case.
+`dataAccess` tells whether the tools return data of the infobase. `open`: protection is off or the user excluded this infobase. `anonymized`: the user marked it as anonymized. `blocked`: `get_client_ui`, `client_ui_action`, `get_client_screenshot`, `get_variables`, `evaluate_expression`, `set_variable`, `get_event_log` and `get_tech_log` refuse until the user anonymizes or excludes it in Window > Preferences > AIDA MCP > Protection; ask them, no tool can change it. Code, metadata, launches, breakpoints and `update_database` work in every case.
 
 EDT can infer the effective default when there is only one application. A resolved `defaultApplicationId` therefore does not prove an explicit project default was stored.
 

@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.FormatStyle;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.function.Consumer;
 
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -35,14 +36,15 @@ import com.ditrix.edt.mcp.server.utils.EdtDialogs;
 import com.ditrix.edt.mcp.server.utils.protection.ConnectedInfobases;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Access;
+import com.ditrix.edt.mcp.server.utils.protection.MetadataFactsReader;
 
 /** Which infobases may show their data to the AI: the protection switch and a tick for each infobase. */
-public class InfobasesTab
+public class ProtectionTab
 {
     private static final int TEXT_WIDTH = 480;
 
     private final Composite composite;
-    private InfobasesTabModel model;
+    private ProtectionTabModel model;
 
     private Button enabledCheck;
     private Table table;
@@ -50,9 +52,9 @@ public class InfobasesTab
     private Button unmarkButton;
     private Label statusLabel;
 
-    public InfobasesTab(Composite parent)
+    public ProtectionTab(Composite parent)
     {
-        model = new InfobasesTabModel(InfobaseProtection.current());
+        model = new ProtectionTabModel(InfobaseProtection.current());
         composite = new Composite(parent, SWT.NONE);
         composite.setLayout(new GridLayout(2, false));
         createSwitch();
@@ -71,7 +73,7 @@ public class InfobasesTab
     private void createSwitch()
     {
         enabledCheck = new Button(composite, SWT.CHECK);
-        enabledCheck.setText(Messages.InfobasesTab_Enabled);
+        enabledCheck.setText(Messages.ProtectionTab_Enabled);
         enabledCheck.setLayoutData(new GridData(SWT.LEFT, SWT.CENTER, false, false, 2, 1));
         enabledCheck.addListener(SWT.Selection, event -> {
             model.setEnabled(enabledCheck.getSelection());
@@ -88,10 +90,10 @@ public class InfobasesTab
         data.heightHint = 180;
         data.widthHint = TEXT_WIDTH;
         table.setLayoutData(data);
-        createColumn(Messages.InfobasesTab_ColumnInfobase, 190);
-        createColumn(Messages.InfobasesTab_ColumnState, 240);
-        createColumn(Messages.InfobasesTab_ColumnProjects, 120);
-        createColumn(Messages.InfobasesTab_ColumnLocation, 300);
+        createColumn(Messages.ProtectionTab_ColumnInfobase, 190);
+        createColumn(Messages.ProtectionTab_ColumnState, 240);
+        createColumn(Messages.ProtectionTab_ColumnProjects, 120);
+        createColumn(Messages.ProtectionTab_ColumnLocation, 300);
         table.addListener(SWT.Selection, event -> {
             if (event.detail == SWT.CHECK)
             {
@@ -118,23 +120,43 @@ public class InfobasesTab
         layout.marginHeight = 0;
         buttons.setLayout(layout);
         buttons.setLayoutData(new GridData(SWT.FILL, SWT.TOP, false, false));
-        markButton = createButton(buttons, Messages.InfobasesTab_Mark, row -> {
+        markButton = createButton(buttons, Messages.ProtectionTab_Mark, row -> {
             if (MarkDialog.confirmed(composite.getShell(), row))
             {
                 model.setAnonymizedAt(row.address(), OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString());
             }
         });
-        unmarkButton = createButton(buttons, Messages.InfobasesTab_Unmark,
+        unmarkButton = createButton(buttons, Messages.ProtectionTab_Unmark,
             row -> model.setAnonymizedAt(row.address(), null));
+        Button rulesButton = new Button(buttons, SWT.PUSH);
+        rulesButton.setText(Messages.ProtectionTab_Rules);
+        rulesButton.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        rulesButton.addListener(SWT.Selection, event -> openRules());
     }
 
-    private Button createButton(Composite parent, String text, Consumer<InfobasesTabModel.Row> action)
+    /** The rules are saved by their own window: they are long, and they do not depend on the ticks here. */
+    private void openRules()
+    {
+        List<String> configurations = MetadataFactsReader.configurations();
+        if (configurations.isEmpty())
+        {
+            MessageDialog.openInformation(composite.getShell(), Messages.RulesDialog_Title,
+                Messages.ProtectionTab_NoConfiguration);
+            return;
+        }
+        ProtectionTabModel.Row row = selected();
+        String project = row == null || row.projects().isEmpty() ? null
+            : MetadataFactsReader.configurationOf(row.projects().get(0));
+        new RulesDialog(composite.getShell(), configurations, project).open();
+    }
+
+    private Button createButton(Composite parent, String text, Consumer<ProtectionTabModel.Row> action)
     {
         Button button = new Button(parent, SWT.PUSH);
         button.setText(text);
         button.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         button.addListener(SWT.Selection, event -> {
-            InfobasesTabModel.Row row = selected();
+            ProtectionTabModel.Row row = selected();
             if (row != null)
             {
                 action.accept(row);
@@ -146,9 +168,9 @@ public class InfobasesTab
 
     private void createNotes()
     {
-        createNote(Messages.InfobasesTab_Description);
-        createNote(Messages.InfobasesTab_Limits);
-        statusLabel = createNote(Messages.InfobasesTab_Loading);
+        createNote(Messages.ProtectionTab_Description);
+        createNote(Messages.ProtectionTab_Limits);
+        statusLabel = createNote(Messages.ProtectionTab_Loading);
     }
 
     private Label createNote(String text)
@@ -165,7 +187,7 @@ public class InfobasesTab
     private void findInfobases()
     {
         Display display = composite.getDisplay();
-        Job job = new Job(Messages.InfobasesTab_Loading)
+        Job job = new Job(Messages.ProtectionTab_Loading)
         {
             @Override
             protected IStatus run(IProgressMonitor monitor)
@@ -189,8 +211,8 @@ public class InfobasesTab
             return;
         }
         model.add(listing.infobases());
-        String status = listing.infobases().isEmpty() ? Messages.InfobasesTab_Empty : ""; //$NON-NLS-1$
-        statusLabel.setText(listing.complete() ? status : Messages.InfobasesTab_Incomplete);
+        String status = listing.infobases().isEmpty() ? Messages.ProtectionTab_Empty : ""; //$NON-NLS-1$
+        statusLabel.setText(listing.complete() ? status : Messages.ProtectionTab_Incomplete);
         statusLabel.setVisible(!statusLabel.getText().isEmpty());
         ((GridData)statusLabel.getLayoutData()).exclude = !statusLabel.getVisible();
         refresh();
@@ -199,17 +221,17 @@ public class InfobasesTab
 
     private void refresh()
     {
-        InfobasesTabModel.Row selected = selected();
+        ProtectionTabModel.Row selected = selected();
         enabledCheck.setSelection(model.isEnabled());
         table.setRedraw(false);
         table.removeAll();
-        for (InfobasesTabModel.Row row : model.rows())
+        for (ProtectionTabModel.Row row : model.rows())
         {
             TableItem item = new TableItem(table, SWT.NONE);
             item.setData(row);
             item.setChecked(row.checked());
             item.setText(new String[] {row.name(), state(row), String.join(", ", row.projects()), location(row)}); //$NON-NLS-1$
-            if (model.isEnabled() && InfobasesTabModel.access(row) == Access.BLOCKED)
+            if (model.isEnabled() && ProtectionTabModel.access(row) == Access.BLOCKED)
             {
                 item.setForeground(1, table.getDisplay().getSystemColor(SWT.COLOR_DARK_RED));
             }
@@ -225,30 +247,30 @@ public class InfobasesTab
 
     private void updateButtons()
     {
-        InfobasesTabModel.Row row = selected();
+        ProtectionTabModel.Row row = selected();
         boolean usable = model.isEnabled() && row != null;
         markButton.setEnabled(usable && row.checked() && row.anonymizedAt() == null);
         unmarkButton.setEnabled(usable && row.anonymizedAt() != null);
     }
 
-    private InfobasesTabModel.Row selected()
+    private ProtectionTabModel.Row selected()
     {
         TableItem[] items = table.getSelection();
         return items.length == 0 ? null : row(items[0]);
     }
 
-    private static InfobasesTabModel.Row row(TableItem item)
+    private static ProtectionTabModel.Row row(TableItem item)
     {
-        return (InfobasesTabModel.Row)item.getData();
+        return (ProtectionTabModel.Row)item.getData();
     }
 
-    private static String state(InfobasesTabModel.Row row)
+    private static String state(ProtectionTabModel.Row row)
     {
-        return switch (InfobasesTabModel.access(row))
+        return switch (ProtectionTabModel.access(row))
         {
-            case OPEN -> Messages.InfobasesTab_StateOpen;
-            case BLOCKED -> Messages.InfobasesTab_StateBlocked;
-            case ANONYMIZED -> NLS.bind(Messages.InfobasesTab_StateAnonymized, date(row.anonymizedAt()));
+            case OPEN -> Messages.ProtectionTab_StateOpen;
+            case BLOCKED -> Messages.ProtectionTab_StateBlocked;
+            case ANONYMIZED -> NLS.bind(Messages.ProtectionTab_StateAnonymized, date(row.anonymizedAt()));
         };
     }
 
@@ -265,7 +287,7 @@ public class InfobasesTab
     }
 
     /** The address without the word that tells its kind. */
-    private static String location(InfobasesTabModel.Row row)
+    private static String location(ProtectionTabModel.Row row)
     {
         return row.address().substring(row.address().indexOf(':') + 1);
     }
@@ -274,7 +296,7 @@ public class InfobasesTab
     public void performOk()
     {
         model.toProtection().save(PluginState.current().getPreferenceStore());
-        model = new InfobasesTabModel(InfobaseProtection.current());
+        model = new ProtectionTabModel(InfobaseProtection.current());
         findInfobases();
     }
 
@@ -290,14 +312,14 @@ public class InfobasesTab
     {
         private Button confirm;
 
-        private MarkDialog(Shell parent, InfobasesTabModel.Row row)
+        private MarkDialog(Shell parent, ProtectionTabModel.Row row)
         {
-            super(parent, Messages.InfobasesTab_MarkTitle, null,
-                NLS.bind(Messages.InfobasesTab_MarkQuestion, row.name(), location(row)), WARNING, 1,
+            super(parent, Messages.ProtectionTab_MarkTitle, null,
+                NLS.bind(Messages.ProtectionTab_MarkQuestion, row.name(), location(row)), WARNING, 1,
                 IDialogConstants.OK_LABEL, IDialogConstants.CANCEL_LABEL);
         }
 
-        static boolean confirmed(Shell parent, InfobasesTabModel.Row row)
+        static boolean confirmed(Shell parent, ProtectionTabModel.Row row)
         {
             return new MarkDialog(parent, row).open() == Window.OK;
         }
@@ -314,7 +336,7 @@ public class InfobasesTab
         protected Control createCustomArea(Composite parent)
         {
             confirm = new Button(parent, SWT.CHECK);
-            confirm.setText(Messages.InfobasesTab_MarkConfirm);
+            confirm.setText(Messages.ProtectionTab_MarkConfirm);
             confirm.addListener(SWT.Selection, event -> getButton(0).setEnabled(confirm.getSelection()));
             return confirm;
         }

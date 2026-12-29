@@ -17,14 +17,14 @@ import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Access;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Entry;
 
-public class InfobasesTabModelTest
+public class ProtectionTabModelTest
 {
     private static final Infobase FOUND = new Infobase("file:a", "A", List.of("P"));
 
     @Test
     public void turningTheModeOnLeavesTheTicksToTheUser()
     {
-        InfobasesTabModel model = new InfobasesTabModel(new InfobaseProtection(false, Map.of()));
+        ProtectionTabModel model = new ProtectionTabModel(new InfobaseProtection(false, Map.of()));
         model.setEnabled(true);
         model.add(List.of(FOUND));
         assertFalse(model.rows().get(0).checked());
@@ -34,7 +34,7 @@ public class InfobasesTabModelTest
     @Test
     public void anInfobaseAddedLaterIsTicked()
     {
-        InfobasesTabModel model = new InfobasesTabModel(new InfobaseProtection(true, Map.of()));
+        ProtectionTabModel model = new ProtectionTabModel(new InfobaseProtection(true, Map.of()));
         model.add(List.of(FOUND));
         assertTrue(model.rows().get(0).checked());
         assertEquals(Access.BLOCKED, model.toProtection().accessTo("file:a"));
@@ -43,7 +43,7 @@ public class InfobasesTabModelTest
     @Test
     public void savedChoicesSurviveALaterListing()
     {
-        InfobasesTabModel model = new InfobasesTabModel(new InfobaseProtection(true,
+        ProtectionTabModel model = new ProtectionTabModel(new InfobaseProtection(true,
             Map.of("file:a", new Entry("Old name", false, null), "file:z", new Entry("Closed", true, "t"))));
         model.add(List.of(FOUND));
         assertEquals("A", model.rows().get(0).name());
@@ -55,13 +55,13 @@ public class InfobasesTabModelTest
     @Test
     public void theMarkCanBeSetAndRemoved()
     {
-        InfobasesTabModel model = new InfobasesTabModel(new InfobaseProtection(true, Map.of()));
+        ProtectionTabModel model = new ProtectionTabModel(new InfobaseProtection(true, Map.of()));
         model.add(List.of(FOUND));
         model.setAnonymizedAt("file:a", "t");
-        assertEquals(Access.ANONYMIZED, InfobasesTabModel.access(model.rows().get(0)));
+        assertEquals(Access.ANONYMIZED, ProtectionTabModel.access(model.rows().get(0)));
         model.setAnonymizedAt("file:a", null);
         assertNull(model.rows().get(0).anonymizedAt());
         model.setChecked("file:a", false);
-        assertEquals(Access.OPEN, InfobasesTabModel.access(model.rows().get(0)));
+        assertEquals(Access.OPEN, ProtectionTabModel.access(model.rows().get(0)));
     }
 }

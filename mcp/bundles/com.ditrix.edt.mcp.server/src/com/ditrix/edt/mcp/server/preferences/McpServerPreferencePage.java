@@ -30,16 +30,16 @@ import com.ditrix.edt.mcp.server.protocol.McpConstants;
 /**
  * MCP Server preference page with tabbed layout.
  * Tab 1: General - connection, safety, updates and advanced settings
- * Tab 2: Tools - tree of tool groups with enable/disable, description, and parameter settings
- * Tab 3: Infobases - which infobases may show their data to the AI
- * Tab 4: History - request/response history recorder + file-log settings
- * Tab 5: Skills - the served workflow skills, read-only
+ * Tab 2: Protection - which infobases may show their data to the AI, and the rules of their anonymization
+ * Tab 3: Tools - tree of tool groups with enable/disable, description, and parameter settings
+ * Tab 4: Skills - the served workflow skills, read-only
+ * Tab 5: History - request/response history recorder + file-log settings
  */
 public class McpServerPreferencePage extends PreferencePage implements IWorkbenchPreferencePage
 {
     private GeneralTab generalTab;
     private ToolsTab toolsTab;
-    private InfobasesTab infobasesTab;
+    private ProtectionTab protectionTab;
     private HistoryTab historyTab;
     private SkillsTab skillsTab;
 
@@ -76,7 +76,13 @@ public class McpServerPreferencePage extends PreferencePage implements IWorkbenc
         generalTab = new GeneralTab(tabFolder);
         generalItem.setControl(generalTab.getControl());
 
-        // Tab 2: Tools
+        // Tab 2: Protection
+        CTabItem protectionItem = new CTabItem(tabFolder, SWT.NONE);
+        protectionItem.setText(Messages.McpServerPreferencePage_TabProtection);
+        protectionTab = new ProtectionTab(tabFolder);
+        protectionItem.setControl(protectionTab.getControl());
+
+        // Tab 3: Tools
         CTabItem toolsItem = new CTabItem(tabFolder, SWT.NONE);
         toolsItem.setText(Messages.McpServerPreferencePage_TabTools);
         toolsTab = new ToolsTab(tabFolder);
@@ -85,23 +91,17 @@ public class McpServerPreferencePage extends PreferencePage implements IWorkbenc
         toolsTab.setGeneralTab(generalTab);
         toolsItem.setControl(toolsTab.getControl());
 
-        // Tab 3: Infobases
-        CTabItem infobasesItem = new CTabItem(tabFolder, SWT.NONE);
-        infobasesItem.setText(Messages.McpServerPreferencePage_TabInfobases);
-        infobasesTab = new InfobasesTab(tabFolder);
-        infobasesItem.setControl(infobasesTab.getControl());
-
-        // Tab 4: History
-        CTabItem historyItem = new CTabItem(tabFolder, SWT.NONE);
-        historyItem.setText(Messages.McpServerPreferencePage_TabHistory);
-        historyTab = new HistoryTab(tabFolder);
-        historyItem.setControl(historyTab.getControl());
-
-        // Tab 5: Skills (read-only)
+        // Tab 4: Skills (read-only)
         CTabItem skillsItem = new CTabItem(tabFolder, SWT.NONE);
         skillsItem.setText(Messages.McpServerPreferencePage_TabSkills);
         skillsTab = new SkillsTab(tabFolder);
         skillsItem.setControl(skillsTab.getControl());
+
+        // Tab 5: History
+        CTabItem historyItem = new CTabItem(tabFolder, SWT.NONE);
+        historyItem.setText(Messages.McpServerPreferencePage_TabHistory);
+        historyTab = new HistoryTab(tabFolder);
+        historyItem.setControl(historyTab.getControl());
 
         // Select the first tab
         tabFolder.setSelection(0);
@@ -122,7 +122,7 @@ public class McpServerPreferencePage extends PreferencePage implements IWorkbenc
 
         generalTab.performOk();
         toolsTab.performOk();
-        infobasesTab.performOk();
+        protectionTab.performOk();
         historyTab.performOk();
 
         // If tool enablement changed and server is running, restart to apply
@@ -157,7 +157,7 @@ public class McpServerPreferencePage extends PreferencePage implements IWorkbenc
     {
         generalTab.performDefaults();
         toolsTab.performDefaults();
-        infobasesTab.performDefaults();
+        protectionTab.performDefaults();
         historyTab.performDefaults();
         super.performDefaults();
     }

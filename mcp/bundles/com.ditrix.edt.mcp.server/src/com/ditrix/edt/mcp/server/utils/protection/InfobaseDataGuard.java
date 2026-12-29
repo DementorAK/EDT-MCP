@@ -26,7 +26,7 @@ import com.e1c.g5.dt.applications.IApplication;
 public final class InfobaseDataGuard
 {
     /** Where the user decides; the same words as on the page. */
-    static final String WHERE = "Window > Preferences > AIDA MCP > Infobases"; //$NON-NLS-1$
+    static final String WHERE = "Window > Preferences > AIDA MCP > Protection"; //$NON-NLS-1$
 
     private InfobaseDataGuard()
     {

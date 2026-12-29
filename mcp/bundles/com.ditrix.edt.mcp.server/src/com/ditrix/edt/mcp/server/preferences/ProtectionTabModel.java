@@ -12,8 +12,8 @@ import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Access;
 import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection.Entry;
 
-/** The choices on the Infobases tab before Apply: the saved ones, completed with the infobases EDT knows now. */
-final class InfobasesTabModel
+/** The choices on the Protection tab before Apply: the saved ones, completed with the infobases EDT knows now. */
+final class ProtectionTabModel
 {
     /** One row of the table. */
     record Row(String address, String name, List<String> projects, boolean checked, String anonymizedAt)
@@ -24,7 +24,7 @@ final class InfobasesTabModel
     private final boolean savedEnabled;
     private boolean enabled;
 
-    InfobasesTabModel(InfobaseProtection saved)
+    ProtectionTabModel(InfobaseProtection saved)
     {
         savedEnabled = saved.enabled();
         enabled = saved.enabled();

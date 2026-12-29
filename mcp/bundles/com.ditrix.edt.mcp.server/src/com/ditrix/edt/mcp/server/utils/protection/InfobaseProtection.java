@@ -16,7 +16,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
- * Which infobases may show their data to an MCP client: the user's choice from the Infobases tab of the preferences.
+ * Which infobases may show their data to an MCP client: the user's choice from the Protection tab of the preferences.
  *
  * <p>With the mode on, an infobase is readable when the user unticked it or marked it as anonymized. An infobase the
  * settings do not know, or one that could not be determined, is closed: a new infobase must not leak before the user
