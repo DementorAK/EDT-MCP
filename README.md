@@ -20,6 +20,7 @@ The plugin ships both local stdio and HTTP transports; choose the setup your cli
 - Work in a running 1C client as a user does: read forms, fill in fields, press buttons, take screenshots.
 - Debug and profile.
 - Compare configurations against git revisions.
+- [Keep personal data of an infobase from the AI](docs/anonymization.md): anonymize the infobase once by your own rules.
 - Choose tool presets and reveal toolsets on demand.
 
 ## Requirements
@@ -167,7 +168,8 @@ Treat connected clients as trusted: tools can edit files, update databases and e
 Windowed EDT asks for human consent before gated destructive operations by default; the dialog waits 45 s,
 below common client timeouts ([request timeouts](docs/clients.md#request-timeouts)).
 **Explicit stdio `-headless` allows everything:** per-tool disabling, read-only presets and the consent window do not apply.
-Preview/confirm steps and tool preconditions still apply. See the [security and trust model](docs/security.md).
+Preview/confirm steps and tool preconditions still apply.
+Tools return the data of an infobase as it is until you turn on [protection of infobase data](docs/anonymization.md). See the [security and trust model](docs/security.md).
 
 **Locations outside a project go through named Allowed roots.** In windowed EDT pass
 `<root>/<relative path>`, not an absolute path; `get_server_status` lists the root names. Headless EDT accepts any

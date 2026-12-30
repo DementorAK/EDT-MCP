@@ -49,9 +49,12 @@ EDT instances. Build jobs produce executable plugins and update sites.
 A client that can write code and launch the application can run that code.
 Tools that read an infobase return its data unmasked, so the AI service receives
 it. Use an infobase whose data may leave the machine.
-Protection of infobase data closes the infobases the user ticks until the user marks
-them as anonymized. It is off by default, covers the tools of this server only, and
-does not check the mark: a client that can also run commands reads infobase files directly.
+[Protection of infobase data](anonymization.md) closes the infobases the user ticks until they
+are anonymized. It is off by default and covers the tools of this server only: a client that can
+also run commands reads infobase files directly, and code it writes and launches can export data.
+The mark says that the user's rules were applied, not that no personal data is left.
+Loading other data is noticed by the event log of a file infobase and by control references;
+the event log alone can be read before the references are compared.
 Database updates and arbitrary BSL evaluation during debugging have no consent
 dialog. Windowed consent applies to selected operations only. A headless host
 cannot ask a human. Disable capabilities that clients must never exercise.

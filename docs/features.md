@@ -26,4 +26,5 @@
 - ⚡ **Interruptible Operations** - Cancel long-running operations and send signals to AI agent
 - ✏️ **Metadata Refactoring** - Create objects/members and generate supported forms; rename resolved references across BSL and metadata; preview deletions and their cleanup scope. Container-only form/XDTO deletes have no cross-object cascade
 - 🧭 **Command Interface** - Read and edit a subsystem section's (or the main section's) command interface: command visibility, common and per role, placement into panel groups, and order within a group
+- 🛡️ **Protection of infobase data** - Keep an infobase closed to the AI until you have anonymized it by your rules, once and in the infobase itself: [how](anonymization.md)
 - 🛠️ **Tool Management** - Enable/disable tools by section, presets (All Tools, Standard, Read Only), per-tool parameter defaults

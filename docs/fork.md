@@ -45,32 +45,13 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | 1.4.2 | Anonymization of an infobase by its rules: the **Anonymize** button on the **Protection** tab. The user confirms in a window that names the infobase; an AI cannot start it. A 1C client runs an external data processor, so nothing is added to the infobase. It changes only the fields with a rule, deletes their data history and the event log and, unless the user unticks it, the changes registered for exchange. The infobase is marked as anonymized only when all of it succeeded |
 | 1.4.3 | A check that an infobase marked as anonymized still has the anonymized data. On every read the server compares the start of the event log of a file infobase with the start saved with the mark. Before the first read of each started client a short 1C client compares one reference of each anonymized type with its saved text; a mark set by hand has no such references. When other data is found, the mark is gone and the data is closed. For a protected infobase without the mark, the text of the platform about a failed database update is hidden from the AI and stays in the EDT Error Log. The anonymization also clears the full-text search index |
 | 1.4.4 | The draft of the rules no longer uses lists of words: configurations are written in many languages. The user marks the catalogs with people and companies (**People and companies...** in the rules window), and the draft follows the types: the marked catalogs, the catalogs subordinate to them and the information registers kept by a reference to them get rules. Texts next to a reference in other objects are listed as related fields without a rule. The user can choose whose number a text takes. An infobase marked by hand (**Already anonymized...**) gets control references too when its configuration has saved rules |
-| 1.4 (planned) | Anonymization of connected infobases: see [below](#planned-for-14) |
+| 1.4.5 | Documentation of version 1.4: [Protection of infobase data](anonymization.md). The message for a configuration without saved rules says to mark the catalogs first |
 
 The third number grows by one with every meaningful commit, in that same commit. A release takes the number its sources have
 reached, so released numbers may skip some.
 
 The version in the sources is the version being developed, and a local build carries it. The release workflow sets the
 same number from the tag `vMAJOR.MINOR.PATCH`.
-
-### Planned for 1.4
-
-The Privacy section of the original masks data on the way to the AI. Version 1.2 removed it, so **until 1.4 the tools return
-the data of an infobase as it is**. Version 1.4 is to anonymize a connected infobase once instead:
-
-- **A mark on the infobase.** The description of a connected infobase stores whether it is anonymized, and the tool that
-  describes the infobase returns this mark.
-- **Strict mode.** With it on, an infobase without the mark is closed to debugging, screenshots, the event log and every other
-  way for confidential data to reach the AI. The answer names the anonymization to run first.
-- **Control references.** Anonymization returns one reference for each metadata type. Before each read of data the server checks
-  that these references still have anonymized presentations. If they do not, for example after a fresh copy of the
-  production infobase was loaded, the infobase is closed to reading.
-- **Rules in the preferences.** Rules for each metadata type of a configuration, shared by its infobases; the state of each
-  infobase; a list of infobases excluded from the check, such as test and service ones.
-- **A clear warning.** Anonymization cannot be undone. A large red warning and an explicit confirmation by a person come first.
-- **Nothing left in the infobase.** The work is done by an external data processor, which the user allows at its first run. The
-  alternative is running code through the debugger.
-- **The event log is cleared**, because it keeps the original names.
 
 ## What the fork keeps from the original
 
