@@ -8,6 +8,7 @@ package com.ditrix.edt.mcp.server.tools.compare;
 
 import static com.ditrix.edt.mcp.server.tools.compare.ComparisonErrors.messageOf;
 import static com.ditrix.edt.mcp.server.tools.compare.ComparisonGitPaths.gitSidePaths;
+import static com.ditrix.edt.mcp.server.tools.compare.ComparisonGitPaths.requireProjectInRevision;
 
 import java.util.Collections;
 
@@ -228,13 +229,16 @@ final class ComparisonLaunch
 
         GitSidePaths sides = gitSidePaths(request.getProjectName(),
             project.getLocation().toFile().toPath(), other.workTree(), ancestor.workTree());
+        GitComparisonDataSourceDescriptor otherSide = new GitComparisonDataSourceDescriptor(
+            sides.otherWorkTree(), other.commitId(), sides.projectPath());
+        requireProjectInRevision(request.getProjectName(), "otherRevision", other.requested(), //$NON-NLS-1$
+            otherSide.getProjectName());
+        GitComparisonDataSourceDescriptor ancestorSide = new GitComparisonDataSourceDescriptor(
+            sides.ancestorWorkTree(), ancestor.commitId(), sides.projectPath());
+        requireProjectInRevision(request.getProjectName(), "ancestorRevision", ancestor.requested(), //$NON-NLS-1$
+            ancestorSide.getProjectName());
         ComparisonProcessHandle handle = new ComparisonProcessHandle(
-            new V8ProjectComparisonDataSourceDescriptor(v8Project),
-            new GitComparisonDataSourceDescriptor(sides.otherWorkTree(), other.commitId(),
-                sides.projectPath()),
-            new GitComparisonDataSourceDescriptor(sides.ancestorWorkTree(), ancestor.commitId(),
-                sides.projectPath()),
-            scope);
+            new V8ProjectComparisonDataSourceDescriptor(v8Project), otherSide, ancestorSide, scope);
 
         ComparisonProcessSettings settings = settingsFor(scope);
         if (request.getMergeRulesFile() != null)

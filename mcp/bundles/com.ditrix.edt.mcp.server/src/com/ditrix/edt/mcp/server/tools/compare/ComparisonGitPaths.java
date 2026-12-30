@@ -172,6 +172,34 @@ final class ComparisonGitPaths
             + "--show-toplevel'."); //$NON-NLS-1$
     }
 
+    /**
+     * Refuses a launch whose revision does not hold the project's readable {@code .project} file.
+     * <p>
+     * EDT names the temporary project of a git side by that file and answers an empty name when it
+     * cannot read one. Starting such a side fails inside EDT and leaves a model transaction open, so
+     * the next comparison waits for it forever and every other model read, the UI thread's included,
+     * waits behind that one (seen on EDT 2026.2.2). It has to be refused before EDT is reached.
+     *
+     * @param projectName the project name, for the message
+     * @param parameter the parameter that named the revision
+     * @param revision the revision as the caller wrote it
+     * @param nameInRevision the project name EDT read from the revision, may be {@code null}
+     * @throws ComparisonException when EDT read no name
+     */
+    static void requireProjectInRevision(String projectName, String parameter, String revision,
+        String nameInRevision) throws ComparisonException
+    {
+        if (nameInRevision != null && !nameInRevision.isBlank())
+        {
+            return;
+        }
+        throw new ComparisonException(parameter + " '" + revision //$NON-NLS-1$
+            + "' has no readable .project file for project '" + projectName //$NON-NLS-1$
+            + "', and EDT cannot compare with a revision without it. Nothing was started. The project " //$NON-NLS-1$
+            + "may have been added or moved after that revision, or .project may not be under " //$NON-NLS-1$
+            + "version control (check .gitignore). Pass a revision that contains the file."); //$NON-NLS-1$
+    }
+
     /** The canonical paths one launch hands to the platform's two git data sources. */
     static final class GitSidePaths
     {
