@@ -20,6 +20,9 @@ through the tools, do not read or edit the project's files unless the user says 
 task, stop and offer the user an issue in this repository with the calls, answers and versions. It also names
 `get_tool_guide` for a tool's full parameters. Whether a client shows it to the model depends on the client.
 
+The server introduces itself as `aida-mcp`, title **AIDA MCP**. Many clients show the name from their own settings instead:
+an old entry named `EDT MCP Server` keeps that name until you rename it.
+
 ## VS Code / GitHub Copilot
 
 Create `.vscode/mcp.json`:

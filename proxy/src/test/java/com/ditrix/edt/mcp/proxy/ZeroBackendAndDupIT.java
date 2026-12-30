@@ -89,7 +89,7 @@ public class ZeroBackendAndDupIT
         assertNotNull("initialize must succeed with zero backends: " + init, initResult); //$NON-NLS-1$
         assertEquals("initialize must echo the client's protocolVersion", //$NON-NLS-1$
             McpTestClient.PROTOCOL_VERSION, initResult.get("protocolVersion").getAsString()); //$NON-NLS-1$
-        assertEquals("serverInfo must identify the proxy", "edt-mcp-proxy", //$NON-NLS-1$ //$NON-NLS-2$
+        assertEquals("serverInfo must identify the proxy", "aida-mcp-proxy", //$NON-NLS-1$ //$NON-NLS-2$
             initResult.getAsJsonObject("serverInfo").get("name").getAsString()); //$NON-NLS-1$ //$NON-NLS-2$
         assertEquals("initialize must carry the plugin's working rules", McpWire.SERVER_INSTRUCTIONS, //$NON-NLS-1$
             initResult.get(McpWire.KEY_INSTRUCTIONS).getAsString());

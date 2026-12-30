@@ -47,6 +47,7 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | 1.4.4 | The draft of the rules no longer uses lists of words: configurations are written in many languages. The user marks the catalogs with people and companies (**People and companies...** in the rules window), and the draft follows the types: the marked catalogs, the catalogs subordinate to them and the information registers kept by a reference to them get rules. Texts next to a reference in other objects are listed as related fields without a rule. The user can choose whose number a text takes. An infobase marked by hand (**Already anonymized...**) gets control references too when its configuration has saved rules |
 | 1.4.5 | Documentation of version 1.4: [Protection of infobase data](anonymization.md). The message for a configuration without saved rules says to mark the catalogs first |
 | 1.4.6 | `compare_configurations` refuses a revision without the project's `.project` file. Before, such a comparison failed and the next one hung EDT |
+| 1.4.7 | The server tells a client its new name: `aida-mcp` with the title **AIDA MCP**, before `edt-mcp-server`; the Multi-EDT proxy is `aida-mcp-proxy` with the title **AIDA MCP Proxy**. The server instructions name AIDA MCP too. Client settings do not change |
 
 The third number grows by one with every meaningful commit, in that same commit. A release takes the number its sources have
 reached, so released numbers may skip some.

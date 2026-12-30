@@ -32,7 +32,9 @@ public class McpConstantsTest
     @Test
     public void testServerName()
     {
-        assertEquals("edt-mcp-server", McpConstants.SERVER_NAME);
+        assertEquals("aida-mcp", McpConstants.SERVER_NAME);
+        assertEquals("AIDA MCP", McpConstants.SERVER_TITLE);
+        assertTrue(McpConstants.SERVER_INSTRUCTIONS.contains(McpConstants.SERVER_TITLE));
     }
 
     @Test
