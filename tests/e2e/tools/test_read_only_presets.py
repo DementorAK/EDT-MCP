@@ -58,3 +58,21 @@ def test_read_only_presets_keep_the_existing_analysis_tool_annotations():
             raise AssertionError("%s changed its readOnlyHint (expected %r): %r"
                                  % (name, read_only_hint, annotations))
     assert_no_diff("listing the retained analysis tools must not change the fixture")
+
+
+@e2e_test(tool="_tools_list_read_only_presets", kind="read")
+def test_every_read_only_tool_states_the_hints_a_read_only_client_checks():
+    """MCP defaults an absent destructiveHint and openWorldHint to true, so both must be on the wire."""
+    expected = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True,
+                "openWorldHint": False}
+    read_only = {name: tool["annotations"] for name, tool in _tools_by_name().items()
+                 if (tool.get("annotations") or {}).get("readOnlyHint") is True}
+    prefixed = [name for name in _tools_by_name() if name.startswith(("get_", "list_"))]
+    missing = sorted(set(prefixed) - read_only.keys())
+    if not prefixed or missing:
+        raise AssertionError("get_* / list_* tools without readOnlyHint=true: %r" % missing)
+    incomplete = {name: hints for name, hints in read_only.items()
+                  if any(hints.get(key) is not value for key, value in expected.items())}
+    if incomplete:
+        raise AssertionError("read-only tools with incomplete hints: %r" % incomplete)
+    assert_no_diff("listing the tools must not change the fixture")

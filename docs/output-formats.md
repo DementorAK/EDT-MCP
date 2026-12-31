@@ -107,10 +107,10 @@ Every tool in the `tools/list` response carries an `annotations` object with the
 |------|---------|----------|
 | `readOnlyHint` | The tool does not modify the workspace | `true` for `get_*` / `list_*` / `read_*` / `search_*` / `find_*` / `validate_*` and for `go_to_definition`, `debug_status`, `wait_for_break`; `false` for write and destructive tools |
 | `idempotentHint` | Repeating the call has no additional effect | `true` for the read-only tools above |
-| `destructiveHint` | The tool may perform a destructive or irreversible update | `true` for tools such as `delete_metadata`, `update_database`, `infobase_sessions`, `rename_metadata_object`, `delete_project`, and `cancel_job` |
+| `destructiveHint` | The tool may perform a destructive or irreversible update | `true` for tools such as `delete_metadata`, `update_database`, `infobase_sessions`, `rename_metadata_object`, `delete_project`, and `cancel_job`; `false` for the read-only tools and for writes that are not destructive |
 | `openWorldHint` | The tool interacts with an external/open world | `true` for `git` (`push` / `pull` / `fetch` reach a remote); `false` for the others |
 
-Only hints that apply are emitted; unset hints are omitted from the JSON. Tools that write but are not destructive (for example `write_module_source`, `create_metadata`) carry `readOnlyHint: false` and `destructiveHint: false`.
+A read-only tool states all four hints: MCP treats an absent `destructiveHint` or `openWorldHint` as `true`, so a client in a read-only mode would refuse the tool. A tool that both reads and writes (for example `dcs` or `template_content`) carries the hints of its write part. A write tool may omit `idempotentHint`. Tools that write but are not destructive (for example `write_module_source`, `create_metadata`) carry `readOnlyHint: false` and `destructiveHint: false`.
 
 </details>
 

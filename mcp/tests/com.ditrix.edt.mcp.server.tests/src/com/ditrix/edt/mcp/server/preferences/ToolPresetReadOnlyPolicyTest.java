@@ -135,6 +135,34 @@ public class ToolPresetReadOnlyPolicyTest
         }
     }
 
+    /**
+     * A client in a read-only mode admits a tool by all four hints. MCP defaults an absent
+     * destructiveHint and openWorldHint to true, so a read tool has to state both.
+     */
+    @Test
+    public void testEveryReadOnlyToolStatesAllHintsAReadOnlyClientChecks()
+    {
+        List<String> violators = new ArrayList<>();
+        int readOnly = 0;
+        for (IMcpTool tool : registry.getAllTools())
+        {
+            ToolAnnotations annotations = effectiveAnnotations(tool);
+            if (!Boolean.TRUE.equals(annotations.getReadOnlyHint()))
+            {
+                continue;
+            }
+            readOnly++;
+            if (!Boolean.FALSE.equals(annotations.getDestructiveHint())
+                || !Boolean.FALSE.equals(annotations.getOpenWorldHint())
+                || !Boolean.TRUE.equals(annotations.getIdempotentHint()))
+            {
+                violators.add(tool.getName());
+            }
+        }
+        assertTrue("the scan must find the read tools", readOnly > 0);
+        assertTrue("read tools with incomplete hints: " + violators, violators.isEmpty());
+    }
+
     private static ToolAnnotations effectiveAnnotations(IMcpTool tool)
     {
         ToolAnnotations own = tool.getAnnotations();

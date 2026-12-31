@@ -24,8 +24,10 @@ import java.util.Set;
  * operations): {@code destructiveHint=true}, {@code readOnlyHint=false}.</li>
  * <li><b>Read-only</b> (names prefixed {@code get_}/{@code list_}/{@code read_}/
  * {@code search_}/{@code find_}/{@code validate_}, plus the named reads that lack such a
- * prefix): {@code readOnlyHint=true},
- * {@code idempotentHint=true} (re-reading the same state has no side effect).</li>
+ * prefix): {@code readOnlyHint=true}, {@code destructiveHint=false},
+ * {@code idempotentHint=true} (re-reading the same state has no side effect).
+ * {@code destructiveHint} is stated because MCP defaults an absent one to {@code true}, so a client
+ * that admits only non-destructive tools refuses a read that leaves it out.</li>
  * <li><b>Other writes</b> (everything else): {@code readOnlyHint=false},
  * {@code destructiveHint=false} (a non-destructive mutation).</li>
  * </ul>
@@ -112,7 +114,7 @@ public final class ToolAnnotationClassifier
 
         if (isReadOnly(toolName))
         {
-            return new ToolAnnotations(null, Boolean.TRUE, null, Boolean.TRUE, openWorldHint);
+            return new ToolAnnotations(null, Boolean.TRUE, Boolean.FALSE, Boolean.TRUE, openWorldHint);
         }
 
         // Other writes: a non-destructive mutation.

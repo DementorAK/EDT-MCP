@@ -49,6 +49,7 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | 1.4.6 | `compare_configurations` refuses a revision without the project's `.project` file. Before, such a comparison failed and the next one hung EDT |
 | 1.4.7 | The server tells a client its new name: `aida-mcp` with the title **AIDA MCP**, before `edt-mcp-server`; the Multi-EDT proxy is `aida-mcp-proxy` with the title **AIDA MCP Proxy**. The server instructions name AIDA MCP too. Client settings do not change |
 | 1.4.8 | Merge of the original project up to commit [`c438bac9`](https://github.com/DitriXNew/EDT-MCP/commit/c438bac9) (6 commits): the module tools see unsaved text in an editor whose clone was closed; after a `showElement` screenshot the form editor returns to its earlier page on Linux too |
+| 1.5.0 | Every read-only tool states `destructiveHint: false` in `tools/list`. Before, the hint was absent, MCP reads that as `true`, and a client in a read-only mode refused all `get_*`, `list_*` and other reading tools: see [Tool annotations](output-formats.md#tool-annotations) |
 
 The third number grows by one with every meaningful commit, in that same commit. A release takes the number its sources have
 reached, so released numbers may skip some.
