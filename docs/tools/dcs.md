@@ -288,7 +288,7 @@ at `#/items/<index>`. This is distinct from a dynamic-list attribute below that 
 | `upsert` | Create by natural key, append to an ordered collection, or partially update an exact target; omitted members stay unchanged | Required | Required whenever the root already holds a schema, and for every index-addressed target | Schema, settings, dynamic lists, and form conditional appearance |
 | `update` | Modify an existing node only; never create | Required | Required whenever the root already holds a schema | Schema, settings, dynamic lists, and form conditional appearance |
 | `replace` | Authoritative replacement; omitted values reset and omitted collections clear | Required structured body, or `{xml:"..."}` for a bare schema root | Always required | Schema/settings, form conditional appearance, and a dynamic list below `#/listSettings` |
-| `remove` | Remove exactly one addressed node | Must be absent | Always required | Schema/settings, form conditional appearance, and a dynamic list below `#/listSettings` |
+| `remove` | Remove exactly one addressed node | Must be absent | Always required | Schema/settings, form conditional appearance, and a dynamic list: its fields, calculated fields, parameters, and nodes below `#/listSettings` |
 
 For example, ask the target platform for the output-parameter vocabulary before writing:
 
@@ -303,9 +303,12 @@ accepted by the writer. If the platform type description has multiple entries, `
 that writable type rather than an apparent union; for example, `Text` reports `LocalString`.
 Options are paged rows and never return or require a hash.
 
-`replace` and `remove` act on the settings layer. On a dynamic list that means an address below
-`#/listSettings`; the list's own scalars, fields, calculated fields and parameters take `upsert` or
-`update`, and asking them for `replace` is refused rather than quietly treated as an update.
+On a dynamic list `replace` acts only below `#/listSettings`; the list's own scalars, fields,
+calculated fields and parameters take `upsert` or `update`, and asking them for `replace` is refused
+rather than quietly treated as an update. `remove` takes a settings node or exactly one
+`#/fields/<dataPath>`, `#/calculatedFields/<dataPath>` or `#/parameters/<name>`. It is refused while
+another node or the query text still refers to the item. A field is the exception when
+`autoFillAvailableFields` is on: the query still supplies it, so only its stored description goes.
 
 An `update` addressed at an exact schema identity (`#/dataSets/<name>`, `#/dataSources/<name>`,
 `#/parameters/<name>`, `#/calculatedFields/<dataPath>`, `#/totalFields/<dataPath>`,

@@ -5370,6 +5370,10 @@ def test_settings_saved_data_paths():
     assert_contains(_assignable_row(fqn, "settingsSavedData"), '["SavedRows1502.Amount"]')
     refused = put("Other.Amount")
     assert_contains(assert_error(refused), "'settingsSavedData' path 'Other.Amount' must name 'SavedRows1502'")
+    flag = call("modify_metadata", {"projectName": PROJECT, "fqn": fqn,
+                                    "properties": [{"name": "savedData", "value": "SavedRows1502"}]})
+    assert_error_quality(assert_error(flag, "a path given to the boolean flag"), names=["savedData", "SavedRows1502"],
+                         suggests=["true or false", "settingsSavedData"], ctx="a path belongs to settingsSavedData")
     assert paths() == [attr + ".Amount"]
     assert_ok(put([]))
     assert paths() == []

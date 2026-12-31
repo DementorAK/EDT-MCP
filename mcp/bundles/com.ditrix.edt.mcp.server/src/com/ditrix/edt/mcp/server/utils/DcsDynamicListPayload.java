@@ -25,7 +25,7 @@ final class DcsDynamicListPayload
 {
     private DcsDynamicListPayload() {}
 
-    private static final String TYPE_FIELD = "field"; //$NON-NLS-1$
+    static final String TYPE_FIELD = "field"; //$NON-NLS-1$
     private static final String TYPE_PARAMETER = "parameter"; //$NON-NLS-1$
     private static final String TYPE_CALCULATED_FIELD = "calculatedField"; //$NON-NLS-1$
 
@@ -116,7 +116,7 @@ final class DcsDynamicListPayload
             return NormalizeResult.success(normalized);
         }
 
-        private List<String> keys(DynamicListExtInfo current)
+        List<String> keys(DynamicListExtInfo current)
         {
             List<String> result = new ArrayList<>();
             if (TYPE_FIELD.equals(type))
