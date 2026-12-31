@@ -30,6 +30,7 @@ import com.ditrix.edt.mcp.server.utils.DebugSessionRegistry;
 import com.ditrix.edt.mcp.server.utils.LaunchConfigUtils;
 import com.ditrix.edt.mcp.server.utils.StartingLaunches;
 import com.ditrix.edt.mcp.server.utils.clientwindow.ClientWindowRegistry;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
 
 /**
  * Reports active debug launches and their suspend state. If {@code applicationId}
@@ -132,6 +133,11 @@ public class DebugStatusTool implements IMcpTool
                 {
                     return ToolResult.error("Window diagnostics require exactly one active launch for applicationId. "
                         + "Check debug_status and select a unique launch.").toJson();
+                }
+                String refusal = InfobaseDataGuard.refuse(selected);
+                if (refusal != null)
+                {
+                    return refusal;
                 }
                 Map<String, Object> details = ClientWindowRegistry.diagnose(selected, windowId);
                 if (details.get("error") instanceof String error) { return ToolResult.error(error).toJson(); }

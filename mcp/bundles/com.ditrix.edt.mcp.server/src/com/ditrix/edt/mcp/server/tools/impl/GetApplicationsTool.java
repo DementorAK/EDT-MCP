@@ -25,6 +25,8 @@ import com.ditrix.edt.mcp.server.utils.InfobaseAuthDialogSuppressor;
 import com.ditrix.edt.mcp.server.utils.LocationScrubber;
 import com.ditrix.edt.mcp.server.utils.PlatformFailures;
 import com.ditrix.edt.mcp.server.utils.ProjectStateChecker;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseAddress;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection;
 import com.e1c.g5.dt.applications.ApplicationException;
 import com.e1c.g5.dt.applications.ApplicationUpdateState;
 import com.e1c.g5.dt.applications.IApplication;
@@ -47,6 +49,9 @@ public class GetApplicationsTool implements IMcpTool
 
     /** Output key: array of applications (infobases) for the project. */
     private static final String KEY_APPLICATIONS = "applications"; //$NON-NLS-1$
+
+    /** Item key: whether the tools may return data of this infobase. */
+    private static final String KEY_DATA_ACCESS = "dataAccess"; //$NON-NLS-1$
 
     /** Output key: number of applications found. */
     private static final String KEY_COUNT = "count"; //$NON-NLS-1$
@@ -121,7 +126,9 @@ public class GetApplicationsTool implements IMcpTool
         return JsonSchemaBuilder.object()
             .booleanProperty("success", "Whether the operation succeeded", true) //$NON-NLS-1$ //$NON-NLS-2$
             .stringProperty(McpKeys.PROJECT, "EDT project name the applications belong to") //$NON-NLS-1$
-            .objectArrayProperty(KEY_APPLICATIONS, "Applications with id, name, type and updateState. " //$NON-NLS-1$
+            .objectArrayProperty(KEY_APPLICATIONS, "Applications with id, name, type, updateState and dataAccess. " //$NON-NLS-1$
+                + "dataAccess: open or anonymized - the tools return data of the infobase; blocked - they refuse " //$NON-NLS-1$
+                + "until the user anonymizes or excludes it. " //$NON-NLS-1$
                 + "updateState is a cached infobase-equality comparison refreshed asynchronously; " //$NON-NLS-1$
                 + "immediately after update_database it can still show the pre-update value, while " //$NON-NLS-1$
                 + "update_database stateAfter is the authoritative post-update answer. " //$NON-NLS-1$
@@ -386,6 +393,7 @@ public class GetApplicationsTool implements IMcpTool
     {
         UpdateStates updateStates =
             updateStatesBounded(appManager, applications, ApplicationSupport.LOOKUP_TIMEOUT_MS);
+        InfobaseProtection protection = InfobaseProtection.current();
         JsonArray appsArray = new JsonArray();
         for (int i = 0; i < applications.size(); i++)
         {
@@ -402,6 +410,9 @@ public class GetApplicationsTool implements IMcpTool
 
             // Add update state (or say it is unknown — never silently omit it)
             updateStates.mergeInto(appObj, i);
+
+            appObj.addProperty(KEY_DATA_ACCESS, protection.enabled()
+                ? protection.accessTo(InfobaseAddress.of(app)).token() : InfobaseProtection.Access.OPEN.token());
 
             // Add required version if present
             app.getRequiredVersion().ifPresent(version ->

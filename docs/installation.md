@@ -152,7 +152,7 @@ The stdio bootstrap starts EDT when needed on Windows; on Linux it attaches only
 
 ## Configuration
 
-Go to **Window → Preferences → AIDA MCP**. The settings page has General, Tools, History and Skills tabs:
+Go to **Window → Preferences → AIDA MCP**. The settings page has General, Protection, Tools, Skills and History tabs:
 
 > [!NOTE]
 > **Display language.** The settings page is bilingual (Russian / English) and follows the Eclipse/EDT display language — the same `-nl` launch argument (or OS locale) that localizes the rest of EDT. Launch EDT with `-nl ru` for Russian or `-nl en` for English; any other locale falls back to English. The MCP tool surface itself (tool names, descriptions and errors) stays English regardless, as it is the AI wire contract.
@@ -176,6 +176,10 @@ The settings in detail:
 - **Transport status**: An always-visible **stdio: ready/unavailable** line reports the local IPC listener, matching `get_server_status.transports.ipc`. HTTP status stays inside its group. A stdio-only launch shows a note there while HTTP is stopped. The status-bar indicator is green when either listener is serving, and its tooltip reports both transports. Restore Defaults re-enables and reveals HTTP without saving until Apply.
 
 ![AIDA MCP General tab](../img/Settings.png)
+
+### Protection Tab
+
+Keeps the data of chosen infobases from the AI until they are anonymized. It is off by default. The tab lists the infobases of the open projects with their state, and has the buttons for the anonymization, its rules and the mark. See [Protection of infobase data](anonymization.md).
 
 ### Tools Tab
 

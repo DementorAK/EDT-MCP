@@ -15,6 +15,7 @@ import com.ditrix.edt.mcp.server.tools.IMcpTool;
 import com.ditrix.edt.mcp.server.utils.clientui.ClientUi;
 import com.ditrix.edt.mcp.server.utils.clientui.ClientUiAnswers;
 import com.ditrix.edt.mcp.server.utils.clientwindow.RunningClients;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
 
 /** Reads the open windows, form elements and table rows of a running 1C test client. */
 public class GetClientUiTool implements IMcpTool
@@ -117,6 +118,11 @@ public class GetClientUiTool implements IMcpTool
         catch (IllegalStateException e)
         {
             return ToolResult.error(e.getMessage()).toJson();
+        }
+        String refusal = InfobaseDataGuard.refuse(client.launch());
+        if (refusal != null)
+        {
+            return refusal;
         }
         return ClientUiAnswers.run(NAME, client.launch(), "read", arguments, ClientUi.BUDGET_MILLIS); //$NON-NLS-1$
     }

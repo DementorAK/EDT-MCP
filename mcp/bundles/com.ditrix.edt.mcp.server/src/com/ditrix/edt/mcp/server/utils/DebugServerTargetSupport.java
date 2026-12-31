@@ -989,8 +989,14 @@ public final class DebugServerTargetSupport
     /** The id of the application a runtime debug target was started against; null when it has none. */
     public static String applicationIdOf(Object target)
     {
-        Object app = target == null ? null : reflectApplication(target);
+        Object app = applicationOf(target);
         return app == null ? null : reflectString(app, "getId"); //$NON-NLS-1$
+    }
+
+    /** The application a debug target was started against; null when it has none. */
+    public static Object applicationOf(Object target)
+    {
+        return target == null ? null : reflectApplication(target);
     }
 
     /** Reflectively resolves {@code getApplication()} (possibly an Optional) to its name. */

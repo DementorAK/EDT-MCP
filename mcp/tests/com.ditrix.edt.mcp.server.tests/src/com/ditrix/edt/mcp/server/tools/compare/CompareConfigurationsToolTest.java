@@ -10,6 +10,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -2984,6 +2985,32 @@ public class CompareConfigurationsToolTest
         {
             Files.deleteIfExists(outside);
         }
+    }
+
+
+    // ============ A revision without the project must not reach EDT ============
+
+    @Test
+    public void testARevisionWithoutAProjectNameIsRefusedNamingTheParameterAndTheRevision()
+    {
+        for (String unread : new String[] {null, "", " "}) //$NON-NLS-1$ //$NON-NLS-2$
+        {
+            ComparisonException refusal = assertThrows(ComparisonException.class,
+                () -> ComparisonGitPaths.requireProjectInRevision("Demo", "ancestorRevision", //$NON-NLS-1$ //$NON-NLS-2$
+                    "v0.1", unread)); //$NON-NLS-1$
+            String message = refusal.getMessage();
+            assertTrue(message, message.startsWith("ancestorRevision 'v0.1'")); //$NON-NLS-1$
+            assertTrue(message, message.contains(".project")); //$NON-NLS-1$
+            assertTrue(message, message.contains("'Demo'")); //$NON-NLS-1$
+            assertTrue(message, message.contains("Nothing was started")); //$NON-NLS-1$
+        }
+    }
+
+    @Test
+    public void testARevisionWhoseProjectHadAnotherNameIsAccepted() throws Exception
+    {
+        // A renamed project is still a project EDT can start a side for.
+        ComparisonGitPaths.requireProjectInRevision("Demo", "otherRevision", "HEAD", "OldDemo"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     }
 
 

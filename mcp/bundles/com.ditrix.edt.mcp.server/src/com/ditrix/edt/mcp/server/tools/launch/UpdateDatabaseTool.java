@@ -62,6 +62,7 @@ import com.ditrix.edt.mcp.server.utils.ProjectStateChecker;
 import com.ditrix.edt.mcp.server.utils.StandaloneServerPortConflictPolicy;
 import com.ditrix.edt.mcp.server.utils.StandaloneServerStateRecovery;
 import com.ditrix.edt.mcp.server.utils.StrayModuleFiles;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
 import com.e1c.g5.dt.applications.ApplicationException;
 import com.e1c.g5.dt.applications.ApplicationUpdateState;
 import com.e1c.g5.dt.applications.ApplicationUpdateType;
@@ -1724,8 +1725,9 @@ public class UpdateDatabaseTool implements IMcpTool
         catch (Exception e)
         {
             Log.error("Unexpected error during database update", e); //$NON-NLS-1$
-            String error = buildUnexpectedErrorResult(e, terminatedClient, portsReassigned,
-                sessionCheckUnreachableReason, designerSessionsSeen);
+            String error = buildUnexpectedErrorResult(e, platformText(projectName, applicationId,
+                PlatformFailures.describe(e)), terminatedClient, portsReassigned, sessionCheckUnreachableReason,
+                designerSessionsSeen);
             if (updateApiReturned || portsReassigned)
             {
                 return appendAccessSettingsDialogFailure(MutationMarkers.markErrorAfterMutation(error),
@@ -2182,6 +2184,12 @@ public class UpdateDatabaseTool implements IMcpTool
             portsReassigned, sessionCheckUnreachableReason, List.of());
     }
 
+    /** An absent text stays absent. */
+    private static String platformText(String projectName, String applicationId, String text)
+    {
+        return text == null ? null : InfobaseDataGuard.platformText(projectName, applicationId, text);
+    }
+
     /** Same application failure payload, with Designer findings only for a diagnosed lock failure. */
     static String buildApplicationErrorResult(ApplicationException e, String projectName,
             String applicationId, boolean terminatedClient, boolean portsReassigned,
@@ -2192,8 +2200,9 @@ public class UpdateDatabaseTool implements IMcpTool
         String hint = internalInfoHint.isEmpty() ? authHint : internalInfoHint;
         boolean exclusiveLockFailure = internalInfoHint.isEmpty() && authHint.isEmpty()
             && isExclusiveLockFailure(e);
-        String described = PlatformFailures.describe(e);
-        String rootCause = PlatformFailures.rootCause(e);
+        String text = PlatformFailures.describe(e);
+        String described = platformText(projectName, applicationId, text);
+        String rootCause = described.equals(text) ? PlatformFailures.rootCause(e) : ""; //$NON-NLS-1$
         // PlatformFailures, not getMessage(): EDT reports failures as IStatus and only wraps them,
         // so the exception's own message is routinely empty (a cancelled server operation) or
         // generic while the reason sits in the status tree - and "Database update failed: " with
@@ -2223,7 +2232,8 @@ public class UpdateDatabaseTool implements IMcpTool
         // Try to get additional error details
         if (e.getCause() != null)
         {
-            errorResult.put("causeMessage", e.getCause().getMessage()); //$NON-NLS-1$
+            errorResult.put("causeMessage", //$NON-NLS-1$
+                platformText(projectName, applicationId, e.getCause().getMessage()));
             errorResult.put("causeType", e.getCause().getClass().getSimpleName()); //$NON-NLS-1$
         }
 
@@ -2277,8 +2287,16 @@ public class UpdateDatabaseTool implements IMcpTool
             boolean portsReassigned, String sessionCheckUnreachableReason,
             List<SessionInfo> designerSessionsSeen)
     {
+        return buildUnexpectedErrorResult(e, PlatformFailures.describe(e), terminatedClient, portsReassigned,
+            sessionCheckUnreachableReason, designerSessionsSeen);
+    }
+
+    private static String buildUnexpectedErrorResult(Exception e, String described, boolean terminatedClient,
+            boolean portsReassigned, String sessionCheckUnreachableReason,
+            List<SessionInfo> designerSessionsSeen)
+    {
         ToolResult errorResult = ToolResult.error("Unexpected error: " //$NON-NLS-1$
-            + PlatformFailures.describe(e)
+            + described
             + (portsReassigned
                 ? " NOTE: before this failure EDT had already moved the standalone server to " //$NON-NLS-1$
                     + "free ports and rewritten its configuration " //$NON-NLS-1$

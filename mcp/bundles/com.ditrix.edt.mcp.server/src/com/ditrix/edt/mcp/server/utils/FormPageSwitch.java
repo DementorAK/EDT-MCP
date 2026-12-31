@@ -172,10 +172,11 @@ public final class FormPageSwitch
 
     /**
      * Puts the editor back, once and only if a render of this switch may have changed it: one full
-     * render selecting the editor's last domain selection (which re-opens the pages enclosing it), or a
-     * plain full render when nothing was selected. If the image then still differs from the one before the
-     * switch, the earlier page is found by {@link #reopenPreviousPage()}. Best effort: a nested Pages group
-     * on a page that was not shown is left on its first page.
+     * render selecting the editor's last domain selection, which re-opens the pages enclosing it; with
+     * nothing selected the empty selection brings the default pages. A plain update render is not enough:
+     * on Linux it keeps the pages of the last selection. If the image then still differs from the one before
+     * the switch, the earlier page is found by {@link #reopenPreviousPage()}. Best effort: a nested Pages
+     * group on a page that was not shown is left on its first page.
      *
      * @return {@code null} when nothing needed restoring or the render ran, else the error
      */
@@ -189,7 +190,7 @@ public final class FormPageSwitch
         String cause;
         try
         {
-            SyncRender restore = render(previousSelection.length == 0 ? null : previousSelection, false);
+            SyncRender restore = render(previousSelection, false);
             if (restore.outcome == RenderOutcome.RENDERED && !showsPreviousImage())
             {
                 restore = reopenPreviousPage();

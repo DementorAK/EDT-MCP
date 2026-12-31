@@ -14,6 +14,7 @@ import org.eclipse.debug.core.ILaunchesListener2;
 import com.ditrix.edt.mcp.server.protocol.McpKeys;
 import com.ditrix.edt.mcp.server.utils.ListenerDisposables;
 import com.ditrix.edt.mcp.server.utils.LaunchConfigUtils;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
 
 /** Adds window information to Eclipse's launches; process ownership stays with each IProcess. */
 public final class ClientWindowRegistry
@@ -179,8 +180,11 @@ public final class ClientWindowRegistry
             result.put("state", entry.process().isAlive() ? "running" : "terminated");
             try
             {
-                result.put("windows", entry.owner().windows().stream().map(window ->
-                    Map.of("title", window.title(), "class", window.windowClass(), "pid", window.pid())).toList());
+                // A title names the open object, so it is data of the infobase.
+                boolean hidden = InfobaseDataGuard.hides(launch);
+                result.put("windows", entry.owner().windows().stream().map(window -> Map.of("title",
+                    hidden ? "(hidden: the infobase is protected)" : window.title(),
+                    "class", window.windowClass(), "pid", window.pid())).toList());
                 result.put("windowListingAvailable", true);
             }
             catch (Exception e)

@@ -198,7 +198,8 @@ public class McpProtocolHandlerTest
         assertNotNull("Should have serverInfo", result.get("serverInfo"));
 
         JsonObject serverInfo = result.getAsJsonObject("serverInfo");
-        assertNotNull(serverInfo.get("name"));
+        assertEquals(McpConstants.SERVER_NAME, serverInfo.get("name").getAsString());
+        assertEquals(McpConstants.SERVER_TITLE, serverInfo.get("title").getAsString());
         assertNotNull(serverInfo.get("version"));
         assertEquals(McpConstants.SERVER_INSTRUCTIONS, result.get("instructions").getAsString());
     }

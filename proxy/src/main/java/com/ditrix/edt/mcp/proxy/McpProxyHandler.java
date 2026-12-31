@@ -71,7 +71,9 @@ public final class McpProxyHandler implements HttpHandler
     private static final String HEADER_CONNECTION = "Connection"; //$NON-NLS-1$
     private static final String VALUE_KEEP_ALIVE = "keep-alive"; //$NON-NLS-1$
 
-    private static final String SERVER_NAME = "edt-mcp-proxy"; //$NON-NLS-1$
+    private static final String SERVER_NAME = "aida-mcp-proxy"; //$NON-NLS-1$
+
+    private static final String SERVER_TITLE = "AIDA MCP Proxy"; //$NON-NLS-1$
 
     /**
      * Hard cap on a buffered body's size (issue #253 hardening): a body at or under this size is
@@ -1010,6 +1012,7 @@ public final class McpProxyHandler implements HttpHandler
 
         JsonObject serverInfo = new JsonObject();
         serverInfo.addProperty(McpWire.KEY_NAME, SERVER_NAME);
+        serverInfo.addProperty("title", SERVER_TITLE); //$NON-NLS-1$
         serverInfo.addProperty(McpWire.KEY_VERSION, proxyVersion());
 
         JsonObject result = new JsonObject();

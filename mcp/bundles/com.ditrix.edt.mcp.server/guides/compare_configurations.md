@@ -20,6 +20,8 @@ as an error, by this call when it fails within `waitSeconds`. Nothing is written
   repository: a branch, a tag, `HEAD~1`, a full or abbreviated commit id. A value git
   cannot resolve fails the job naming the value; use `list_git_branches` to see what
   exists.
+  The revision must also contain the project's `.project` file: EDT cannot compare with a
+  revision without it, so the job fails before anything is started.
 - `scope` — qualified names to compare, e.g. `["Catalog.Products","Document.Order"]`. A type alone
   (`"Catalog"`) selects all its objects.
   **Omitting `scope` compares the WHOLE configuration**, which is what a vendor-release

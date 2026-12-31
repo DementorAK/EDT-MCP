@@ -29,6 +29,7 @@ import com.ditrix.edt.mcp.server.utils.techlog.TechLogAnalysis;
 import com.ditrix.edt.mcp.server.utils.techlog.TechLogCapture;
 import com.ditrix.edt.mcp.server.utils.techlog.TechLogKnowledge;
 import com.ditrix.edt.mcp.server.utils.techlog.TechLogReader;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
 
 /** Consent-gated local capture/configuration and non-overwriting CSV export. */
 public class ManageTechLogTool implements IMcpTool
@@ -100,6 +101,11 @@ public class ManageTechLogTool implements IMcpTool
             if (List.of(START, "stop", EXPORT).contains(mode) && isReadOnly())
                 return ToolResult.error(warning + "A read-only preset refuses manage_tech_log mode=" + mode
                     + ". Use preview/status or get_tech_log; select a writable Tools preset in EDT preferences for capture/export.").toJson();
+            String refusal = mode.equals(EXPORT) ? InfobaseDataGuard.refuseTechnologicalLog() : null;
+            if (refusal != null)
+            {
+                return refusal;
+            }
             String result;
             switch (mode)
             {

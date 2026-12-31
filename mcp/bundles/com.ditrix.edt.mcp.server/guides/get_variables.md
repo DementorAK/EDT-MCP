@@ -24,7 +24,7 @@ JSON: `variables` (each with `name`, `value`, `type`) and a `count`. Long values
 - To evaluate an arbitrary BSL expression (not just read a variable) in the same frame, use `evaluate_expression`.
 
 ## Personal data
-The values come from a running infobase and can hold real personal data. The server returns them as they are.
+The values come from a running infobase and can hold real personal data. The server returns them as they are. In an infobase the user protects (Window > Preferences > AIDA MCP > Protection) and has not anonymized, the tool refuses; ask the user.
 
 ## Pending evaluation
 

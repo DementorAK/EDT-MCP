@@ -78,7 +78,7 @@ A JSON result (`structuredContent`):
 Per-event fields: `severity` is the one-letter code (`I`/`W`/`E`/`N`) and `severityPresentation` its English word (`Information`/`Warning`/`Error`/`Note`). `metadata` is the metadata **full name** as stored in the log (e.g. `Document.SalesOrder`) with its `metadataUuid` — the log does **not** store a localized metadata synonym, so no `metadataPresentation` is emitted. `data` is the event's data value or presentation (a scalar such as an error message surfaces its value; a reference surfaces its caption) and may carry personal data; it is omitted when the record has no data.
 
 ## Personal data
-The event log **contains personal data**: user names, computer names, and value presentations in `data`. Treat this output as sensitive. The server returns it as it is.
+The event log **contains personal data**: user names, computer names, and value presentations in `data`. Treat this output as sensitive. The server returns it as it is. In an infobase the user protects (Window > Preferences > AIDA MCP > Protection) and has not anonymized, the tool refuses; ask the user.
 
 ## Errors (actionable)
 - Neither `projectName` nor `logDir` given → tells you to provide one (points at `list_projects`).

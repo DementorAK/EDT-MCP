@@ -40,32 +40,21 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | 1.3.3 | Two Java tests expect the new plugin name in the message of a cancelled background job. The plugin itself does not change. |
 | 1.3.4 | `get_form_screenshot` with `showElement` puts the form editor back on EDT 2026.2.2, where a repeated render keeps the switched page. |
 | 1.3.5 | Releases on GitHub are named **AIDA MCP**, and their archive `AIDA-MCP.v<version>.zip`. |
-| 1.4 (planned) | Anonymization of connected infobases: see [below](#planned-for-14) |
+| 1.4.0 | Protection of infobase data, off until the user turns it on: **Window > Preferences > AIDA MCP > Protection** lists the infobases of the open projects, and the tools do not return data of a ticked one until the user marks it as anonymized. `get_applications` shows the state in `dataAccess`. |
+| 1.4.1 | Rules of anonymization: **Window > Preferences > AIDA MCP > Protection > Anonymization rules**. A draft is drawn from the metadata of the configuration and its extensions: names, tax and account numbers, addresses, phones, and the registers and documents that repeat them. The table corrects it: a text with a number, clear, leave, or delete the records of a register. The rules are saved in the workspace; the anonymization itself is not in this version |
+| 1.4.2 | Anonymization of an infobase by its rules: the **Anonymize** button on the **Protection** tab. The user confirms in a window that names the infobase; an AI cannot start it. A 1C client runs an external data processor, so nothing is added to the infobase. It changes only the fields with a rule, deletes their data history and the event log and, unless the user unticks it, the changes registered for exchange. The infobase is marked as anonymized only when all of it succeeded |
+| 1.4.3 | A check that an infobase marked as anonymized still has the anonymized data. On every read the server compares the start of the event log of a file infobase with the start saved with the mark. Before the first read of each started client a short 1C client compares one reference of each anonymized type with its saved text; a mark set by hand has no such references. When other data is found, the mark is gone and the data is closed. For a protected infobase without the mark, the text of the platform about a failed database update is hidden from the AI and stays in the EDT Error Log. The anonymization also clears the full-text search index |
+| 1.4.4 | The draft of the rules no longer uses lists of words: configurations are written in many languages. The user marks the catalogs with people and companies (**People and companies...** in the rules window), and the draft follows the types: the marked catalogs, the catalogs subordinate to them and the information registers kept by a reference to them get rules. Texts next to a reference in other objects are listed as related fields without a rule. The user can choose whose number a text takes. An infobase marked by hand (**Already anonymized...**) gets control references too when its configuration has saved rules |
+| 1.4.5 | Documentation of version 1.4: [Protection of infobase data](anonymization.md). The message for a configuration without saved rules says to mark the catalogs first |
+| 1.4.6 | `compare_configurations` refuses a revision without the project's `.project` file. Before, such a comparison failed and the next one hung EDT |
+| 1.4.7 | The server tells a client its new name: `aida-mcp` with the title **AIDA MCP**, before `edt-mcp-server`; the Multi-EDT proxy is `aida-mcp-proxy` with the title **AIDA MCP Proxy**. The server instructions name AIDA MCP too. Client settings do not change |
+| 1.4.8 | Merge of the original project up to commit [`c438bac9`](https://github.com/DitriXNew/EDT-MCP/commit/c438bac9) (6 commits): the module tools see unsaved text in an editor whose clone was closed; after a `showElement` screenshot the form editor returns to its earlier page on Linux too |
 
 The third number grows by one with every meaningful commit, in that same commit. A release takes the number its sources have
 reached, so released numbers may skip some.
 
 The version in the sources is the version being developed, and a local build carries it. The release workflow sets the
 same number from the tag `vMAJOR.MINOR.PATCH`.
-
-### Planned for 1.4
-
-The Privacy section of the original masks data on the way to the AI. Version 1.2 removed it, so **until 1.4 the tools return
-the data of an infobase as it is**. Version 1.4 is to anonymize a connected infobase once instead:
-
-- **A mark on the infobase.** The description of a connected infobase stores whether it is anonymized, and the tool that
-  describes the infobase returns this mark.
-- **Strict mode.** With it on, an infobase without the mark is closed to debugging, screenshots, the event log and every other
-  way for confidential data to reach the AI. The answer names the anonymization to run first.
-- **Control references.** Anonymization returns one reference for each metadata type. Before each read of data the server checks
-  that these references still have anonymized presentations. If they do not, for example after a fresh copy of the
-  production infobase was loaded, the infobase is closed to reading.
-- **Rules in the preferences.** Rules for each metadata type of a configuration, shared by its infobases; the state of each
-  infobase; a list of infobases excluded from the check, such as test and service ones.
-- **A clear warning.** Anonymization cannot be undone. A large red warning and an explicit confirmation by a person come first.
-- **Nothing left in the infobase.** The work is done by an external data processor, which the user allows at its first run. The
-  alternative is running code through the debugger.
-- **The event log is cleared**, because it keeps the original names.
 
 ## What the fork keeps from the original
 

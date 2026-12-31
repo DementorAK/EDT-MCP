@@ -134,6 +134,7 @@ public class InitializeResult
     public static class ServerInfo
     {
         private String name;
+        private String title = McpConstants.SERVER_TITLE;
         private String version;
         private String author;
         
@@ -147,6 +148,11 @@ public class InitializeResult
         public String getName()
         {
             return name;
+        }
+
+        public String getTitle()
+        {
+            return title;
         }
         
         public String getVersion()

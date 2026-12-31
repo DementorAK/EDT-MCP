@@ -28,6 +28,7 @@ import com.ditrix.edt.mcp.server.utils.eventlog.EventLogQuery;
 import com.ditrix.edt.mcp.server.utils.eventlog.EventLogReader;
 import com.ditrix.edt.mcp.server.utils.eventlog.EventLogReader.EventLogException;
 import com.ditrix.edt.mcp.server.utils.eventlog.EventRecord;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
 
 /**
  * Reads a 1C infobase event log WITHOUT a running 1C session,
@@ -320,7 +321,8 @@ public class GetEventLogTool implements IMcpTool
         {
             return resolution.getError();
         }
-        return readLogEvents(query, resolution);
+        String refusal = InfobaseDataGuard.refuseEventLog(resolution.getLogDir());
+        return refusal != null ? refusal : readLogEvents(query, resolution);
     }
 
     private String readLogEvents(EventLogQuery query, EventLogLocator.Resolution resolution)

@@ -23,6 +23,7 @@ import com.ditrix.edt.mcp.server.utils.DebugFrameResolver;
 import com.ditrix.edt.mcp.server.utils.DebugSessionRegistry;
 import com.ditrix.edt.mcp.server.utils.FrameVariables;
 import com.ditrix.edt.mcp.server.utils.VariableSerializer;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
 
 /**
  * Returns variables visible in a stack frame of a suspended thread. Frames can
@@ -104,6 +105,11 @@ public class GetVariablesTool implements IMcpTool
             if (fr.error != null)
             {
                 return fr.error;
+            }
+            String refusal = InfobaseDataGuard.refuse(fr.frame);
+            if (refusal != null)
+            {
+                return refusal;
             }
             if (!FrameVariables.isReadable(fr.frame))
             {

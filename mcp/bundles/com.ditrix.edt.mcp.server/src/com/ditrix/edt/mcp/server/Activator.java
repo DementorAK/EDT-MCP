@@ -53,6 +53,10 @@ import com.ditrix.edt.mcp.server.utils.FormAttributeDeletion;
 import com.ditrix.edt.mcp.server.host.Log;
 import com.ditrix.edt.mcp.server.preferences.UpdateChecker;
 import com.ditrix.edt.mcp.server.utils.NativeRenderModeProbe;
+import com.ditrix.edt.mcp.server.utils.anonymization.InfobaseAnonymizer;
+import com.ditrix.edt.mcp.server.utils.InfobaseFailureText;
+import com.ditrix.edt.mcp.server.utils.protection.InfobaseDataGuard;
+import com.ditrix.edt.mcp.server.utils.protection.MarkCheck;
 import com.e1c.g5.dt.applications.IApplicationManager;
 import com.e1c.g5.dt.core.api.dependencies.IDependenciesManager;
 import com.e1c.g5.v8.dt.check.ICheckScheduler;
@@ -153,6 +157,8 @@ public class Activator extends AbstractUIPlugin implements PluginContext, EdtAcc
         QueryValidationJobs.startShared();
         com.ditrix.edt.mcp.server.utils.DedicatedJobRegistry.startAll();
         if (HostKind.current() == HostKind.WINDOWED) { NativeRenderModeProbe.captureStartupModes(); }
+        MarkCheck.install(InfobaseAnonymizer::differs);
+        InfobaseFailureText.install(InfobaseDataGuard::platformText);
         plugin = this; // NOSONAR Eclipse singleton/Activator init pattern; method cannot be static
         mcpServer = new McpServer();
 

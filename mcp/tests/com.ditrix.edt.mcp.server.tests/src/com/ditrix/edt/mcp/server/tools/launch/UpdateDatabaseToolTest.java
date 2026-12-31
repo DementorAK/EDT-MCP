@@ -1020,6 +1020,22 @@ public class UpdateDatabaseToolTest
     }
 
     @Test
+    public void aFailureOfAProtectedInfobaseHidesEveryPlatformText() throws Exception
+    {
+        org.eclipse.jface.preference.PreferenceStore store = new org.eclipse.jface.preference.PreferenceStore();
+        new com.ditrix.edt.mcp.server.utils.protection.InfobaseProtection(true, java.util.Map.of()).save(store);
+        try (com.ditrix.edt.mcp.server.ActivatorSwap swap = com.ditrix.edt.mcp.server.ActivatorSwap.install(
+            activator -> org.mockito.Mockito.when(activator.getPreferenceStore()).thenReturn(store)))
+        {
+            com.ditrix.edt.mcp.server.host.PluginState.install(com.ditrix.edt.mcp.server.Activator::getDefault);
+            String result = UpdateDatabaseTool.buildApplicationErrorResult(new ApplicationException("Ivanov is not unique", //$NON-NLS-1$
+                new IllegalStateException("Ivanov")), "", "", false, false); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            assertFalse(result, result.contains("Ivanov")); //$NON-NLS-1$
+            assertTrue(result, result.contains("the text of the platform is hidden")); //$NON-NLS-1$
+        }
+    }
+
+    @Test
     public void russianInfobaseLockFailureNamesObservedDesignerSession()
     {
         String message = "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c " //$NON-NLS-1$
