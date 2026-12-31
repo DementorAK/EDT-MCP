@@ -31,6 +31,7 @@ All indexes are 0-based, and range bounds are inclusive:
   and `pictureParameter`. Cells carrying only a detail or picture parameter are included.
   `template` means stored mixed template text, not parsed or evaluated parameters. Text carries the
   selected `language` (current, default, neutral `#`, then first nonempty translation).
+  `translations` (language-code map) is added when the stored languages hold different texts.
   Empty cells with value settings are included. Each returned cell has effective `containsValue`,
   `valueType`, `format` (language-code map of dataFormat strings), and `protection`, combining document,
   column, row and cell settings. `valueOverrides` describes explicit settings on the value cell
@@ -68,6 +69,7 @@ The `template` object takes any of these arrays (all optional; an omitted array 
   `containsValue`, `valueType`, `format`, `protection`.
   - `text` - static text (or the text of an existing mixed template cell; a patch keeps its fill kind). The neutral value and the project's language-code values are stored so both EDT and 1C can display the text. For extensions this includes base languages.
   - A text patch updates the active sheet language (or the project default), fills missing languages and refreshes copies of the previous neutral value; other translations are kept. `replace:true` resets them.
+  - `text` as a language-code map writes only the languages it names, e.g. `text:{en:'Invoice', fr:'Facture'}`: other stored languages and the neutral value are kept, `""` removes one language. Codes must be configured (`get_configuration_properties` lists them) or `#`, the value 1C and EDT fall back to for a language without its own text.
   - `parameter` - a print-time PARAMETER name filled by BSL (`ОбластьМакета.Параметры.<Name>`). A cell holds text or a parameter, not both.
   - `containsValue` and `protection` are independent strict booleans; explicit `false` overrides inheritance.
   - `valueType` uses `{types:[{kind:'Number',precision:15,scale:2,nonNegative:false}]}`. Supported cell

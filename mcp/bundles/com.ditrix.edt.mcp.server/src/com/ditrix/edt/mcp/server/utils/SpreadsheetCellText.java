@@ -10,10 +10,14 @@ import com._1c.g5.v8.dt.moxel.LanguageSettings;
 import com._1c.g5.v8.dt.moxel.SpreadsheetDocument;
 import com._1c.g5.v8.dt.moxel.content.FillType;
 import com._1c.g5.v8.dt.moxel.content.LocalString;
+import com.ditrix.edt.mcp.server.protocol.GsonProvider;
 import com.google.gson.JsonObject;
 
 final class SpreadsheetCellText
 {
+    /** Escaped JSON characters allowed for the translations of one cell. */
+    private static final int MAX_TRANSLATIONS_LENGTH = 4096;
+
     private SpreadsheetCellText() { }
 
     static void putCellText(SpreadsheetDocument document, Cell cell, JsonObject data)
@@ -39,11 +43,49 @@ final class SpreadsheetCellText
         {
             putString(data, parameter ? "parameter" : "text", text.value()); //$NON-NLS-1$ //$NON-NLS-2$
             if (text.language() != null) putString(data, "language", text.language()); //$NON-NLS-1$
+            if (!parameter) putTranslations(data, cell.getText(), text);
         }
         if (cell != null)
         {
             putParameter(data, "detailParameter", cell.getDetailParameter()); //$NON-NLS-1$
             putParameter(data, "pictureParameter", cell.getPictureParameter()); //$NON-NLS-1$
+        }
+    }
+
+    /**
+     * The stored texts by language, when one of them differs from the shown text. Their escaped length
+     * is bounded, so a page of the reader always has room for one cell.
+     */
+    private static void putTranslations(JsonObject data, LocalString stored, Text shown)
+    {
+        JsonObject translations = new JsonObject();
+        boolean differs = false;
+        int budget = MAX_TRANSLATIONS_LENGTH;
+        for (var entry : stored.getContent())
+        {
+            if (entry.getKey() == null || !notEmpty(entry.getValue()))
+            {
+                continue;
+            }
+            differs |= !entry.getValue().equals(shown.value());
+            JsonObject candidate = new JsonObject();
+            candidate.addProperty(entry.getKey(), entry.getValue());
+            int cost = GsonProvider.toJson(candidate).length();
+            if (cost > budget)
+            {
+                data.addProperty("translationsTruncated", true); //$NON-NLS-1$
+                continue;
+            }
+            budget -= cost;
+            translations.addProperty(entry.getKey(), entry.getValue());
+        }
+        if (differs)
+        {
+            data.add("translations", translations); //$NON-NLS-1$
+        }
+        else
+        {
+            data.remove("translationsTruncated"); //$NON-NLS-1$
         }
     }
 

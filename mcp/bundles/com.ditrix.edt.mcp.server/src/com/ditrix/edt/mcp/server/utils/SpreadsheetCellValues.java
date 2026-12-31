@@ -48,7 +48,7 @@ public final class SpreadsheetCellValues
             if (raw.isJsonPrimitive() && raw.getAsJsonPrimitive().isString())
                 scalar = raw.getAsString();
             else if (raw.isJsonObject() && raw.getAsJsonObject().size() <= 8)
-                formats = formatMap(raw.getAsJsonObject(), where);
+                formats = languageMap(raw.getAsJsonObject(), where + ".format"); //$NON-NLS-1$
             else
                 throw Refusals.argument(where + ".format: use a string or a language-code map (up to 8 languages)."); //$NON-NLS-1$
             checkFormatLengths(scalar, formats, where);
@@ -56,7 +56,8 @@ public final class SpreadsheetCellValues
         return new Patch(where, contains, protection, type, scalar, formats);
     }
 
-    private static Map<String, String> formatMap(JsonObject raw, String where)
+    /** A member given per language: {@code {code: string}}, shared by {@code format} and {@code text}. */
+    static Map<String, String> languageMap(JsonObject raw, String where)
     {
         Map<String, String> formats = new LinkedHashMap<>();
         for (var member : raw.entrySet())
@@ -64,7 +65,7 @@ public final class SpreadsheetCellValues
             if (member.getKey().isBlank() || member.getKey().length() > 32
                 || !member.getValue().isJsonPrimitive()
                 || !member.getValue().getAsJsonPrimitive().isString())
-                throw Refusals.argument(where + ".format: use a language-code map of strings or a string."); //$NON-NLS-1$
+                throw Refusals.argument(where + ": use a language-code map of strings or a string."); //$NON-NLS-1$
             formats.put(member.getKey(), member.getValue().getAsString());
         }
         return formats;
@@ -75,6 +76,20 @@ public final class SpreadsheetCellValues
         if (scalar != null && scalar.length() > 2048
             || formats != null && formats.values().stream().anyMatch(text -> text.length() > 2048))
             throw Refusals.argument(where + ".format: each format string must be at most 2048 characters."); //$NON-NLS-1$
+    }
+
+    /** Refuses a language outside {@code codes} and the neutral {@code #}; {@code null} when all are known. */
+    static String unknownLanguageError(Map<String, String> values, Set<String> codes, String where)
+    {
+        for (String language : values.keySet())
+        {
+            if (!"#".equals(language) && !codes.contains(language)) //$NON-NLS-1$
+            {
+                return where + ": unknown language code '" + language //$NON-NLS-1$
+                    + "'; use a configured language code (" + String.join(", ", codes) + ") or '#'."; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            }
+        }
+        return null;
     }
 
     private static JsonElement value(JsonObject entry, String key)
@@ -129,14 +144,7 @@ public final class SpreadsheetCellValues
 
         String validateLanguages(Set<String> codes)
         {
-            if (formats != null)
-            {
-                for (String language : formats.keySet())
-                    if (!"#".equals(language) && !codes.contains(language)) //$NON-NLS-1$
-                        return where + ".format: unknown language code '" + language //$NON-NLS-1$
-                            + "'; use a configured language code or '#'."; //$NON-NLS-1$
-            }
-            return null;
+            return formats == null ? null : unknownLanguageError(formats, codes, where + ".format"); //$NON-NLS-1$
         }
 
         void apply(Format format, String language, Format inherited)
