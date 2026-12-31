@@ -38,7 +38,6 @@ import com.ditrix.edt.mcp.server.utils.PlatformFailures;
 import com.ditrix.edt.mcp.server.utils.ProjectContext;
 import com.ditrix.edt.mcp.server.utils.ReadToolExecution;
 import com.ditrix.edt.mcp.server.utils.Refusals;
-import com.ditrix.edt.mcp.server.utils.SavedModuleSource;
 
 /**
  * Tool to read BSL module source code, addressed by fqn + moduleType: the whole file, a line range, or named methods
@@ -370,16 +369,15 @@ public class ReadModuleSourceTool implements IMcpTool
         {
             // The saved-source scope is per thread, so it opens on the job that parses; its note rides with
             // the footer, and an abandoned footer brings neither.
-            return ReadToolExecution.parseOnHostBy(file.getProject(), NAME, footerDeadline.get(),
-                () -> SavedModuleSource.noteUnsavedEditors(() -> {
-                    Module module = BslModuleModels.loadModuleOrThrowOnRestart(file);
-                    if (module == null)
-                    {
-                        return FOOTER_NOT_READ;
-                    }
-                    String section = InterceptionUtils.moduleFooterOrThrow(module);
-                    return section != null ? section : ""; //$NON-NLS-1$
-                }));
+            return ReadToolExecution.parseSavedOnHostBy(file.getProject(), NAME, footerDeadline.get(), () -> {
+                Module module = BslModuleModels.loadModuleOrThrowOnRestart(file);
+                if (module == null)
+                {
+                    return FOOTER_NOT_READ;
+                }
+                String section = InterceptionUtils.moduleFooterOrThrow(module);
+                return section != null ? section : ""; //$NON-NLS-1$
+            });
         }
         catch (RuntimeException e)
         {
