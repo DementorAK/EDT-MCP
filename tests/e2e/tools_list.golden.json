@@ -5610,7 +5610,7 @@
           "type": "array"
         },
         "content": {
-          "description": "Membership list to change, as [{op?, metadata, use?, autoRecord?}]: the owners of a CommonAttribute or Catalog, the content of an ExchangePlan or a (nested) Subsystem, the register records of a Document. op = 'add' (default) / 'remove'; metadata = member FQN, e.g. 'Catalog.Products'; use = 'Use' (default) / 'DontUse' / 'Auto', CommonAttribute only; autoRecord = 'Allow' / 'Deny', ExchangePlan only. Re-adding a listed CommonAttribute owner SETS its use (omitted -> 'Use'), a listed ExchangePlan member its given autoRecord; re-adding a plain reference is a no-op. Not with 'properties'.",
+          "description": "Membership list to change, as [{op?, metadata, use?, autoRecord?}]: the owners of a CommonAttribute or Catalog, the content of an ExchangePlan, FunctionalOption or (nested) Subsystem, the register records of a Document. op = 'add' (default) / 'remove'; metadata = member FQN, e.g. 'Catalog.Products'; use = 'Use' (default) / 'DontUse' / 'Auto', CommonAttribute only; autoRecord = 'Allow' / 'Deny', ExchangePlan only. Re-adding a listed CommonAttribute owner SETS its use (omitted -> 'Use'), a listed ExchangePlan member its given autoRecord; re-adding a plain reference is a no-op. Not with 'properties'.",
           "items": {
             "type": "object"
           },

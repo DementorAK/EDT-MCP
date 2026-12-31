@@ -16,6 +16,7 @@ import com._1c.g5.v8.dt.metadata.mdclass.Catalog;
 import com._1c.g5.v8.dt.metadata.mdclass.CommonAttribute;
 import com._1c.g5.v8.dt.metadata.mdclass.Document;
 import com._1c.g5.v8.dt.metadata.mdclass.ExchangePlan;
+import com._1c.g5.v8.dt.metadata.mdclass.FunctionalOption;
 import com._1c.g5.v8.dt.metadata.mdclass.MdClassPackage;
 import com._1c.g5.v8.dt.metadata.mdclass.MdObject;
 import com._1c.g5.v8.dt.metadata.mdclass.Subsystem;
@@ -45,6 +46,8 @@ public final class MembershipModification
             return () -> MembershipWrite.modifyCatalogOwners(handle, fqn, null, args.properties, args.content);
         if (target instanceof Document)
             return () -> MembershipWrite.modifyDocumentRegisterRecords(handle, fqn, null, args.properties, args.content);
+        if (target instanceof FunctionalOption)
+            return () -> MembershipWrite.modifyFunctionalOptionContent(handle, fqn, null, args.properties, args.content);
         String refusal = dispatchContentPayload(ctx, fqn, target, args.properties, args.content);
         return () -> refusal;
     }
@@ -93,16 +96,22 @@ public final class MembershipModification
         {
             return MembershipWrite.modifyDocumentRegisterRecords(ctx, normFqn, (Document)target, properties, content);
         }
+        if (target instanceof FunctionalOption)
+        {
+            return MembershipWrite.modifyFunctionalOptionContent(ctx, normFqn, (FunctionalOption)target, properties,
+                content);
+        }
         return ToolResult.error("'content' is only valid for a CommonAttribute, ExchangePlan, " //$NON-NLS-1$
-            + "Catalog, Document or Subsystem FQN; '" + normFqn + MSG_IS_A + target.eClass().getName() //$NON-NLS-1$
+            + "Catalog, Document, FunctionalOption or Subsystem FQN; '" + normFqn + MSG_IS_A + target.eClass().getName() //$NON-NLS-1$
             + ". Use 'properties' for its generic properties, or address a CommonAttribute.<Name> " //$NON-NLS-1$
             + "(owners), ExchangePlan.<Name> (content objects), Catalog.<Name> (owners), " //$NON-NLS-1$
-            + "Document.<Name> (register records) or Subsystem.<Name> (content objects).").toJson(); //$NON-NLS-1$
+            + "Document.<Name> (register records), FunctionalOption.<Name> or Subsystem.<Name> (content objects).").toJson(); //$NON-NLS-1$
     }
 
     /**
      * The feature the membership {@code content} payload edits on {@code target}: a common attribute's or an
-     * exchange plan's content, a catalog's owners, a document's register records, a subsystem's content.
+     * exchange plan's content, a catalog's owners, a document's register records, a functional
+     * option's or a subsystem's content.
      *
      * @param target the resolved object
      * @return the feature, or {@code null} for another kind
@@ -124,6 +133,10 @@ public final class MembershipModification
         if (target instanceof Document)
         {
             return MdClassPackage.Literals.DOCUMENT__REGISTER_RECORDS;
+        }
+        if (target instanceof FunctionalOption)
+        {
+            return MdClassPackage.Literals.FUNCTIONAL_OPTION__CONTENT;
         }
         return target instanceof Subsystem ? MdClassPackage.Literals.SUBSYSTEM__CONTENT : null;
     }

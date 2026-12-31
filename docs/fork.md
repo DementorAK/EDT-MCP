@@ -51,6 +51,7 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | 1.4.8 | Merge of the original project up to commit [`c438bac9`](https://github.com/DitriXNew/EDT-MCP/commit/c438bac9) (6 commits): the module tools see unsaved text in an editor whose clone was closed; after a `showElement` screenshot the form editor returns to its earlier page on Linux too |
 | 1.5.0 | Every read-only tool states `destructiveHint: false` in `tools/list`. Before, the hint was absent, MCP reads that as `true`, and a client in a read-only mode refused all `get_*`, `list_*` and other reading tools: see [Tool annotations](output-formats.md#tool-annotations) |
 | 1.5.1 | `template_content` writes the text of a spreadsheet cell by language: `text:{en:'Invoice'}` changes only the languages it names. Reading a cell shows `translations` when its languages hold different texts |
+| 1.5.2 | `modify_metadata` adds and removes the content of a functional option one member at a time through `content`: objects, attributes, tabular sections, dimensions, resources and commands. Before, only the whole list could be replaced |
 
 The third number grows by one with every meaningful commit, in that same commit. A release takes the number its sources have
 reached, so released numbers may skip some.

@@ -506,6 +506,8 @@ public class ModifyMetadataToolAdoptedTest
             MembershipModification.membershipList(md.createDocument()));
         assertSame(MdClassPackage.Literals.SUBSYSTEM__CONTENT,
             MembershipModification.membershipList(md.createSubsystem()));
+        assertSame(MdClassPackage.Literals.FUNCTIONAL_OPTION__CONTENT,
+            MembershipModification.membershipList(md.createFunctionalOption()));
         assertNull(MembershipModification.membershipList(md.createConstant()));
         // The kinds are told apart by class, never confused by an unrelated one.
         assertFalse(CommonAttribute.class.isAssignableFrom(Catalog.class));

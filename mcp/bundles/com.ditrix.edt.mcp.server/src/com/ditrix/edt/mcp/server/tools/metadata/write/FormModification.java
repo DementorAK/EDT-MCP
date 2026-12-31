@@ -85,7 +85,7 @@ final class FormModification
                 + "take a Role payload ('rights' / 'templates' / 'roleProperties') or a " //$NON-NLS-1$
                 + "membership 'content' payload. 'rights' / 'templates' / 'roleProperties' " //$NON-NLS-1$
                 + "are valid only for a Role.<Name> FQN, and 'content' only for a " //$NON-NLS-1$
-                + "CommonAttribute / ExchangePlan / Catalog / Document / Subsystem FQN. Use " //$NON-NLS-1$
+                + "CommonAttribute / ExchangePlan / Catalog / Document / FunctionalOption / Subsystem FQN. Use " //$NON-NLS-1$
                 + "'properties' to change a form member.").toJson(); //$NON-NLS-1$
         }
         return modifyFormMember(ctx, normFqn, formRef, properties, normReport);

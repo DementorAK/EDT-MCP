@@ -12,6 +12,7 @@ import com._1c.g5.v8.dt.metadata.mdclass.Catalog;
 import com._1c.g5.v8.dt.metadata.mdclass.CommonAttribute;
 import com._1c.g5.v8.dt.metadata.mdclass.Document;
 import com._1c.g5.v8.dt.metadata.mdclass.ExchangePlan;
+import com._1c.g5.v8.dt.metadata.mdclass.FunctionalOption;
 import com.ditrix.edt.mcp.server.host.HostKind;
 import com.ditrix.edt.mcp.server.protocol.McpKeys;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
@@ -192,6 +193,31 @@ final class MembershipWrite
         boolean persisted = BmTransactions.forceExportToDisk(ctx.project, normFqn);
 
         return buildMembershipResult(normFqn, "document", "register records", result, persisted); //$NON-NLS-1$ //$NON-NLS-2$
+    }
+
+    /**
+     * Modifies a FUNCTIONAL OPTION's content (the {@code content[]} payload) one member at a time; the
+     * {@code content} property still replaces the whole list. The list is in the option's own .mdo.
+     */
+    static String modifyFunctionalOptionContent(WriteProject ctx, String normFqn, FunctionalOption option,
+        List<JsonObject> properties, List<JsonObject> content)
+    {
+        if (!properties.isEmpty())
+        {
+            return ToolResult.error("A functional option content change ('content') cannot be combined with a " //$NON-NLS-1$
+                + "generic 'properties' change in one call. Set the option's own properties " //$NON-NLS-1$
+                + "(location / comment / synonym) separately.").toJson(); //$NON-NLS-1$
+        }
+        var kind = ReferenceMembershipWriter.Kind.FUNCTIONAL_OPTION_CONTENT;
+        ReferenceMembershipWriter.Result result = HostKind.current() == HostKind.HEADLESS
+            ? ReferenceMembershipWriter.apply(ctx.project, normFqn, content, kind)
+            : ReferenceMembershipWriter.apply(ctx.project, ctx.config, option, content, kind);
+        if (result.hasError())
+        {
+            return result.error;
+        }
+        boolean persisted = BmTransactions.forceExportToDisk(ctx.project, normFqn);
+        return buildMembershipResult(normFqn, "functional option", "content", result, persisted); //$NON-NLS-1$ //$NON-NLS-2$
     }
 
     /**

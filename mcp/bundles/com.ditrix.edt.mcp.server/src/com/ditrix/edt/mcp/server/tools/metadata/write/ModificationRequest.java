@@ -112,7 +112,7 @@ public final class ModificationRequest
             args.error = ToolResult.error("properties is required: provide at least one {name, value} to " //$NON-NLS-1$
                 + "set, e.g. [{name: 'comment', value: 'Goods'}]. For a Role FQN, provide 'rights', " //$NON-NLS-1$
                 + "'templates' or 'roleProperties' instead; for a CommonAttribute / ExchangePlan / " //$NON-NLS-1$
-                + "Catalog / Document / Subsystem FQN, provide 'content' instead; " //$NON-NLS-1$
+                + "Catalog / Document / FunctionalOption / Subsystem FQN, provide 'content' instead; " //$NON-NLS-1$
                 + "for a command interface FQN " //$NON-NLS-1$
                 + "('Subsystem.<Name>.CommandInterface'), provide 'commands' instead.").toJson(); //$NON-NLS-1$
             return args;

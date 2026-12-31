@@ -17,6 +17,7 @@ import org.eclipse.core.resources.IProject;
 import org.eclipse.emf.common.util.EList;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.EStructuralFeature;
 
 import com._1c.g5.v8.bm.core.IBmObject;
 import com._1c.g5.v8.bm.core.IBmTransaction;
@@ -27,6 +28,7 @@ import com._1c.g5.v8.dt.metadata.mdclass.Catalog;
 import com._1c.g5.v8.dt.metadata.mdclass.CatalogOwner;
 import com._1c.g5.v8.dt.metadata.mdclass.Configuration;
 import com._1c.g5.v8.dt.metadata.mdclass.Document;
+import com._1c.g5.v8.dt.metadata.mdclass.FunctionalOption;
 import com._1c.g5.v8.dt.metadata.mdclass.MdClassPackage;
 import com._1c.g5.v8.dt.metadata.mdclass.MdObject;
 import com._1c.g5.v8.dt.metadata.mdclass.Subsystem;
@@ -45,6 +47,8 @@ import com.google.gson.JsonObject;
  * <li>{@link Subsystem#getContent() Subsystem.content} - the objects that belong to the subsystem (any
  * top-level configuration object except a {@link Subsystem}, which nests via
  * {@link Subsystem#getSubsystems()}).</li>
+ * <li>{@link FunctionalOption#getContent() FunctionalOption.content} - the objects and members the option
+ * switches on; checked by the same rules as the whole list in {@code properties}.</li>
  * </ul>
  * A single generic algorithm serves every list; the kinds only differ by the {@link Kind} descriptor
  * (which {@link EList} the top object exposes, which membership predicate a resolved object must satisfy,
@@ -112,7 +116,14 @@ public final class ReferenceMembershipWriter
             "must be a top-level configuration object that can belong to a subsystem (a Constant / " //$NON-NLS-1$
                 + "Catalog / Document / Enum / Report / DataProcessor / register / CommonModule / Role / " //$NON-NLS-1$
                 + "etc.), not a Subsystem (a nested subsystem is added through the parent subsystem's own " //$NON-NLS-1$
-                + "Subsystems list, not its content)"); //$NON-NLS-1$
+                + "Subsystems list, not its content)"), //$NON-NLS-1$
+
+        /**
+         * {@link FunctionalOption#getContent()} - top objects and members (attributes, dimensions, tabular
+         * sections, commands...). {@link #planOptionMember} applies the finer rule of the property list.
+         */
+        FUNCTIONAL_OPTION_CONTENT(top -> ((FunctionalOption)top).getContent(), MdObject.class::isInstance,
+            "content object", "must be a metadata object or a member a functional option can hold"); //$NON-NLS-1$ //$NON-NLS-2$
 
         /** Accessor of the top object's plain reference list (returns the LIVE {@link EList}). */
         private final Function<MdObject, EList<MdObject>> listAccessor;
@@ -442,9 +453,8 @@ public final class ReferenceMembershipWriter
         final boolean remove;
         /** The original FQN as supplied (for error messages). */
         final String fqn;
-        /** The reference's BM object id, re-fetched inside the tx by identity (a member of one of these
-         * lists is always a TOP object, so its {@code bmGetId()} is stable across the read/write
-         * boundary). */
+        /** The reference's BM object id, stable across the read/write boundary and re-fetched inside the
+         * tx by identity. */
         final long refBmId;
 
         PlannedEntry(boolean remove, String fqn, long refBmId)
@@ -502,6 +512,10 @@ public final class ReferenceMembershipWriter
                 + "'Справочник.Товары').").toJson()); //$NON-NLS-1$
         }
 
+        if (kind == Kind.FUNCTIONAL_OPTION_CONTENT)
+        {
+            return planOptionMember(config, fqn, OP_REMOVE.equals(op));
+        }
         String memberRefusal = ReferencedTopObjects.memberOperationRefusal("Membership content", fqn); //$NON-NLS-1$
         if (memberRefusal != null)
         {
@@ -525,6 +539,26 @@ public final class ReferenceMembershipWriter
         // container walk - a top object's eContainer() does not reliably climb to the Configuration.
         long refBmId = ((IBmObject)ref).bmGetId();
         return EntryPlan.ok(new PlannedEntry(OP_REMOVE.equals(op), fqn, refBmId));
+    }
+
+    /**
+     * Resolves and checks a functional option's member exactly as the {@code content} property does, so
+     * the one-by-one edit takes the same objects as the whole list: members and nested subsystems too.
+     */
+    private static EntryPlan planOptionMember(Configuration config, String fqn, boolean remove)
+    {
+        String property = "content"; //$NON-NLS-1$
+        EStructuralFeature feature = MdClassPackage.Literals.FUNCTIONAL_OPTION__CONTENT;
+        MetadataScope scope = MetadataScope.ofConfiguration(config);
+        MdObject member = MetadataReferenceLookupPreparation.resolveReferenceTarget(scope, null, fqn, feature);
+        String error = member == null
+            ? MetadataReferenceLookupPreparation.namesakeRefusal(scope, feature, property, fqn) : null;
+        if (error == null)
+        {
+            error = MetadataReferenceCheckPreparation.validateReferenceTarget(property, feature, member, fqn);
+        }
+        return error != null ? EntryPlan.failed(error)
+            : EntryPlan.ok(new PlannedEntry(remove, fqn, ((IBmObject)member).bmGetId()));
     }
 
     // ---- pure helpers (unit-testable) ---------------------------------------------------------
