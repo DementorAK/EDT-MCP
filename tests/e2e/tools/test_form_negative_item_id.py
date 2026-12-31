@@ -1,6 +1,6 @@
 """Issue #732: writing a sibling must preserve valid negative form item ids.
 
-Seed the fixture bytes directly because MCP intentionally does not expose an id setter.
+Seed the fixture bytes directly because the MCP id setter takes positive ids only.
 The runner owns fixture isolation; the finally block also restores this file byte for byte
 and reloads the original model so a failed assertion cannot leave negative test ids behind.
 """

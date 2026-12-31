@@ -2649,15 +2649,35 @@ def test_modify_form_unknown_property_lists_assignable():
 
 
 @e2e_test(tool="modify_metadata", kind="write-metadata")
-def test_modify_form_id_is_rejected():
+def test_modify_form_id_takes_a_free_number_and_refuses_a_taken_one():
     _seed_form_field("MFIdAttr", "MFIdField")
-    r = call("modify_metadata", {
-        "projectName": PROJECT, "fqn": "Catalog.Catalog.Form.ItemForm.Field.MFIdField",
-        "properties": [{"name": "id", "value": 99}],
-    })
-    e = assert_error(r, "form item id rejected")
-    assert_error_quality(e, names=["id"], suggests=["automatically", "unique"],
-                         ctx="the auto-allocated form item id cannot be set")
+    fqn = "Catalog.Catalog.Form.ItemForm.Field.MFIdField"
+
+    def set_id(value, target=fqn):
+        return call("modify_metadata", {"projectName": PROJECT, "fqn": target,
+                                        "properties": [{"name": "id", "value": value}]})
+
+    def stored(name):
+        root = ET.fromstring(read_disk("src/Catalogs/Catalog/Forms/ItemForm/Form.form").encode("utf-8"))
+        return [n.findtext("id") for n in root.iter() if n.findtext("name") == name]
+
+    assert_ok(set_id(7120), "set a free id")
+    assert stored("MFIdField") == ["7120"], stored("MFIdField")
+    listed = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [fqn], "assignable": True})
+    assert_contains(listed.text, "| id | INTEGER | 7120 |")
+    # The Russian address reaches an attribute, which is numbered apart from the items.
+    russian = ("\u0421\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a.Catalog.\u0424\u043e\u0440\u043c\u0430.ItemForm."
+               "\u0420\u0435\u043a\u0432\u0438\u0437\u0438\u0442.MFIdAttr")
+    assert_ok(set_id(7120, russian), "the same number on an attribute")
+    assert stored("MFIdAttr") == ["7120"], stored("MFIdAttr")
+
+    code_id = stored("Code")[0]
+    before = tree_snapshot()
+    e = assert_error(set_id(int(code_id)), "a taken id")
+    assert_error_quality(e, names=[code_id, "Code"], suggests=["unique", "highest"], ctx="a taken form item id")
+    e = assert_error(set_id(0), "a zero id")
+    assert_error_quality(e, names=["id", "0"], suggests=["positive"], ctx="a non-positive id")
+    assert_tree_unchanged(before, "a refused id must change nothing")
 
 
 @e2e_test(tool="modify_metadata", kind="write-metadata")

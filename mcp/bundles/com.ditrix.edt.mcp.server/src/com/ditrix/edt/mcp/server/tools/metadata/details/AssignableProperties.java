@@ -233,11 +233,6 @@ public final class AssignableProperties
     {
         for (MetadataPropertyIntrospector.PropertyInfo p : props)
         {
-            if (obj.eClass().getEPackage() == com._1c.g5.v8.dt.form.model.FormPackage.eINSTANCE
-                && FormItemExtInfo.isAllocatedId(p.name))
-            {
-                continue;
-            }
             if (PropertyState.isAutoCommandBarVisibleProperty(obj, p))
             {
                 // The bar's own flag is not used by the platform: its owner decides (issue #1136).
