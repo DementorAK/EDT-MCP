@@ -56,6 +56,7 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | 1.5.4 | `dcs` removes one field, calculated field or parameter of a dynamic list. The refusal of a wrong `savedData` value points to `settingsSavedData` |
 | 1.5.5 | A form attribute, its column and a form parameter take a defined type. `validate_form_model` no longer reports such a type as invalid |
 | 1.5.6 | An empty `rls` removes the restriction of a role's right; before it answered success and kept the old condition. Denying a right and granting it again still keeps the condition |
+| 1.5.7 | `modify_metadata` loads the image of a common picture from a file inside an Allowed root (`content`: PNG, SVG, JPEG, GIF, BMP, ICO or a `Picture.zip` set) and removes it |
 
 The third number grows by one with every meaningful commit, in that same commit. A release takes the number its sources have
 reached, so released numbers may skip some.

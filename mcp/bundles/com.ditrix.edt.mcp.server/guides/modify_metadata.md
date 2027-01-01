@@ -212,6 +212,16 @@ For either platform prefix, `<Name>` may use the picture's English or Russian na
 
 To remove the assigned picture, pass `{clear:true}`, e.g. `{name:'headerPicture', value:{clear:true}}`: the PictureRef is unset in the same write transaction, the saved `Form.form` (or `.mdo`) no longer carries the property, and the item's other properties and pictures stay as they were. The CommonPicture a cleared reference named is not touched. Clearing a property that has no picture leaves it without one. An empty value is still refused, and any other object (`{clear:false}`, an extra member) is refused as a malformed picture value. After a clear, `get_metadata_details(assignable:true)` shows the property with an empty Current value.
 
+## Loading the image of a common picture
+
+`content` of a `CommonPicture` takes a file inside an Allowed root, in a call of its own: `{projectName:'P', fqn:'CommonPicture.Logo', properties:[{name:'content', value:{file:'workspace/images/logo.png'}}]}`. `{clear:true}` removes the image. `get_server_status` lists the root names.
+
+- PNG, SVG, JPEG, GIF, BMP, ICO, or a picture set saved by 1C (`Picture.zip` with its manifest), at most 10 MB. The format is read from the content, not from the file name.
+- A file that cannot be decoded, a set EDT does not accept and a location outside the roots are refused, and the old image stays.
+- A picture adopted by an extension is refused; change it in the base configuration.
+
+Check the result with `get_common_pictures`.
+
 ## Setting an XDTO QName value
 
 The WebService Operation property `xdtoReturningValueType` and Operation Parameter property `xdtoValueType` are contained mcore QNames. Supply either the structured object `{"name":"string","nsUri":"http://www.w3.org/2001/XMLSchema"}` or the compact standard spelling `"{http://www.w3.org/2001/XMLSchema}string"`. Both `name` and `nsUri` are required and non-empty. `get_metadata_details(assignable:true)` renders the current value in compact form.
