@@ -111,6 +111,7 @@ Lists replace whole; `[]` clears; also on `...Form.X.Field.Y` input fields. Meta
 - Deny a right (bilingual right name): `{projectName:'P', fqn:'Role.FullAccess', rights:[{object:'Справочник.Товары', right:'Изменение', value:'unset'}]}`
 - Add a whole-object RLS restriction: `{projectName:'P', fqn:'Role.Sales', rights:[{object:'Catalog.Products', right:'Read', value:'set', rls:'WHERE Ref.Company = &Company'}]}`
 - Add a per-field RLS restriction: `{projectName:'P', fqn:'Role.Sales', rights:[{object:'Catalog.Products', right:'Read', value:'set', rls:'WHERE Ref.Company = &Company', rlsFields:['Price', 'Cost']}]}`
+- Remove an RLS restriction and keep the right: `{projectName:'P', fqn:'Role.Sales', rights:[{object:'Catalog.Products', right:'Read', rls:''}]}`
 - Add an RLS restriction template: `{projectName:'P', fqn:'Role.Sales', templates:[{op:'add', name:'ByCompany', condition:'WHERE Company = &Company'}]}`
 - Set the role-wide flags: `{projectName:'P', fqn:'Role.Sales', roleProperties:{setForNewObjects:true, setForAttributesByDefault:false}}`
 - Attach an owner to a common attribute: `{projectName:'P', fqn:'CommonAttribute.Author', content:[{metadata:'Catalog.Products', use:'Use'}]}`
@@ -335,7 +336,7 @@ When the `fqn` is a **Role** (`Role.<Name>`) you set the role's ACCESS RIGHTS th
   - `object` (required) - the guarded metadata FQN, e.g. `Catalog.Products` or the Russian `Справочник.Товары` (only the type token is bilingual; the Name is the programmatic Name; a nested subsystem is its chain, as in `fqn`).
   - `right` (required) - a bilingual right name, e.g. `Read` / `Чтение`, `Update` / `Изменение`, `Insert` / `Добавление`. An unknown right is rejected WITH the list of valid rights for that object type.
   - `value` (optional, default `set`) - `set` (allowed) / `unset` (denied) / `provided` (default / inherited), or a boolean (`true`=set, `false`=unset). A value that equals the object's CURRENT default in this role is not authored at all - see the pruning note below.
-  - `rls` (optional) - a Row-Level-Security restriction condition (1C query text). Setting it adds (or edits, if one already exists for that object+right) the RLS restriction.
+  - `rls` (optional) - a Row-Level-Security restriction condition (1C query text). Setting it adds (or edits, if one already exists for that object+right) the RLS restriction. An empty string removes every restriction of that object+right, and then an omitted `value` leaves the right's value alone. Without `rls` the stored restriction stays, also when the right is denied and granted again.
   - `rlsFields` (optional) - an array of field names the RLS applies to; omit or leave empty for a WHOLE-OBJECT restriction. Field names are matched bilingually against the object's RLS field pool.
 - `templates` - array of `{op?, name, condition?}` (RLS restriction templates):
   - `op` (optional, default `add`) - `add` / `edit` / `delete`.

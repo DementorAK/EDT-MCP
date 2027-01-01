@@ -82,7 +82,7 @@ public class ModifyMetadataTool extends ModifyMetadataService
             .property(KEY_RIGHTS,
                 "ROLE only: [{object, right, value?, rls?, rlsFields?}]. object = metadata FQN; right = " //$NON-NLS-1$
                 + "right name, English or Russian ('Read' / 'Чтение'); value = 'set' (default) / 'unset' / " //$NON-NLS-1$
-                + "'provided' (inherited) or a boolean; rls = restriction condition (1C query text); " //$NON-NLS-1$
+                + "'provided' (inherited) or a boolean; rls = restriction condition (1C query text), '' removes it; " //$NON-NLS-1$
                 + "rlsFields = an array of field-name strings it applies to (omit or [] for the whole " //$NON-NLS-1$
                 + "object).", RIGHTS_SCHEMA) //$NON-NLS-1$
             .property(KEY_TEMPLATES,

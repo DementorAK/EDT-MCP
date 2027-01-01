@@ -45,6 +45,7 @@ import com._1c.g5.v8.dt.rights.model.util.RightsModelUtil;
 import com._1c.g5.v8.dt.rights.tasks.AddRightValuesTask;
 import com._1c.g5.v8.dt.rights.tasks.AddRlsTask;
 import com._1c.g5.v8.dt.rights.tasks.AddRlsTemplateTask;
+import com._1c.g5.v8.dt.rights.tasks.DeleteRlsTask;
 import com._1c.g5.v8.dt.rights.tasks.DeleteRlsTemplateTask;
 import com._1c.g5.v8.dt.rights.tasks.EditRlsTask;
 import com._1c.g5.v8.dt.rights.tasks.EditRlsTemplateTask;
@@ -62,7 +63,8 @@ import com.google.gson.JsonParser;
  * resolution, RLS restriction TEMPLATES, and the three role properties.
  *
  * <p>The mutation is performed through the EDT-native BM tasks ({@code AddRightValuesTask},
- * {@code AddRlsTask} / {@code EditRlsTask}, {@code AddRlsTemplateTask} / {@code EditRlsTemplateTask}
+ * {@code AddRlsTask} / {@code EditRlsTask} / {@code DeleteRlsTask}, {@code AddRlsTemplateTask} /
+ * {@code EditRlsTemplateTask}
  * / {@code DeleteRlsTemplateTask}, {@code SetIndependentRightsOfChildObjectsTask}) which each open
  * their own BM transaction ({@code bmModel.execute(task)}), never a hand-rolled model edit. The
  * caller ({@code ModifyMetadataTool}) then force-exports BOTH the {@code Role.<Name>} FQN AND the
@@ -436,7 +438,9 @@ public final class RoleRightsWriter
     {
         final EObject target;
         final Right right;
+        /** The value to set, or {@code null} to leave the stored one alone. */
         final RightValue value;
+        /** The condition to write, {@code null} to keep what is stored, or empty to remove it. */
         final String rls;
         final Collection<DbViewFieldDef> rlsFields;
 
@@ -501,10 +505,14 @@ public final class RoleRightsWriter
             throw new RoleWriteException(rightNotFound(ctx.rightInfos, target, rightName, objectFqn));
         }
 
-        RightValue value = parseRightValue(entry.get(KEY_VALUE));
-        String rls = emptyToNull(str(entry.get("rls"))); //$NON-NLS-1$
+        boolean removeRls = removesRls(entry);
+        // Removing a condition must not also grant the right, which the default value 'set' would do.
+        JsonElement requested = entry.get(KEY_VALUE);
+        RightValue value = removeRls && (requested == null || requested.isJsonNull()) ? null
+            : parseRightValue(requested);
+        String rls = removeRls ? "" : emptyToNull(str(entry.get("rls"))); //$NON-NLS-1$ //$NON-NLS-2$
         Collection<DbViewFieldDef> fields = Collections.emptyList();
-        if (rls != null)
+        if (rls != null && !removeRls)
         {
             List<String> fieldNames = strList(entry.get("rlsFields")); //$NON-NLS-1$
             // DbViewUtil.getRlsFields reads DB-view derived data - a model read - so resolve inside
@@ -518,9 +526,17 @@ public final class RoleRightsWriter
         return new RightPlan(target, right, value, rls, fields);
     }
 
+    /** Whether the entry carries an explicitly empty {@code rls}: the stored condition is to be removed. */
+    static boolean removesRls(JsonObject entry)
+    {
+        String rls = str(entry.get("rls")); //$NON-NLS-1$
+        return rls != null && rls.isBlank();
+    }
+
     /**
      * Applies a fully resolved rights plan. For each entry the value task runs first, followed by the
-     * Add/Edit RLS task when the plan carries a condition; each task is its own
+     * Add/Edit RLS task when the plan carries a condition, or the Delete RLS task when that is empty;
+     * each task is its own
      * {@code bmModel.execute}.
      *
      * <p><b>The applied count is value tasks COMMITTED, not cells written.</b>
@@ -540,12 +556,19 @@ public final class RoleRightsWriter
     {
         for (RightPlan entry : rights)
         {
-            setRightValue(ctx, entry.target, entry.right, entry.value);
+            if (entry.value != null)
+            {
+                setRightValue(ctx, entry.target, entry.right, entry.value);
+            }
             // Count the value as soon as its own task commits. The optional RLS task intentionally
             // follows it and can fail; retaining this count is how that residual non-atomic window
             // reports the right value that really landed.
             ctx.appliedRights++;
-            if (entry.rls != null)
+            if (entry.rls != null && entry.rls.isEmpty())
+            {
+                removeRls(ctx, entry);
+            }
+            else if (entry.rls != null)
             {
                 applyRls(ctx, entry);
             }
@@ -582,8 +605,8 @@ public final class RoleRightsWriter
         RlsPlan plan = BmTransactions.read(ctx.model, "ResolveRlsPlan", (tx, pm) -> //$NON-NLS-1$
         {
             RoleDescription roleDescription = roleDescriptionInTx(tx, ctx.roleBmId);
-            Rls existing = findExistingRls(roleDescription, entry.target, entry.right);
-            return new RlsPlan(roleDescription, existing);
+            List<Rls> existing = existingRls(roleDescription, entry.target, entry.right);
+            return new RlsPlan(roleDescription, existing.isEmpty() ? null : existing.get(0));
         });
 
         IBmTask<?> task;
@@ -600,6 +623,18 @@ public final class RoleRightsWriter
         ctx.execute(task);
     }
 
+    /** Removes every stored restriction of one object + right; nothing is written when there is none. */
+    private static void removeRls(Context ctx, RightPlan entry)
+    {
+        List<Rls> existing = BmTransactions.read(ctx.model, "ResolveRlsToRemove", (tx, pm) -> //$NON-NLS-1$
+            existingRls(roleDescriptionInTx(tx, ctx.roleBmId), entry.target, entry.right));
+        for (Rls rls : existing)
+        {
+            ctx.execute(DeleteRlsTask.create(ctx.role, entry.target, entry.right, rls, ctx.project,
+                ctx.eventBroker));
+        }
+    }
+
     /** The RoleDescription + optional existing Rls resolved for one RLS entry (both task inputs). */
     private static final class RlsPlan
     {
@@ -614,30 +649,30 @@ public final class RoleRightsWriter
     }
 
     /**
-     * Finds an existing {@link Rls} for the given object + right on the role description, or null. MUST
-     * be called inside a read boundary (it walks EMF containment references).
+     * The stored {@link Rls} restrictions of the given object + right on the role description. MUST be
+     * called inside a read boundary (it walks EMF containment references).
      */
-    private static Rls findExistingRls(RoleDescription roleDescription, EObject target, Right right)
+    static List<Rls> existingRls(RoleDescription roleDescription, EObject target, Right right)
     {
         if (roleDescription == null)
         {
-            return null;
+            return List.of();
         }
         ObjectRights objectRights =
             RightsModelUtil.filterObjectRightsByEObjectFastly(target, roleDescription);
         if (objectRights == null)
         {
-            return null;
+            return List.of();
         }
         for (ObjectRight objectRight : objectRights.getRights())
         {
             if (RightsModelUtil.isSameRights(right, objectRight.getRight())
                 && !objectRight.getRestrictionsByCondition().isEmpty())
             {
-                return objectRight.getRestrictionsByCondition().get(0);
+                return new ArrayList<>(objectRight.getRestrictionsByCondition());
             }
         }
-        return null;
+        return List.of();
     }
 
     // ---- templates[] --------------------------------------------------------------------------
