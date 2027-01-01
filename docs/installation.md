@@ -181,6 +181,8 @@ The settings in detail:
 
 Keeps the data of chosen infobases from the AI until they are anonymized. It is off by default. The tab lists the infobases of the open projects with their state, and has the buttons for the anonymization, its rules and the mark. See [Protection of infobase data](anonymization.md).
 
+![AIDA MCP Protection tab](../img/SettingsProtection.png)
+
 ### Tools Tab
 
 Manage which tools are available to AI assistants. Tools are organized into ten sections that can be enabled or disabled together. See [Tool Management](tool-management.md#tool-management) for details.

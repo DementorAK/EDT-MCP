@@ -21,6 +21,11 @@ Protection is **off after the installation**: until you turn it on, the tools re
 
 Every new copy of real data needs step 4 again. The rules stay.
 
+![AIDA MCP Protection tab](../img/SettingsProtection.png)
+
+*One infobase is closed, one is an exception and open. The last one was anonymized, then other data was loaded into it, so it is
+closed again.*
+
 ## What is closed
 
 The tab lists the infobases of the open projects. An infobase you connect later is ticked at once. An infobase without a tick is

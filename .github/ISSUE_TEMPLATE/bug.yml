@@ -43,7 +43,7 @@ body:
     attributes:
       label: Versions
       description: EDT version, plugin version and 1C platform version.
-      placeholder: EDT 2026.2.1, AIDA MCP 1.5.7, platform 8.3.27
+      placeholder: EDT 2026.2.1, AIDA MCP 1.5.8, platform 8.3.27
     validations:
       required: true
   - type: textarea
