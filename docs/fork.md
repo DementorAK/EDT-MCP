@@ -54,6 +54,7 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | 1.5.2 | `modify_metadata` adds and removes the content of a functional option one member at a time through `content`: objects, attributes, tabular sections, dimensions, resources and commands. Before, only the whole list could be replaced |
 | 1.5.3 | `modify_metadata` sets the `id` of a form item, attribute, attribute column or command. The id must be positive and free; a taken one is refused, naming its holder |
 | 1.5.4 | `dcs` removes one field, calculated field or parameter of a dynamic list. The refusal of a wrong `savedData` value points to `settingsSavedData` |
+| 1.5.5 | A form attribute, its column and a form parameter take a defined type. `validate_form_model` no longer reports such a type as invalid |
 
 The third number grows by one with every meaningful commit, in that same commit. A release takes the number its sources have
 reached, so released numbers may skip some.

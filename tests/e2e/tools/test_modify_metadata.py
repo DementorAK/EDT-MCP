@@ -5345,6 +5345,50 @@ def test_form_input_choice_lists_refuse_bad_paths_values_and_non_input888():
 
 
 @e2e_test(tool="modify_metadata", kind="write-metadata")
+def test_form_attribute_column_and_parameter_take_a_defined_type():
+    defined = "E2EFormDefined"
+    assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": "DefinedType." + defined}))
+
+    def set_type(fqn, *types, prop="type"):
+        return call("modify_metadata", {"projectName": PROJECT, "fqn": fqn,
+                                        "properties": [{"name": prop, "value": {"types": list(types)}}]})
+
+    assert_ok(set_type("DefinedType." + defined, {"kind": "String", "length": 10}), "give the defined type a type")
+    form = "Catalog.Catalog.Form.ItemForm"
+    table, plain, parameter = (form + ".Attribute.DefinedRows", form + ".Attribute.DefinedValue",
+                               form + ".Parameter.DefinedParam")
+    for fqn in (table, plain, parameter):
+        assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": fqn}), fqn)
+    assert_ok(set_type(table, {"kind": "ValueTable"}))
+    column = table + ".Column.Cell"
+    assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": column}))
+    wait_for_project_ready()
+
+    # The English and the Russian spelling of the type token name the same defined type.
+    russian = "\u041e\u043f\u0440\u0435\u0434\u0435\u043b\u044f\u0435\u043c\u044b\u0439\u0422\u0438\u043f"
+    assert_ok(set_type(plain, {"kind": "DefinedType", "ref": defined}), "a defined type on an attribute")
+    assert_ok(set_type(column, {"kind": russian, "ref": defined}), "a defined type on a column")
+    assert_ok(set_type(parameter, {"kind": "DefinedType", "ref": defined}), "a defined type on a parameter")
+    options, field = form + ".Attribute.DefinedOptions", form + ".Field.DefinedField"
+    assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": options}))
+    assert_ok(set_type(options, {"kind": "ValueList"}))
+    assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": field,
+                                       "properties": [{"name": "dataPath", "value": "DefinedValue"}]}))
+    assert_ok(set_type(options, {"kind": "DefinedType", "ref": defined}, prop="itemValueType"), "a value list's item")
+    assert_ok(set_type(field, {"kind": "DefinedType", "ref": defined}, prop="availableTypes"), "an input field")
+    stored = read_disk(_ITEM_FORM)
+    assert stored.count("<types>DefinedType.%s</types>" % defined) == 5, stored[-3000:]
+    valid = call("validate_form_model", {"projectName": PROJECT, "fqn": form})
+    assert_ok(valid, "validate the form")
+    assert "invalid-form-value-type" not in valid.text, valid.text
+
+    before = tree_snapshot()
+    e = assert_error(set_type(plain, {"kind": "DefinedType", "ref": "E2ENoSuchDefined"}), "a missing defined type")
+    assert_contains(e, "E2ENoSuchDefined")
+    assert_tree_unchanged(before, "a refused type must change nothing")
+
+
+@e2e_test(tool="modify_metadata", kind="write-metadata")
 def test_settings_saved_data_paths():
     attr = "SavedRows1502"
     fqn = "Catalog.Catalog.Form.ItemForm.Attribute." + attr
