@@ -46,9 +46,8 @@ wired correctly:
   - missing required projectName  -> "projectName is required"
   - missing required infobaseFile -> "infobaseFile is required"
   - non-existent project          -> "Project not found: <name>"
-  - no-platform-runtime probe     -> the actionable platform-not-registered error
-    (this is the path CI actually exercises for create_infobase — it proves that
-    the platform probe fires fast and cleanly instead of hanging)
+  - a creation that cannot work   -> "Infobase creation failed", naming the platform and the
+    folder (CI has no platform; elsewhere a placeholder database file makes it refuse)
 
 The live happy-path (create -> verify via get_applications -> delete round-trip) is
 Tier-2 / stand-only, gated behind EDT_MCP_LIVE_INFOBASE=1 (the same gate as
@@ -77,7 +76,6 @@ from harness import (
     e2e_test,
     follow_pending,
     PROJECT,
-    LIVE_INFOBASE,
     snapshot_application_bindings,
 )
 
@@ -91,6 +89,9 @@ _LIVE_IB_NAME = "CreateInfobase_e2e"
 # #271: a directory that exists but holds NO 1Cv8.1CD — for the CI-safe standalone register
 # negative test (the register precondition fires before any platform/runtime lookup).
 _NO_DB_DIR = os.path.join(tempfile.gettempdir(), "edt_standalone_register_no_db_e2e")
+
+# A directory that already holds a (placeholder) 1Cv8.1CD, so no stand can create an infobase there.
+_OCCUPIED_DIR = os.path.join(tempfile.gettempdir(), "edt_create_ib_occupied_e2e")
 
 # #271: temp dir / name for the live "wrap an existing infobase with a standalone server" round-trip.
 _SRV_IB_DIR = os.path.join(tempfile.gettempdir(), "edt_standalone_register_e2e")
@@ -164,37 +165,25 @@ def test_nonexistent_project_errors_with_hint():
 
 
 @e2e_test(tool="create_infobase", kind="action")
-def test_no_platform_runtime_errors_actionably():
-    """On a headless CI stand (no 1C platform runtime registered in EDT), the platform
-    probe must fire fast with an actionable 'No 1C platform runtime is registered' error
-    instead of hanging. This is the primary CI contract for create_infobase.
-
-    On a live stand WITH a platform registered, this test is expected to PASS (the
-    platform probe succeeds and execution moves on to actually try to create the
-    infobase) — in that case a later error (e.g. the project itself) may fire instead.
-    We assert the probe contract only when no platform is available (headless CI).
-
-    Design note: we cannot reliably distinguish "probe fired and said no platform" from
-    "probe passed but later step failed" in a single call without inspecting the exact
-    error text. So this test gates on NOT LIVE_INFOBASE (headless only) to avoid a
-    false failure on the stand."""
-    if LIVE_INFOBASE:
-        # On the stand the platform is registered and the probe passes; skip this
-        # specific test (the live round-trip covers the success path).
-        from harness import E2ESkip
-        raise E2ESkip(
-            "no-platform-runtime test skipped on the live stand "
-            "(a platform IS registered; the probe would pass)")
-
-    # On headless CI: provide a REAL, open project and a valid path so every
-    # earlier guard passes and execution reaches the platform probe.
-    r = call("create_infobase",
-             {"projectName": PROJECT, "infobaseFile": rooted(_NO_DB_DIR)})
-    err = assert_error(r, "no-platform-runtime probe")
-    # The actionable error must name the thing that is missing and tell the user what
-    # to do about it ("Register" / "Preferences" / "platform").
-    assert_error_quality(err, names=["platform"],
-                         ctx="no-platform error must name 'platform' so the user knows what is missing")
+def test_failed_creation_names_the_platform_and_the_folder():
+    """A creation that fails inside EDT must come back as an actionable error, not hang. CI has no 1C
+    platform, so EDT cannot start one; a stand with a platform gets its refusal to create over an
+    existing database file. The placeholder file keeps every stand from creating a real infobase,
+    which would also be added to the user's launcher list."""
+    os.makedirs(_OCCUPIED_DIR, exist_ok=True)
+    database = os.path.join(_OCCUPIED_DIR, "1Cv8.1CD")
+    try:
+        with open(database, "wb") as handle:
+            handle.write(b"placeholder")
+        r = call("create_infobase", {"projectName": PROJECT, "infobaseFile": rooted(_OCCUPIED_DIR)})
+        err = assert_error(r, "creation that cannot succeed")
+        assert_error_quality(err, names=["Infobase creation failed", "edt_create_ib_occupied_e2e"],
+                             suggests=["compatible 1C platform is installed"],
+                             ctx="a failed creation must name the folder and the platform to check")
+        with open(database, "rb") as handle:
+            assert handle.read() == b"placeholder", "a failed creation must leave the existing file as it was"
+    finally:
+        shutil.rmtree(_OCCUPIED_DIR, ignore_errors=True)
     assert_no_diff("a rejected call must not touch the fixture")
 
 

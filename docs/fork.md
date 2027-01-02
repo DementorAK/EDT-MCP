@@ -58,6 +58,7 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | 1.5.6 | An empty `rls` removes the restriction of a role's right; before it answered success and kept the old condition. Denying a right and granting it again still keeps the condition |
 | 1.5.7 | `modify_metadata` loads the image of a common picture from a file inside an Allowed root (`content`: PNG, SVG, JPEG, GIF, BMP, ICO or a `Picture.zip` set) and removes it |
 | 1.5.8 | Documentation for 1.5: the new **Protection** tab, and current pictures of the **General** and **Tools** tabs, the installed plugin and the status bar menu |
+| 1.5.9 | The live test of a failed `create_infobase` no longer creates an infobase on a computer that has the 1C platform |
 
 The third number grows by one with every meaningful commit, in that same commit. A release takes the number its sources have
 reached, so released numbers may skip some.

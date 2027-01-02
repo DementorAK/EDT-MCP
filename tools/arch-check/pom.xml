@@ -19,7 +19,7 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>17</maven.compiler.release>
-    <archunit.version>1.5.8</archunit.version>
+    <archunit.version>1.5.9</archunit.version>
     <junit.version>6.1.3</junit.version>
     <pmd.version>7.30.0</pmd.version>
     <server.bundle>${project.basedir}/../../mcp/bundles/com.ditrix.edt.mcp.server</server.bundle>
