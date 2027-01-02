@@ -10,6 +10,7 @@ import static org.mockito.Mockito.*;
 import static com.ditrix.edt.mcp.server.utils.ExternalDataSourceFixtures.*;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
@@ -58,7 +59,8 @@ public class ExternalDataSourceConsumersTest
                 new Class<?>[] { Configuration.class, JsonObject.class, ReferenceMembershipWriter.Kind.class },
                 f.config, entry, ReferenceMembershipWriter.Kind.SUBSYSTEM_CONTENT);
             assertRefusal(membership, "Membership content");
-            for (var kind : ReferenceMembershipWriter.Kind.values())
+            // A functional option does hold external tables and fields, as EDT's picker offers them: see below.
+            for (var kind : EnumSet.complementOf(EnumSet.of(ReferenceMembershipWriter.Kind.FUNCTIONAL_OPTION_CONTENT)))
             {
                 assertFalse(kind.toString(), kind.accepts(MetadataNodeResolver.resolveExisting(f.config, address).object));
             }
@@ -71,6 +73,21 @@ public class ExternalDataSourceConsumersTest
                     new Class<?>[] { Configuration.class, JsonObject.class, CommonAttributeDataSeparation.class },
                     f.config, entry, CommonAttributeDataSeparation.DONT_USE), "Common attribute content");
             }
+        }
+    }
+
+    @Test public void aFunctionalOptionTakesExternalTablesAndFields() throws Exception
+    {
+        for (String address : List.of(TABLE, FIELD))
+        {
+            var entry = new JsonObject();
+            entry.addProperty("metadata", address);
+            Object plan = invoke(ReferenceMembershipWriter.class, "planEntry",
+                new Class<?>[] { Configuration.class, JsonObject.class, ReferenceMembershipWriter.Kind.class },
+                f.config, entry, ReferenceMembershipWriter.Kind.FUNCTIONAL_OPTION_CONTENT);
+            var error = plan.getClass().getDeclaredField("error");
+            error.setAccessible(true);
+            assertNull(address, error.get(plan));
         }
     }
 

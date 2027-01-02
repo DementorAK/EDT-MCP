@@ -59,6 +59,7 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | 1.5.7 | `modify_metadata` loads the image of a common picture from a file inside an Allowed root (`content`: PNG, SVG, JPEG, GIF, BMP, ICO or a `Picture.zip` set) and removes it |
 | 1.5.8 | Documentation for 1.5: the new **Protection** tab, and current pictures of the **General** and **Tools** tabs, the installed plugin and the status bar menu |
 | 1.5.9 | The live test of a failed `create_infobase` no longer creates an infobase on a computer that has the 1C platform |
+| 1.5.10 | The Java test of membership lists follows 1.5.2: a functional option takes the tables and fields of an external data source, the other lists refuse them. The architecture check is back on its own ArchUnit version |
 
 The third number grows by one with every meaningful commit, in that same commit. A release takes the number its sources have
 reached, so released numbers may skip some.
