@@ -16,9 +16,9 @@ intent). Adding is idempotent; removing detaches by FQN. Each change goes throug
 transaction and force-exports the top object's `.mdo`. The success payload carries the same
 `content` counts object {added, updated, removed} + action="modified" as the v1 CommonAttribute path.
 
-  * FunctionalOption.content - a plain `properties` list reference (not the `content[]` payload, which
-                               a functional option does not take): it also takes a NESTED subsystem by
-                               its whole chain (#1053).
+  * FunctionalOption.content - whole objects and members, by the `content[]` payload or as a plain
+                               `properties` list reference; both take a NESTED subsystem by its whole
+                               chain (#1053).
 
 reset: kind="write-metadata" -> reset_fixture()+reset_model() after each test.
 
@@ -514,3 +514,45 @@ def test_functional_option_content_refuses_a_missing_nested_chain():
     assert_error_quality(e, names=[missing, "content"], suggests=["was not found", "FQN"],
                          ctx="the refusal names the unresolved chain")
     assert_tree_unchanged(before, "a refused chain must change nothing")
+
+
+def _edit_fo_content(option_fqn, *entries):
+    return call("modify_metadata", {
+        "projectName": PROJECT, "fqn": option_fqn, "content": list(entries)})
+
+
+@e2e_test(tool="modify_metadata", kind="write-metadata")
+def test_functional_option_content_adds_and_removes_one_member():
+    """An attribute is added beside a listed object, and removing it keeps that object."""
+    option = "E2EOptionOneByOne"
+    option_fqn, attribute = "FunctionalOption." + option, "Catalog.Catalog.Attribute.E2EOptionAttr"
+    _create_ok(option_fqn, "seed the functional option")
+    _create_ok(attribute, "seed the attribute")
+    assert_ok(_set_fo_content(option_fqn, ["Catalog.Catalog"]), "seed the content with one object")
+
+    r = _edit_fo_content(option_fqn, {"metadata": attribute})
+    assert_ok(r, "add an attribute")
+    assert _content_counts(r, "add an attribute") == {"added": 1, "removed": 0}, r.structured
+    stored = poll_disk_contains(_fo_mdo(option), "<content>%s</content>" % attribute, ctx="the attribute is stored")
+    assert "<content>Catalog.Catalog</content>" in stored, "the listed object must stay:\n%s" % stored
+
+    # The Russian type and kind tokens address the same attribute, so the re-add changes nothing.
+    russian = attribute.replace("Catalog.", "\u0421\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a.", 1).replace(
+        ".Attribute.", ".\u0420\u0435\u043a\u0432\u0438\u0437\u0438\u0442.")
+    r = _edit_fo_content(option_fqn, {"op": "add", "metadata": russian})
+    assert_ok(r, "re-add the attribute by its Russian address")
+    assert _content_counts(r, "re-add") == {"added": 0, "removed": 0}, r.structured
+
+    r = _edit_fo_content(option_fqn, {"op": "remove", "metadata": russian})
+    assert_ok(r, "remove the attribute")
+    assert _content_counts(r, "remove") == {"added": 0, "removed": 1}, r.structured
+    stored = read_disk(_fo_mdo(option))
+    assert attribute not in stored and "<content>Catalog.Catalog</content>" in stored, stored
+
+    before = tree_snapshot()
+    e = assert_error(_edit_fo_content(option_fqn, {"metadata": "Document.QueryOrder"},
+                                      {"op": "remove", "metadata": attribute}), "remove an unlisted member")
+    assert_error_quality(e, names=[attribute], suggests=["get_metadata_details"], ctx="an unlisted member")
+    e = assert_error(_edit_fo_content(option_fqn, {"metadata": attribute + "Missing"}), "add a missing member")
+    assert_error_quality(e, names=[attribute + "Missing"], suggests=["get_metadata_objects"], ctx="a missing member")
+    assert_tree_unchanged(before, "a refused entry must leave the whole call unapplied")

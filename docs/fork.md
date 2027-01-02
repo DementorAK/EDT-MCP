@@ -49,6 +49,17 @@ The fork has its own `MAJOR.MINOR.PATCH` numbers. They are **not comparable** wi
 | 1.4.6 | `compare_configurations` refuses a revision without the project's `.project` file. Before, such a comparison failed and the next one hung EDT |
 | 1.4.7 | The server tells a client its new name: `aida-mcp` with the title **AIDA MCP**, before `edt-mcp-server`; the Multi-EDT proxy is `aida-mcp-proxy` with the title **AIDA MCP Proxy**. The server instructions name AIDA MCP too. Client settings do not change |
 | 1.4.8 | Merge of the original project up to commit [`c438bac9`](https://github.com/DitriXNew/EDT-MCP/commit/c438bac9) (6 commits): the module tools see unsaved text in an editor whose clone was closed; after a `showElement` screenshot the form editor returns to its earlier page on Linux too |
+| 1.5.0 | Every read-only tool states `destructiveHint: false` in `tools/list`. Before, the hint was absent, MCP reads that as `true`, and a client in a read-only mode refused all `get_*`, `list_*` and other reading tools: see [Tool annotations](output-formats.md#tool-annotations) |
+| 1.5.1 | `template_content` writes the text of a spreadsheet cell by language: `text:{en:'Invoice'}` changes only the languages it names. Reading a cell shows `translations` when its languages hold different texts |
+| 1.5.2 | `modify_metadata` adds and removes the content of a functional option one member at a time through `content`: objects, attributes, tabular sections, dimensions, resources and commands. Before, only the whole list could be replaced |
+| 1.5.3 | `modify_metadata` sets the `id` of a form item, attribute, attribute column or command. The id must be positive and free; a taken one is refused, naming its holder |
+| 1.5.4 | `dcs` removes one field, calculated field or parameter of a dynamic list. The refusal of a wrong `savedData` value points to `settingsSavedData` |
+| 1.5.5 | A form attribute, its column and a form parameter take a defined type. `validate_form_model` no longer reports such a type as invalid |
+| 1.5.6 | An empty `rls` removes the restriction of a role's right; before it answered success and kept the old condition. Denying a right and granting it again still keeps the condition |
+| 1.5.7 | `modify_metadata` loads the image of a common picture from a file inside an Allowed root (`content`: PNG, SVG, JPEG, GIF, BMP, ICO or a `Picture.zip` set) and removes it |
+| 1.5.8 | Documentation for 1.5: the new **Protection** tab, and current pictures of the **General** and **Tools** tabs, the installed plugin and the status bar menu |
+| 1.5.9 | The live test of a failed `create_infobase` no longer creates an infobase on a computer that has the 1C platform |
+| 1.5.10 | The Java test of membership lists follows 1.5.2: a functional option takes the tables and fields of an external data source, the other lists refuse them. The architecture check is back on its own ArchUnit version |
 
 The third number grows by one with every meaningful commit, in that same commit. A release takes the number its sources have
 reached, so released numbers may skip some.

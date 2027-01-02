@@ -25,6 +25,7 @@ import com.ditrix.edt.mcp.server.tools.metadata.write.FormPropertyReceiver.FormH
 import com.ditrix.edt.mcp.server.utils.ExcludedCommandsSupport;
 import com.ditrix.edt.mcp.server.utils.FormChoiceParameters;
 import com.ditrix.edt.mcp.server.utils.FormDataPathPlanner;
+import com.ditrix.edt.mcp.server.utils.FormIdAssignment;
 import com.ditrix.edt.mcp.server.utils.FormItemExtInfo;
 import com.ditrix.edt.mcp.server.utils.FormElementWriter;
 import com.ditrix.edt.mcp.server.utils.FormValidationException;
@@ -75,7 +76,7 @@ public final class FormMemberPreparation
                 }
                 dataPathSeen = true;
             }
-            String guard = guardFormProperty(prop);
+            String guard = guardFormId(member, prop);
             if (guard != null)
             {
                 throw new FormValidationException(guard);
@@ -199,19 +200,18 @@ public final class FormMemberPreparation
     }
 
     /**
-     * Refuses the structural form property a client must not set as a value: {@code id} (the
-     * form-wide-unique item id is allocated automatically). The {@code name} (rename) property is
-     * already refused by {@link #prepare}. Returns a JSON error to reject, or {@code null} to allow.
+     * Refuses an {@code id} the element cannot take ({@link FormIdAssignment}). The {@code name}
+     * (rename) property is already refused by {@link #prepare}. Returns a JSON error to reject, or
+     * {@code null} to allow.
      */
-    private static String guardFormProperty(JsonObject prop)
+    private static String guardFormId(EObject member, JsonObject prop)
     {
-        String name = asString(prop.get("name")); //$NON-NLS-1$
-        if (FormItemExtInfo.isAllocatedId(name)) //$NON-NLS-1$
+        if (!FormIdAssignment.isId(member, asString(prop.get("name")))) //$NON-NLS-1$
         {
-            return ToolResult.error("The form item 'id' is allocated automatically and must stay " //$NON-NLS-1$
-                + "form-wide unique - it cannot be set.").toJson(); //$NON-NLS-1$
+            return null;
         }
-        return null;
+        String refusal = FormIdAssignment.refusal(formOf(member), member, prop.get(KEY_VALUE));
+        return refusal == null ? null : ToolResult.error(refusal).toJson();
     }
 
     /**

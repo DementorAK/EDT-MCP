@@ -76,7 +76,7 @@ public class CheckoutReloadGateRatchetTest
             "CreateTopObject", "XdtoMemberCreation")),
         new WritePath("DeleteMetadataTool", "DeleteMetadataService", List.of("DeleteMetadataService",
             "FormObjectDelete", "PredefinedItemDelete", "XdtoMemberDelete")),
-        new WritePath("ModifyMetadataTool", "ModifyMetadataService", List.of("MembershipWrite",
+        new WritePath("ModifyMetadataTool", "ModifyMetadataService", List.of("CommonPictureContentEdit", "MembershipWrite",
             "PredefinedModification", "PropertyModification", "PropertyStateEdit", "RoleModification",
             "SectionCommandEdit", "SubsystemModification", "XdtoModification")),
         new WritePath("DcsTool", "DcsDispatch", List.of("DcsFormMutation", "DcsListVerification",

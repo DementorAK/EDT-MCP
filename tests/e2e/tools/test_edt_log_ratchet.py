@@ -45,6 +45,7 @@ Adding a line to the baseline is a deliberate act. Prefer fixing the log call.
 import glob
 import os
 import re
+import tempfile
 import uuid
 
 from harness import (
@@ -72,7 +73,8 @@ _NORMALIZERS = [
 
 
 def _normalize(message):
-    text = message.strip()
+    # The baseline names the temp folder as CI has it.
+    text = message.strip().replace(tempfile.gettempdir() + os.sep, "/tmp/")
     for pattern, replacement in _NORMALIZERS:
         text = pattern.sub(replacement, text)
     return text.strip()

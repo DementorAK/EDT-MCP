@@ -247,6 +247,20 @@ public class RoleRightsWriterTest
         assertNull(RoleRightsWriter.validateRightsEntry(wholeObject));
     }
 
+    /** Only an explicitly empty rls removes the stored condition; an omitted or null one keeps it. */
+    @Test
+    public void testOnlyAnEmptyRlsRemovesTheCondition()
+    {
+        assertTrue(RoleRightsWriter.removesRls(rlsEntry(""))); //$NON-NLS-1$
+        assertTrue(RoleRightsWriter.removesRls(rlsEntry("  "))); //$NON-NLS-1$
+        assertFalse(RoleRightsWriter.removesRls(rlsEntry(null)));
+        assertFalse(RoleRightsWriter.removesRls(rlsEntry("Owner = &Owner"))); //$NON-NLS-1$
+        JsonObject explicitNull = rlsEntry(null);
+        explicitNull.add("rls", com.google.gson.JsonNull.INSTANCE); //$NON-NLS-1$
+        assertFalse(RoleRightsWriter.removesRls(explicitNull));
+        assertNull(RoleRightsWriter.validateRightsEntry(rlsEntry(""))); //$NON-NLS-1$
+    }
+
     private static JsonObject rlsEntry(String rls)
     {
         JsonObject entry = new JsonObject();

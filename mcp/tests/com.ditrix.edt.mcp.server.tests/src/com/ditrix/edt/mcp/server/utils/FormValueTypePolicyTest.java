@@ -36,9 +36,11 @@ import com._1c.g5.v8.dt.mcore.McoreFactory;
 import com._1c.g5.v8.dt.mcore.Type;
 import com._1c.g5.v8.dt.mcore.TypeDescription;
 import com._1c.g5.v8.dt.mcore.TypeItem;
+import com._1c.g5.v8.dt.mcore.TypeSet;
 import com._1c.g5.v8.dt.mcore.util.McoreUtil;
 import com._1c.g5.v8.dt.metadata.mdclass.Configuration;
 import com._1c.g5.v8.dt.platform.IEObjectProvider;
+import com._1c.g5.v8.dt.platform.core.typeinfo.TypeDescriptionInfo;
 import com._1c.g5.v8.dt.platform.core.typeinfo.TypeDescriptionInfoWithCategories;
 import com._1c.g5.v8.dt.platform.version.Version;
 import com.ditrix.edt.mcp.server.tools.impl.ModifyMetadataTool;
@@ -50,6 +52,8 @@ import com.google.gson.JsonParser;
 public class FormValueTypePolicyTest
 {
     private BiFunction<EObject, EReference, TypeDescriptionInfoWithCategories> previous;
+    private BiFunction<EObject, EReference, TypeDescriptionInfo> previousList;
+    private BiFunction<TypeSet, EObject, List<? extends TypeItem>> previousContent;
     private TypeDescriptionInfoWithCategories picker;
     private static final List<String> COLLECTIONS =
         List.of("Array", "Structure", "Map", "FixedArray", "FixedStructure", "FixedMap");
@@ -58,6 +62,11 @@ public class FormValueTypePolicyTest
     public void setUp()
     {
         previous = FormValueTypePolicy.typeInfoSource;
+        previousList = FormValueTypePolicy.typeListSource;
+        previousContent = FormValueTypePolicy.contentSource;
+        FormValueTypePolicy.typeListSource = (owner, feature) -> {
+            throw new AssertionError("only a type set naming one object needs the list");
+        };
         picker = mock(TypeDescriptionInfoWithCategories.class);
         when(picker.contains(any(TypeItem.class))).thenAnswer(call ->
             Set.of("String", "Number", "Boolean", "Date", "CatalogRef.Goods", "ValueTable")
@@ -69,6 +78,8 @@ public class FormValueTypePolicyTest
     public void tearDown()
     {
         FormValueTypePolicy.typeInfoSource = previous;
+        FormValueTypePolicy.typeListSource = previousList;
+        FormValueTypePolicy.contentSource = previousContent;
     }
 
     @Test
@@ -110,6 +121,52 @@ public class FormValueTypePolicyTest
             return picker;
         };
         assertNull(FormValueTypePolicy.check(attr, types("String")));
+    }
+
+    @Test
+    public void aTypeSetNamingOneObjectIsLookedUpInTheList()
+    {
+        TypeDescriptionInfo list = mock(TypeDescriptionInfo.class);
+        when(list.contains(any(TypeItem.class))).thenAnswer(call ->
+            Set.of("DefinedType.Money", "Characteristic.Kinds").contains(McoreUtil.getTypeName(call.getArgument(0))));
+        FormAttribute attr = FormFactory.eINSTANCE.createFormAttribute();
+        FormValueTypePolicy.typeListSource = (owner, feature) -> {
+            assertSame(attr, owner);
+            return list;
+        };
+        assertNull(FormValueTypePolicy.check(attr, typeSet("DefinedType.Money")));
+        assertNull(FormValueTypePolicy.check(attr, typeSet("Characteristic.Kinds")));
+        var unknown = FormValueTypePolicy.check(attr, typeSet("DefinedType.Other"));
+        assertEquals(FormValueTypePolicy.INVALID_TYPE, unknown.code());
+        // A general type set stays with the check of a single type, and a missing list is not a pass.
+        assertEquals(FormValueTypePolicy.INVALID_TYPE, FormValueTypePolicy.check(attr, typeSet("DocumentRef")).code());
+        FormValueTypePolicy.typeListSource = (owner, feature) -> null;
+        assertEquals(FormValueTypePolicy.UNAVAILABLE,
+            FormValueTypePolicy.check(attr, typeSet("DefinedType.Money")).code());
+    }
+
+    @Test
+    public void aParameterTakesADefinedTypeByTheTypesItStandsFor()
+    {
+        TypeDescriptionInfo list = mock(TypeDescriptionInfo.class);
+        FormValueTypePolicy.typeListSource = (owner, feature) -> list;
+        FormValueTypePolicy.contentSource = (set, owner) -> types("String", "Number").getTypes();
+        assertNull(FormValueTypePolicy.check(parameter(), typeSet("DefinedType.Money")));
+        // The list stays the answer for an attribute.
+        assertNotNull(FormValueTypePolicy.check(FormFactory.eINSTANCE.createFormAttribute(),
+            typeSet("DefinedType.Money")));
+        FormValueTypePolicy.contentSource = (set, owner) -> types("String", "Array").getTypes();
+        assertEquals(FormValueTypePolicy.INVALID_TYPE,
+            FormValueTypePolicy.check(parameter(), typeSet("DefinedType.Money")).code());
+    }
+
+    private static TypeDescription typeSet(String name)
+    {
+        TypeDescription td = McoreFactory.eINSTANCE.createTypeDescription();
+        TypeSet set = McoreFactory.eINSTANCE.createTypeSet();
+        set.setName(name);
+        td.getTypes().add(set);
+        return td;
     }
 
     @Test

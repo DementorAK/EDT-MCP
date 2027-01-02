@@ -306,6 +306,44 @@ def test_role_rights_round_trip_grant_then_deny():
         "the denied right must read back as a 'denied' matrix row, not vanish from the matrix"
 
 
+@e2e_test(tool="modify_metadata", kind="write-metadata")
+def test_role_rights_rls_is_replaced_kept_and_removed():
+    name = "E2ERoleRightsRls"
+    fqn = _seed_role(name)
+    rel = _rights_file(name)
+
+    def write(right="Read", **entry):
+        assert_ok(call("modify_metadata", {"projectName": PROJECT, "fqn": fqn, "rights": [
+            dict({"object": GUARDED_OBJECT, "right": right}, **entry)]}), "write %r" % (entry,))
+        details = _details(fqn)
+        rls = details.split("## Row-level security", 1)[1].split("\n## ", 1)[0]
+        return rls, _matrix_rows(details)
+
+    write(value="set", rls="WHERE Ref = &First")
+    rls, _ = write(value="set", rls="WHERE Ref = &Second")
+    assert "&Second" in rls and "&First" not in rls, rls
+    poll_disk_contains(rel, "&amp;Second", ctx="the replaced condition must reach the file")
+
+    # The right is switched off and on again: the condition is kept for the later refinement.
+    rls, rows = write(value="unset")
+    assert "&Second" in rls and (GUARDED_OBJECT, "Read", "denied") in rows, (rls, rows)
+    # Removing the condition of a denied right must not grant it: no value was sent.
+    rls, rows = write(rls="")
+    assert "&Second" not in rls and (GUARDED_OBJECT, "Read", "allowed") not in rows, (rls, rows)
+
+    write(value="set", rls="WHERE Ref = &Third", rlsFields=["Code"])
+    rls, rows = write(right=RIGHT_READ_RU, rls="")
+    assert "&Third" not in rls and (GUARDED_OBJECT, "Read", "allowed") in rows, (rls, rows)
+    # A boolean value sent with the removal is applied, not taken for an omitted one.
+    write(rls="WHERE Ref = &Fourth")
+    _, rows = write(value=False, rls="")
+    assert (GUARDED_OBJECT, "Read", "allowed") not in rows, rows
+    write(value=True)
+    write(rls="")  # nothing left to remove: the state asked for is already there
+    poll_disk_contains(rel, "<value>true</value>", ctx="the right itself stays granted")
+    assert_disk_lacks(rel, "restrictionByCondition", ctx="no condition may stay in the file")
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Bilingual — the `right` name is accepted in Russian and normalized on the way out
 # ──────────────────────────────────────────────────────────────────────────────

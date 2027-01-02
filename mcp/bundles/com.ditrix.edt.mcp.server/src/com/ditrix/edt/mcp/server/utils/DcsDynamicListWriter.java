@@ -43,6 +43,7 @@ public final class DcsDynamicListWriter
         new ThreadLocalScope.Slot<>();
     private static final String ACTION_UPSERT = "upsert"; //$NON-NLS-1$
     static final String ACTION_UPDATE = "update"; //$NON-NLS-1$
+    private static final String ACTION_REMOVE = "remove"; //$NON-NLS-1$
 
     private static final String TYPE_DYNAMIC_LIST = "dynamicList"; //$NON-NLS-1$
 
@@ -91,6 +92,10 @@ public final class DcsDynamicListWriter
         }
 
         ItemTarget target = ItemTarget.forType(type);
+        if (target != null && ACTION_REMOVE.equals(action))
+        {
+            return planRemoval(current, type, target, address);
+        }
         NormalizeResult normalized;
         if (TYPE_DYNAMIC_LIST.equals(type))
         {
@@ -121,6 +126,43 @@ public final class DcsDynamicListWriter
         return planContent(current, action, address, normalized.body, vocabulary);
     }
 
+    /** Plans removing one field, calculated field or parameter; the rest of the list is untouched. */
+    private static Result planRemoval(DynamicListExtInfo current, String type, ItemTarget target, DcsAddress address)
+    {
+        List<String> segments = address.segments();
+        if (segments.size() != 2 || !target.collection().equals(segments.get(0)))
+        {
+            return Result.failure("action='remove' for type='" + type + "' needs one exact '#/" //$NON-NLS-1$ //$NON-NLS-2$
+                + target.collection() + "/<naturalKey>' address; got '" + address //$NON-NLS-1$
+                + "'. Copy it from dcs action='get'."); //$NON-NLS-1$
+        }
+        String key = segments.get(1);
+        List<String> existing = target.keys(current);
+        int count = java.util.Collections.frequency(existing, key);
+        if (count != 1)
+        {
+            return Result.failure(count == 0
+                ? "action='remove' could not find " + type + " '" + key + "'. Existing keys: " //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                    + (existing.isEmpty() ? "(none)" : String.join(", ", existing)) + "." //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                : "action='remove' found " + count + " nodes for " + type + " '" + key //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                    + "'. Give them different names in the form editor, re-run get, and retry."); //$NON-NLS-1$
+        }
+        // With automatic filling the query still supplies the field, so its users keep a valid field:
+        // only the stored description of the field goes.
+        if (!DcsDynamicListPayload.TYPE_FIELD.equals(type) || !current.isAutoFillAvailableFields())
+        {
+            String reference = DcsMutationGuard.referenceError(current, address, type, key);
+            if (reference == null)
+            {
+                reference = DcsMutationGuard.referenceError(current.getListSettings(),
+                    DcsAddress.render(address.rootFqn(), List.of("listSettings")), address, type, key); //$NON-NLS-1$
+            }
+            if (reference != null) return Result.failure(reference);
+        }
+        return Result.success(new Plan(new ScalarResult(),
+            DcsDynamicItems.planRemoval(current, target.collection(), existing.indexOf(key)), null, false));
+    }
+
     private static Result checkAction(DynamicListExtInfo current, String action, String type, DcsAddress address)
     {
         // replace and remove are implemented by the SHARED settings writer, which a dynamic list's
@@ -128,18 +170,21 @@ public final class DcsDynamicListWriter
         // '#/listSettings', exactly as the tool guide advertises. Refusing them wholesale here made
         // the guide a promise the tool did not keep, and nothing caught it.
         //
-        // The dynamic-list-specific types stay on upsert/update: the ext-info scalars and the list's
-        // own fields / calculated fields / parameters have no authoritative-replacement semantics of
+        // The dynamic-list-specific types have no replace: the ext-info scalars and the list's own
+        // fields / calculated fields / parameters have no authoritative-replacement semantics of
         // their own, and accepting action='replace' there would silently behave like an update.
+        // One field, calculated field or parameter can be removed by its exact address.
+        boolean removesItem = ACTION_REMOVE.equals(action) && ItemTarget.forType(type) != null;
         boolean settingsType = DcsSettingsInput.supports(type);
         boolean editsList = ACTION_UPSERT.equals(action) || ACTION_UPDATE.equals(action);
-        if (!editsList && !settingsType)
+        if (!editsList && !settingsType && !removesItem)
         {
             return Result.failure("Dynamic-list type '" + type + "' supports action='upsert' or " //$NON-NLS-1$ //$NON-NLS-2$
-                + "'update'; got '" + action + "'. action='replace' and action='remove' are " //$NON-NLS-1$ //$NON-NLS-2$
-                + "available on the settings types addressed below '#/listSettings'."); //$NON-NLS-1$
+                + "'update'; got '" + action + "'. action='remove' takes a field, calculatedField or " //$NON-NLS-1$ //$NON-NLS-2$
+                + "parameter by its exact address; it and action='replace' are also available on the " //$NON-NLS-1$
+                + "settings types addressed below '#/listSettings'."); //$NON-NLS-1$
         }
-        if (current == null && settingsType && !editsList)
+        if (current == null && !editsList)
         {
             return Result.failure("action='" + action + "' needs an existing dynamic list, but this " //$NON-NLS-1$ //$NON-NLS-2$
                 + "form attribute is still a plain attribute. Create the list first with " //$NON-NLS-1$

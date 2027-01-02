@@ -1628,7 +1628,7 @@ public class GetMetadataDetailsToolTest
         {
             String md = AssignableProperties.formatAssignable("CommonForm.F.Group.G", item);
             assertTrue(md, md.contains("| name | STRING |"));
-            assertFalse(md, md.contains("| id |"));
+            assertTrue(md, md.contains("| id | INTEGER |"));
         }
         for (var template : List.of(factory.createCommonTemplate(), factory.createTemplate()))
         {

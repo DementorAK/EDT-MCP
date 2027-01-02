@@ -79,7 +79,7 @@ public class ToolAnnotationClassifierTest
         ToolAnnotations a = ToolAnnotationClassifier.classify("get_edt_version");
         assertEquals("get_* tool must be readOnlyHint=true", Boolean.TRUE, a.getReadOnlyHint());
         assertEquals("get_* tool must be idempotentHint=true", Boolean.TRUE, a.getIdempotentHint());
-        assertNull("read-only tool must not set destructiveHint", a.getDestructiveHint());
+        assertEquals("read-only tool must state destructiveHint=false", Boolean.FALSE, a.getDestructiveHint());
     }
 
     @Test
@@ -110,7 +110,7 @@ public class ToolAnnotationClassifierTest
             ToolAnnotations a = ToolAnnotationClassifier.classify(name);
             assertEquals(name + " must be readOnlyHint=true", Boolean.TRUE, a.getReadOnlyHint());
             assertEquals(name + " must be idempotentHint=true", Boolean.TRUE, a.getIdempotentHint());
-            assertNull(name + " must not set destructiveHint", a.getDestructiveHint());
+            assertEquals(name + " must state destructiveHint=false", Boolean.FALSE, a.getDestructiveHint());
         }
     }
 

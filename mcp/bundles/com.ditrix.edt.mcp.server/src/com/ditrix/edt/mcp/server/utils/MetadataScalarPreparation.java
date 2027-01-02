@@ -30,7 +30,9 @@ public final class MetadataScalarPreparation
         if (b == null)
         {
             return ToolResult.error("'" + value + "' is not a valid boolean for '" + name //$NON-NLS-1$ //$NON-NLS-2$
-                + "'. Use true or false.").toJson(); //$NON-NLS-1$
+                + "'. Use true or false." + ("savedData".equalsIgnoreCase(name) //$NON-NLS-1$ //$NON-NLS-2$
+                    ? " It marks data the form saves; to choose what is saved in settings, set " //$NON-NLS-1$
+                        + "'settingsSavedData' to a path or a list of paths." : "")).toJson(); //$NON-NLS-1$ //$NON-NLS-2$
         }
         out.add(MetadataValueChanges.scalar(info.feature, b));
         return null;

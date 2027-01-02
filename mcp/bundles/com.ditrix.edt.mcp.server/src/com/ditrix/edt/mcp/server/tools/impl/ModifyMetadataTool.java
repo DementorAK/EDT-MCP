@@ -82,7 +82,7 @@ public class ModifyMetadataTool extends ModifyMetadataService
             .property(KEY_RIGHTS,
                 "ROLE only: [{object, right, value?, rls?, rlsFields?}]. object = metadata FQN; right = " //$NON-NLS-1$
                 + "right name, English or Russian ('Read' / 'Чтение'); value = 'set' (default) / 'unset' / " //$NON-NLS-1$
-                + "'provided' (inherited) or a boolean; rls = restriction condition (1C query text); " //$NON-NLS-1$
+                + "'provided' (inherited) or a boolean; rls = restriction condition (1C query text), '' removes it; " //$NON-NLS-1$
                 + "rlsFields = an array of field-name strings it applies to (omit or [] for the whole " //$NON-NLS-1$
                 + "object).", RIGHTS_SCHEMA) //$NON-NLS-1$
             .property(KEY_TEMPLATES,
@@ -96,7 +96,7 @@ public class ModifyMetadataTool extends ModifyMetadataService
                 ROLE_PROPERTIES_SCHEMA)
             .property(KEY_CONTENT,
                 "Membership list to change, as [{op?, metadata, use?, autoRecord?}]: the owners of a " //$NON-NLS-1$
-                + "CommonAttribute or Catalog, the content of an ExchangePlan or a (nested) Subsystem, the " //$NON-NLS-1$
+                + "CommonAttribute or Catalog, the content of an ExchangePlan, FunctionalOption or (nested) Subsystem, the " //$NON-NLS-1$
                 + "register records of a Document. op = 'add' (default) / 'remove'; metadata = member FQN, " //$NON-NLS-1$
                 + "e.g. 'Catalog.Products'; use = 'Use' (default) / 'DontUse' / 'Auto', CommonAttribute " //$NON-NLS-1$
                 + "only; autoRecord = 'Allow' / 'Deny', ExchangePlan only. Re-adding a listed " //$NON-NLS-1$
@@ -164,7 +164,7 @@ public class ModifyMetadataTool extends ModifyMetadataService
             .objectProperty(KEY_CONTENT, "For a membership-list content change: the counts object. A " //$NON-NLS-1$
                 + "CommonAttribute / ExchangePlan change reports {added, updated, removed} (members " //$NON-NLS-1$
                 + "attached / had their per-entry flag - 'use' / 'autoRecord' - updated / detached); a " //$NON-NLS-1$
-                + "Catalog owners / Document register records / Subsystem content change (a plain " //$NON-NLS-1$
+                + "Catalog owners / Document register records / FunctionalOption or Subsystem content change (a plain " //$NON-NLS-1$
                 + "reference list, no per-entry flag) reports {added, removed}") //$NON-NLS-1$
             .objectProperty(KEY_COMMANDS, "For a command-interface change: how many commands changed " //$NON-NLS-1$
                 + "visibility / group, and how many groups got an explicit order {visibility, placement, " //$NON-NLS-1$

@@ -86,6 +86,18 @@ public class ReferenceMembershipWriterTest
     }
 
     @Test
+    public void testFunctionalOptionContentHoldsObjectsAndMembers()
+    {
+        var option = MdClassFactory.eINSTANCE.createFunctionalOption();
+        var attribute = MdClassFactory.eINSTANCE.createCatalogAttribute();
+        assertTrue(Kind.FUNCTIONAL_OPTION_CONTENT.accepts(MdClassFactory.eINSTANCE.createCatalog()));
+        assertTrue(Kind.FUNCTIONAL_OPTION_CONTENT.accepts(attribute));
+        option.getContent().add(attribute);
+        assertTrue(ReferenceMembershipWriter.containsByIdentity(
+            Kind.FUNCTIONAL_OPTION_CONTENT.list(option), attribute));
+    }
+
+    @Test
     public void testCatalogOwnersRejectsDocument()
     {
         // A Document is NOT a CatalogOwner (Document does not implement the CatalogOwner interface), so

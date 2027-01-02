@@ -183,6 +183,12 @@ public final class AssignableProperties
         var props = properties(obj, admit, liveExtInfo, extInfoEClass);
         List<String> atDefault = new ArrayList<>();
         appendProperties(sb, project, obj, liveExtInfo, props, atDefault, runtime);
+        if (obj instanceof com._1c.g5.v8.dt.metadata.mdclass.CommonPicture && admit == null)
+        {
+            // The image is a blob beside the object, so no feature stands for it.
+            sb.append(MarkdownUtils.tableRow("content", "PICTURE_FILE", null, //$NON-NLS-1$ //$NON-NLS-2$
+                "{file:'<root>/<path>'} / {clear:true}")); //$NON-NLS-1$
+        }
         if (!atDefault.isEmpty())
         {
             // Kept out of the Current cell: Current is a value the caller may send back to modify_metadata, so a
@@ -233,11 +239,6 @@ public final class AssignableProperties
     {
         for (MetadataPropertyIntrospector.PropertyInfo p : props)
         {
-            if (obj.eClass().getEPackage() == com._1c.g5.v8.dt.form.model.FormPackage.eINSTANCE
-                && FormItemExtInfo.isAllocatedId(p.name))
-            {
-                continue;
-            }
             if (PropertyState.isAutoCommandBarVisibleProperty(obj, p))
             {
                 // The bar's own flag is not used by the platform: its owner decides (issue #1136).

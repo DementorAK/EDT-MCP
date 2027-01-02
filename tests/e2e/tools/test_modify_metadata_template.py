@@ -512,3 +512,34 @@ def test_read_drawing_name_is_not_accepted_as_a_named_cell_area():
     assert_error_quality(error, names=["DetailDrawing"], suggests=["Omit areaName", "list", "areas"],
                          ctx="drawing-as-area refusal names the value and shows how to discover cell areas")
     assert_no_diff("a drawing-as-area refusal must not change the fixture")
+
+
+@e2e_test(tool="template_content", kind="write-metadata")
+def test_cell_text_by_language_writes_only_the_named_languages():
+    """A language-code map stores the text under that language, without the neutral '#' value."""
+    fqn, mxlx = _seed_owned_template("E2EMxlxLanguage")
+
+    def modify(text):
+        return call("template_content", {
+            "method": "modify", "projectName": PROJECT, "fqn": fqn,
+            "template": {"cells": [{"row": 0, "col": 0, "text": text}]}})
+
+    assert_ok(modify({"en": "E2E English"}), "write one language")
+    doc = read_disk(mxlx)
+    _assert_text_under_language_key(doc, "E2E English", mxlx, "en")
+    assert "<v8:lang>#</v8:lang>" not in doc, "an unnamed neutral value was written: %r" % doc
+
+    assert_ok(modify({"#": "E2E Neutral"}), "add the neutral value")
+    doc = read_disk(mxlx)
+    _assert_text_under_language_key(doc, "E2E English", mxlx, "en")
+    _assert_text_under_neutral_key(doc, "E2E Neutral", mxlx)
+
+    r = call("template_content", {"method": "read", "projectName": PROJECT, "fqn": fqn})
+    assert_ok(r, "read the texts by language")
+    cell = r.structured["template"]["cells"][0]
+    assert (cell["text"], cell["language"]) == ("E2E English", "en"), cell
+    assert cell["translations"] == {"en": "E2E English", "#": "E2E Neutral"}, cell
+
+    error = assert_error(modify({"zz": "Bad"}), "an undeclared language must be refused")
+    assert_error_quality(error, names=["zz"], suggests=["en"], ctx="undeclared text language")
+    assert read_disk(mxlx) == doc, "a refused language must not change the template"

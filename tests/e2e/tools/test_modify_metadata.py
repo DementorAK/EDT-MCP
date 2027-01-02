@@ -2649,15 +2649,35 @@ def test_modify_form_unknown_property_lists_assignable():
 
 
 @e2e_test(tool="modify_metadata", kind="write-metadata")
-def test_modify_form_id_is_rejected():
+def test_modify_form_id_takes_a_free_number_and_refuses_a_taken_one():
     _seed_form_field("MFIdAttr", "MFIdField")
-    r = call("modify_metadata", {
-        "projectName": PROJECT, "fqn": "Catalog.Catalog.Form.ItemForm.Field.MFIdField",
-        "properties": [{"name": "id", "value": 99}],
-    })
-    e = assert_error(r, "form item id rejected")
-    assert_error_quality(e, names=["id"], suggests=["automatically", "unique"],
-                         ctx="the auto-allocated form item id cannot be set")
+    fqn = "Catalog.Catalog.Form.ItemForm.Field.MFIdField"
+
+    def set_id(value, target=fqn):
+        return call("modify_metadata", {"projectName": PROJECT, "fqn": target,
+                                        "properties": [{"name": "id", "value": value}]})
+
+    def stored(name):
+        root = ET.fromstring(read_disk("src/Catalogs/Catalog/Forms/ItemForm/Form.form").encode("utf-8"))
+        return [n.findtext("id") for n in root.iter() if n.findtext("name") == name]
+
+    assert_ok(set_id(7120), "set a free id")
+    assert stored("MFIdField") == ["7120"], stored("MFIdField")
+    listed = call("get_metadata_details", {"projectName": PROJECT, "objectFqns": [fqn], "assignable": True})
+    assert_contains(listed.text, "| id | INTEGER | 7120 |")
+    # The Russian address reaches an attribute, which is numbered apart from the items.
+    russian = ("\u0421\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a.Catalog.\u0424\u043e\u0440\u043c\u0430.ItemForm."
+               "\u0420\u0435\u043a\u0432\u0438\u0437\u0438\u0442.MFIdAttr")
+    assert_ok(set_id(7120, russian), "the same number on an attribute")
+    assert stored("MFIdAttr") == ["7120"], stored("MFIdAttr")
+
+    code_id = stored("Code")[0]
+    before = tree_snapshot()
+    e = assert_error(set_id(int(code_id)), "a taken id")
+    assert_error_quality(e, names=[code_id, "Code"], suggests=["unique", "highest"], ctx="a taken form item id")
+    e = assert_error(set_id(0), "a zero id")
+    assert_error_quality(e, names=["id", "0"], suggests=["positive"], ctx="a non-positive id")
+    assert_tree_unchanged(before, "a refused id must change nothing")
 
 
 @e2e_test(tool="modify_metadata", kind="write-metadata")
@@ -5325,6 +5345,50 @@ def test_form_input_choice_lists_refuse_bad_paths_values_and_non_input888():
 
 
 @e2e_test(tool="modify_metadata", kind="write-metadata")
+def test_form_attribute_column_and_parameter_take_a_defined_type():
+    defined = "E2EFormDefined"
+    assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": "DefinedType." + defined}))
+
+    def set_type(fqn, *types, prop="type"):
+        return call("modify_metadata", {"projectName": PROJECT, "fqn": fqn,
+                                        "properties": [{"name": prop, "value": {"types": list(types)}}]})
+
+    assert_ok(set_type("DefinedType." + defined, {"kind": "String", "length": 10}), "give the defined type a type")
+    form = "Catalog.Catalog.Form.ItemForm"
+    table, plain, parameter = (form + ".Attribute.DefinedRows", form + ".Attribute.DefinedValue",
+                               form + ".Parameter.DefinedParam")
+    for fqn in (table, plain, parameter):
+        assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": fqn}), fqn)
+    assert_ok(set_type(table, {"kind": "ValueTable"}))
+    column = table + ".Column.Cell"
+    assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": column}))
+    wait_for_project_ready()
+
+    # The English and the Russian spelling of the type token name the same defined type.
+    russian = "\u041e\u043f\u0440\u0435\u0434\u0435\u043b\u044f\u0435\u043c\u044b\u0439\u0422\u0438\u043f"
+    assert_ok(set_type(plain, {"kind": "DefinedType", "ref": defined}), "a defined type on an attribute")
+    assert_ok(set_type(column, {"kind": russian, "ref": defined}), "a defined type on a column")
+    assert_ok(set_type(parameter, {"kind": "DefinedType", "ref": defined}), "a defined type on a parameter")
+    options, field = form + ".Attribute.DefinedOptions", form + ".Field.DefinedField"
+    assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": options}))
+    assert_ok(set_type(options, {"kind": "ValueList"}))
+    assert_ok(call("create_metadata", {"projectName": PROJECT, "fqn": field,
+                                       "properties": [{"name": "dataPath", "value": "DefinedValue"}]}))
+    assert_ok(set_type(options, {"kind": "DefinedType", "ref": defined}, prop="itemValueType"), "a value list's item")
+    assert_ok(set_type(field, {"kind": "DefinedType", "ref": defined}, prop="availableTypes"), "an input field")
+    stored = read_disk(_ITEM_FORM)
+    assert stored.count("<types>DefinedType.%s</types>" % defined) == 5, stored[-3000:]
+    valid = call("validate_form_model", {"projectName": PROJECT, "fqn": form})
+    assert_ok(valid, "validate the form")
+    assert "invalid-form-value-type" not in valid.text, valid.text
+
+    before = tree_snapshot()
+    e = assert_error(set_type(plain, {"kind": "DefinedType", "ref": "E2ENoSuchDefined"}), "a missing defined type")
+    assert_contains(e, "E2ENoSuchDefined")
+    assert_tree_unchanged(before, "a refused type must change nothing")
+
+
+@e2e_test(tool="modify_metadata", kind="write-metadata")
 def test_settings_saved_data_paths():
     attr = "SavedRows1502"
     fqn = "Catalog.Catalog.Form.ItemForm.Attribute." + attr
@@ -5350,6 +5414,10 @@ def test_settings_saved_data_paths():
     assert_contains(_assignable_row(fqn, "settingsSavedData"), '["SavedRows1502.Amount"]')
     refused = put("Other.Amount")
     assert_contains(assert_error(refused), "'settingsSavedData' path 'Other.Amount' must name 'SavedRows1502'")
+    flag = call("modify_metadata", {"projectName": PROJECT, "fqn": fqn,
+                                    "properties": [{"name": "savedData", "value": "SavedRows1502"}]})
+    assert_error_quality(assert_error(flag, "a path given to the boolean flag"), names=["savedData", "SavedRows1502"],
+                         suggests=["true or false", "settingsSavedData"], ctx="a path belongs to settingsSavedData")
     assert paths() == [attr + ".Amount"]
     assert_ok(put([]))
     assert paths() == []

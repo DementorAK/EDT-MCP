@@ -36,8 +36,8 @@ final class SpreadsheetCellWriter
     }
 
     /**
-     * Language key for a cell's text {@link LocalString}. The v1 {@code template} payload carries no
-     * per-cell language, so text is stored under the platform's language-neutral key {@code "#"}
+     * Language key for a cell's text {@link LocalString}. A string {@code text} names no language, so it
+     * is stored under the platform's language-neutral key {@code "#"} beside the project languages
      * ({@code SheetFactory.DEFAULT_LANGUAGE}). The moxel text reader ({@code SheetAccessor.getString})
      * resolves a cell string as {@code content.get(currentLanguage)}, then falls back to
      * {@code content.get("#")} and only then to the empty string - so a neutral {@code "#"} entry renders
@@ -51,7 +51,9 @@ final class SpreadsheetCellWriter
     {
         for (CellPlan cell : plan.cells)
         {
-            String valueError = cell.values.validateLanguages(textLanguages.codes);
+            String valueError = cell.translations == null ? null : SpreadsheetCellValues.unknownLanguageError(
+                cell.translations, textLanguages.codes, cell.values.where + "." + SpreadsheetKeys.KEY_TEXT); //$NON-NLS-1$
+            if (valueError == null) valueError = cell.values.validateLanguages(textLanguages.codes);
             if (valueError == null) valueError = cell.values.buildType(types);
             if (valueError != null)
                 return valueError;
@@ -152,7 +154,11 @@ final class SpreadsheetCellWriter
                 cell.setText(null);
             }
         }
-        if (plan.textPresent)
+        if (plan.translations != null)
+        {
+            applyTranslations(cell, plan);
+        }
+        else if (plan.textPresent)
         {
             LocalString text = null;
             if (plan.text != null)
@@ -162,6 +168,27 @@ final class SpreadsheetCellWriter
             }
             cell.setText(text);
         }
+    }
+
+    /** Patches only the named languages; {@code ""} removes one, and a cell left with none has no text. */
+    private static void applyTranslations(Cell cell, CellPlan plan)
+    {
+        LocalString text = cell.getText() == null ? ContentFactory.eINSTANCE.createLocalString() : cell.getText();
+        plan.translations.forEach((code, value) -> {
+            if (value.isEmpty())
+            {
+                text.getContent().removeKey(code);
+            }
+            else
+            {
+                text.getContent().put(code, value);
+            }
+        });
+        if (plan.writesText())
+        {
+            cell.setParameter(null);
+        }
+        cell.setText(text.getContent().isEmpty() ? null : text);
     }
 
     /**

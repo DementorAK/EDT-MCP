@@ -99,7 +99,7 @@ public class TemplateContentTool extends AbstractMetadataWriteTool
         + "\"protection\":{\"type\":[\"boolean\",\"null\"]}," //$NON-NLS-1$
         + "\"valueType\":{\"type\":[\"object\",\"null\"]}," //$NON-NLS-1$
         + "\"format\":{\"type\":[\"string\",\"object\",\"null\"]}," //$NON-NLS-1$
-        + "\"text\":{\"type\":\"string\"},\"parameter\":{\"type\":\"string\"},\"bold\":{}," //$NON-NLS-1$
+        + "\"text\":{\"type\":[\"string\",\"object\"]},\"parameter\":{\"type\":\"string\"},\"bold\":{}," //$NON-NLS-1$
         + "\"fontSize\":{\"type\":\"integer\",\"minimum\":1}," //$NON-NLS-1$
         + "\"hAlign\":{\"type\":\"string\",\"enum\":[\"Auto\",\"Left\",\"Right\",\"Center\",\"Width\"]}," //$NON-NLS-1$
         + "\"vAlign\":{\"type\":\"string\",\"enum\":[\"Center\",\"Top\",\"Bottom\"]}," //$NON-NLS-1$
@@ -169,7 +169,7 @@ public class TemplateContentTool extends AbstractMetadataWriteTool
                 + "missing file); replacing an existing file needs expectedHash or expectedSource from " //$NON-NLS-1$
                 + "get_metadata_details, or overwrite=true. SpreadsheetDocument: {cells?, merges?, areas?, " //$NON-NLS-1$
                 + "columnWidths?, rowHeights?, unmerges?, removeAreas?, renameAreas?}. cells [{row, col (both " //$NON-NLS-1$
-                + "0-based, required), replace?, text? | parameter?, bold?, fontSize?, hAlign? " //$NON-NLS-1$
+                + "0-based, required), replace?, text? (string for all languages, or language-code map) | parameter?, bold?, fontSize?, hAlign? " //$NON-NLS-1$
                 + "(Left/Center/Right/Auto/Width), vAlign? (Top/Center/Bottom), wrap?, textOrientation? " //$NON-NLS-1$
                 + "(TENTHS of a degree: 90 degrees = 900), autoIndent? (0..100), autoMarkIncomplete?, " //$NON-NLS-1$
                 + "containsValue? / protection? (boolean), valueType? ({types:[{kind:'Number', precision:15, " //$NON-NLS-1$
@@ -717,6 +717,7 @@ public class TemplateContentTool extends AbstractMetadataWriteTool
             {
                 JsonElement text = cell.isJsonObject() ? cell.getAsJsonObject().get("text") : null; //$NON-NLS-1$
                 if (cell.isJsonObject() && cell.getAsJsonObject().has("format")) return true; //$NON-NLS-1$
+                if (text != null && text.isJsonObject()) return true;
                 if (text != null && text.isJsonPrimitive()
                     && text.getAsJsonPrimitive().isString() && !text.getAsString().isEmpty())
                 {

@@ -1783,7 +1783,7 @@ def test_assignable_reference_arrays_ids_and_retype_choices():
     assert_ok(result)
     for fqn in (group, attr):
         assert_contains(result.text, "## Assignable properties: " + fqn)
-    assert_not_contains(result.text, "| id | INTEGER |")
+    assert_contains(result.text, "| id | INTEGER |")
     assert_contains(result.text, '| content | MANY_REFERENCE | ["Catalog.Catalog","Document.QueryOrder"] |')
     assert_not_contains(result.text, "| Catalog, QueryOrder |")
     assert_contains(result.text, "| TextDocument, SpreadsheetDocument, DataCompositionSchema |")

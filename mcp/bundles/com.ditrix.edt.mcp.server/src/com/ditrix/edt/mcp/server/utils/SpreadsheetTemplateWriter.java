@@ -9,6 +9,7 @@ package com.ditrix.edt.mcp.server.utils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -466,9 +467,18 @@ public final class SpreadsheetTemplateWriter
         final Boolean autoMarkIncomplete;
         /** The border lines to set, or {@code null} when {@code borders} was omitted. */
         BordersPlan borders;
+        /** {@code text} given per language, or {@code null} when it is a string or omitted. */
+        Map<String, String> translations;
         SpreadsheetCellValues.Patch values;
         /** {@code borderColor}, {@code backColor}, {@code textColor} - {@code null} when omitted. */
         final ColorPlan[] colors = new ColorPlan[SpreadsheetKeys.COLOR_KEYS.length];
+
+        /** Whether the patch puts literal text into the cell, so it stops being a parameter. */
+        boolean writesText()
+        {
+            return text != null
+                || translations != null && translations.values().stream().anyMatch(value -> !value.isEmpty());
+        }
 
         boolean hasChanges(CellStyleResult style)
         {

@@ -18,6 +18,7 @@ import com._1c.g5.v8.dt.dcs.model.schema.DataCompositionSchemaCalculatedField;
 import com._1c.g5.v8.dt.dcs.model.schema.DataCompositionSchemaDataSetQuery;
 import com._1c.g5.v8.dt.dcs.model.schema.DataCompositionSchemaParameter;
 import com._1c.g5.v8.dt.dcs.model.schema.DataSetField;
+import com._1c.g5.v8.dt.form.model.DynamicListExtInfo;
 import com.ditrix.edt.mcp.server.protocol.ToolResult;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -69,6 +70,21 @@ final class DcsDynamicItems
         return DynamicItemsResult.success(plannedFields, plannedCalculated, plannedParameters,
             hasItems(body, KEY_FIELDS), hasItems(body, KEY_CALCULATED_FIELDS),
             hasItems(body, KEY_PARAMETERS), applied);
+    }
+
+    /** The list's items without the one at the given place of the named collection, as detached copies. */
+    static DynamicItemsResult planRemoval(DynamicListExtInfo current, String collection, int index)
+    {
+        List<DataSetField> fields = new ArrayList<>(EcoreUtil.copyAll(current.getFields()));
+        List<DataCompositionSchemaCalculatedField> calculated =
+            new ArrayList<>(EcoreUtil.copyAll(current.getCalculatedFields()));
+        List<DataCompositionSchemaParameter> parameters = new ArrayList<>(EcoreUtil.copyAll(current.getParameters()));
+        boolean field = KEY_FIELDS.equals(collection);
+        boolean calculatedField = KEY_CALCULATED_FIELDS.equals(collection);
+        (field ? fields : calculatedField ? calculated : parameters).remove(index);
+        return DynamicItemsResult.success(fields, calculated, parameters, field, calculatedField,
+            !field && !calculatedField, Result.ok(0, 0, field ? 1 : 0, !field && !calculatedField ? 1 : 0,
+                calculatedField ? 1 : 0, 0));
     }
 
     private static DataCompositionSchema dynamicSchema(List<DataSetField> fields,

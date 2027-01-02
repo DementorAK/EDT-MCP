@@ -3527,14 +3527,14 @@ def test_dynamic_list_write_persists_form_and_external_list_settings_files():
 
 
 @e2e_test(tool="dcs", kind="write-metadata")
-def test_dynamic_list_settings_accept_replace_and_remove_but_its_own_types_do_not():
-    """replace/remove reach a dynamic list's SETTINGS; the list's own types refuse them.
+def test_dynamic_list_settings_accept_replace_but_its_own_types_do_not():
+    """replace reaches a dynamic list's SETTINGS; the list's own types refuse it.
 
     The tool guide advertised replace and remove for dynamic lists while the planner refused
     every action except upsert/update - a promise the tool did not keep, and nothing caught it
     because no test addressed a dynamic list with either action. The settings layer is shared
     with report variants and already implements both, so they belong below '#/listSettings'.
-    The list's OWN types keep upsert/update: accepting replace there would be an update
+    The list's OWN types have no replace: accepting replace there would be an update
     wearing the wrong label.
     """
     catalog_name = "E2EDcsListReplace"
@@ -3597,6 +3597,42 @@ def test_dynamic_list_settings_accept_replace_and_remove_but_its_own_types_do_no
     error = assert_error(refused, "replace on a dynamic list's own type")
     assert_error_quality(error, names=["#/listSettings"],
                          ctx="the refusal must point at the settings layer that does accept it")
+
+
+@e2e_test(tool="dcs", kind="write-metadata")
+def test_dynamic_list_removes_one_field_calculated_field_and_parameter():
+    root = _seed_dynamic_list("RemoveItems")
+    form_file = "src/Catalogs/E2EDcsListRemoveItems/Forms/ListForm/Form.form"
+    assert_ok(_write(root, "upsert", "dynamicList", {
+        "autoFillAvailableFields": False,
+        "fields": [{"dataPath": "Ref"}, {"dataPath": "ZKept"}, {"dataPath": "ZGone"}],
+        "calculatedFields": [{"dataPath": "ZTwice", "expression": "ZKept"}],
+        "parameters": [{"name": "ZDate"}],
+    }, expectedHash=_hash(_get(root, "dynamicList"))), "seed the list's items")
+    poll_disk_contains(form_file, "ZDate", ctx="the seeded items reach the form file")
+
+    def remove(kind, pointer):
+        return call("dcs", {"projectName": PROJECT, "fqn": root + pointer, "action": "remove", "type": kind,
+                            "expectedHash": _hash(_get(root, "dynamicList"))})
+
+    before = tree_snapshot()
+    refused = assert_error(remove("field", "#/fields/ZKept"), "remove a field a calculated field uses")
+    assert_error_quality(refused, names=["ZKept", "#/calculatedFields/ZTwice"], suggests=["re-run get"],
+                         ctx="a referenced field names its user")
+    refused = assert_error(remove("field", "#/fields/ZNone"), "remove a missing field")
+    assert_error_quality(refused, names=["ZNone"], suggests=["Existing keys"], ctx="a missing field")
+    assert_tree_unchanged(before, "a refused removal must change nothing")
+
+    for kind, pointer, name in (("field", "#/fields/ZGone", "ZGone"),
+                                ("calculatedField", "#/calculatedFields/ZTwice", "ZTwice"),
+                                ("parameter", "#/parameters/ZDate", "ZDate")):
+        assert_ok(remove(kind, pointer), "remove the " + kind)
+        poll_disk_lacks(form_file, name, ctx="the removed %s leaves the form file" % kind)
+    # Nothing uses the field any more, so the same removal is now accepted.
+    assert "ZKept" in read_disk(form_file), "the other items must stay"
+    assert_ok(remove("field", "#/fields/ZKept"), "remove the field once it is free")
+    poll_disk_lacks(form_file, "ZKept", ctx="the freed field leaves the form file")
+    assert "ZKept" not in _get(root, "dynamicList").text
 
 
 @e2e_test(tool="dcs", kind="write-metadata")

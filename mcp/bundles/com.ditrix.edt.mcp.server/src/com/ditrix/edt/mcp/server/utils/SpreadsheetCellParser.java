@@ -7,6 +7,7 @@
 package com.ditrix.edt.mcp.server.utils;
 
 import java.util.List;
+import java.util.Map;
 
 import com._1c.g5.v8.dt.mcore.Color;
 import com.ditrix.edt.mcp.server.utils.SpreadsheetBorderParser.BordersResult;
@@ -76,9 +77,26 @@ final class SpreadsheetCellParser
     private static String parseCellBody(JsonObject entry, String where, Plan plan, Integer row,
         Integer col, ColorBuilder colors)
     {
-        String text = SpreadsheetJson.nonEmptyString(entry, SpreadsheetKeys.KEY_TEXT);
+        Map<String, String> translations = null;
+        String text = null;
+        if (SpreadsheetJson.has(entry, SpreadsheetKeys.KEY_TEXT) && entry.get(SpreadsheetKeys.KEY_TEXT).isJsonObject())
+        {
+            try
+            {
+                translations = SpreadsheetCellValues.languageMap(entry.getAsJsonObject(SpreadsheetKeys.KEY_TEXT),
+                    where + "." + SpreadsheetKeys.KEY_TEXT); //$NON-NLS-1$
+            }
+            catch (IllegalArgumentException error)
+            {
+                return error.getMessage();
+            }
+        }
+        else
+        {
+            text = SpreadsheetJson.nonEmptyString(entry, SpreadsheetKeys.KEY_TEXT);
+        }
         String parameter = SpreadsheetJson.nonEmptyString(entry, SpreadsheetKeys.KEY_PARAMETER);
-        if (text != null && parameter != null)
+        if ((text != null || translations != null) && parameter != null)
         {
             return SpreadsheetKeys.ERR_CELL + where + ") cannot set both 'text' and 'parameter'; a cell holds EITHER " //$NON-NLS-1$
                 + "literal text OR a report parameter name."; //$NON-NLS-1$
@@ -96,6 +114,7 @@ final class SpreadsheetCellParser
         }
         CellPlan cell = new CellPlan(row.intValue(), col.intValue(), text, parameter, style, entry);
         cell.borders = borders.value;
+        cell.translations = translations;
         String colorError = parseCellColors(entry, where, colors, cell);
         if (colorError != null)
         {
@@ -131,12 +150,21 @@ final class SpreadsheetCellParser
                 + "; use replace:true for full replacement."; //$NON-NLS-1$
         }
 
+        if (SpreadsheetJson.has(entry, SpreadsheetKeys.KEY_TEXT) && entry.get(SpreadsheetKeys.KEY_TEXT).isJsonObject()
+            && entry.getAsJsonObject(SpreadsheetKeys.KEY_TEXT).isEmpty())
+        {
+            return SpreadsheetKeys.ERR_CELL + where + ") 'text' names no language; use e.g. {en:'Total'}, " //$NON-NLS-1$
+                + "or a string for all languages."; //$NON-NLS-1$
+        }
+
         for (String key : new String[] { SpreadsheetKeys.KEY_TEXT, SpreadsheetKeys.KEY_PARAMETER })
         {
-            if (SpreadsheetJson.has(entry, key) && (!entry.get(key).isJsonPrimitive()
-                || !entry.getAsJsonPrimitive(key).isString()))
+            boolean translated = SpreadsheetKeys.KEY_TEXT.equals(key);
+            if (SpreadsheetJson.has(entry, key) && !(translated && entry.get(key).isJsonObject())
+                && (!entry.get(key).isJsonPrimitive() || !entry.getAsJsonPrimitive(key).isString()))
             {
-                return SpreadsheetKeys.ERR_CELL + where + ") '" + key + "' must be a string, got " + entry.get(key) //$NON-NLS-1$ //$NON-NLS-2$
+                return SpreadsheetKeys.ERR_CELL + where + ") '" + key + "' must be a string" //$NON-NLS-1$ //$NON-NLS-2$
+                    + (translated ? " or a language-code map" : "") + ", got " + entry.get(key) //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                     + "; use an empty string to clear it."; //$NON-NLS-1$
             }
         }

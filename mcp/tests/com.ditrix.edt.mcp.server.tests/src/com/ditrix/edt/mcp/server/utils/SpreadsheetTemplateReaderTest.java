@@ -201,6 +201,8 @@ public class SpreadsheetTemplateReaderTest
             var cell = MOXEL.createCell();
             var text = ContentFactory.eINSTANCE.createLocalString();
             text.getContent().put("#", longText);
+            text.getContent().put("en", longText + "a");
+            text.getContent().put("fr", "short");
             cell.setText(text);
             row.getCells().put(i, cell);
             var merge = MOXEL.createMerge();

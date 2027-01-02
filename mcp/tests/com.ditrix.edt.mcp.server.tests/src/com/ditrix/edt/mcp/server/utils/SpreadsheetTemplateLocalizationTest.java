@@ -8,6 +8,7 @@ package com.ditrix.edt.mcp.server.utils;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -114,6 +115,100 @@ public class SpreadsheetTemplateLocalizationTest
         assertNull(cell.getText());
         assertEquals("Number", cell.getParameter());
         assertEquals(FillType.PARAMETER, fill(doc, cell));
+    }
+
+    @Test
+    public void languageMapWritesOnlyTheNamedLanguages()
+    {
+        var doc = SheetFactory.createSpreadsheetDocument();
+        var codes = List.of("en", "fr");
+        apply(doc, codes, """
+            {"cells":[{"row":0,"col":0,"text":{"fr":"Facture"}}]}
+            """);
+        assertEquals(Map.of("fr", "Facture"), cell(doc, 0).getText().getContent().map());
+        assertEquals(FillType.TEXT, fill(doc, cell(doc, 0)));
+
+        apply(doc, codes, """
+            {"cells":[{"row":0,"col":0,"text":"Invoice"}]}
+            """);
+        apply(doc, codes, """
+            {"cells":[{"row":0,"col":0,"text":{"fr":"Facture","#":"Bill"}}]}
+            """);
+        assertEquals(Map.of("#", "Bill", "en", "Invoice", "fr", "Facture"),
+            cell(doc, 0).getText().getContent().map());
+
+        apply(doc, codes, """
+            {"cells":[{"row":0,"col":0,"text":{"fr":"","#":""}}]}
+            """);
+        assertEquals(Map.of("en", "Invoice"), cell(doc, 0).getText().getContent().map());
+        apply(doc, codes, """
+            {"cells":[{"row":0,"col":0,"text":{"en":""}}]}
+            """);
+        assertNull(cell(doc, 0).getText());
+    }
+
+    @Test
+    public void languageMapClearsAParameterOnlyWhenItWritesText()
+    {
+        var doc = SheetFactory.createSpreadsheetDocument();
+        var codes = List.of("en");
+        apply(doc, codes, """
+            {"cells":[{"row":0,"col":0,"parameter":"Number"}]}
+            """);
+        apply(doc, codes, """
+            {"cells":[{"row":0,"col":0,"text":{"en":""}}]}
+            """);
+        assertEquals("Number", cell(doc, 0).getParameter());
+        assertEquals(FillType.PARAMETER, fill(doc, cell(doc, 0)));
+        apply(doc, codes, """
+            {"cells":[{"row":0,"col":0,"text":{"en":"Text"}}]}
+            """);
+        assertNull(cell(doc, 0).getParameter());
+        assertEquals(FillType.TEXT, fill(doc, cell(doc, 0)));
+    }
+
+    @Test
+    public void badLanguageMapIsRefusedBeforeTheDocumentChanges()
+    {
+        var doc = SheetFactory.createSpreadsheetDocument();
+        String unknown = refusal(doc, "{\"ru\":\"Text\"}");
+        assertTrue(unknown, unknown.contains("cells[0].text: unknown language code 'ru'"));
+        assertTrue(unknown, unknown.contains("(en, fr)"));
+        String empty = refusal(doc, "{}");
+        assertTrue(empty, empty.contains("names no language"));
+        String number = refusal(doc, "{\"en\":1}");
+        assertTrue(number, number.contains("cells[0].text: use a language-code map of strings"));
+        String array = refusal(doc, "[]");
+        assertTrue(array, array.contains("'text' must be a string or a language-code map"));
+        String both = refusal(doc, "{\"en\":\"Text\"},\"parameter\":\"Number\"");
+        assertTrue(both, both.contains("cannot set both 'text' and 'parameter'"));
+        assertTrue(doc.getRows().isEmpty());
+    }
+
+    @Test
+    public void readerListsTranslationsOnlyWhenTheyDiffer()
+    {
+        var doc = SheetFactory.createSpreadsheetDocument();
+        var codes = List.of("en", "fr");
+        apply(doc, codes, """
+            {"cells":[{"row":0,"col":0,"text":"Same"},{"row":0,"col":1,"text":"Invoice"}]}
+            """);
+        apply(doc, codes, """
+            {"cells":[{"row":0,"col":1,"text":{"fr":"Facture"}}]}
+            """);
+        var cells = SpreadsheetTemplateReader.read(doc, null, 0, 10).getAsJsonArray("cells");
+        assertFalse(cells.get(0).getAsJsonObject().has("translations"));
+        assertEquals(JsonParser.parseString("{\"#\":\"Invoice\",\"en\":\"Invoice\",\"fr\":\"Facture\"}"),
+            cells.get(1).getAsJsonObject().get("translations"));
+    }
+
+    private static String refusal(SpreadsheetDocument doc, String text)
+    {
+        var result = SpreadsheetTemplateWriter.apply(doc, JsonParser.parseString(
+            "{\"cells\":[{\"row\":0,\"col\":0,\"text\":" + text + "}]}").getAsJsonObject(), null,
+            raw -> { throw new AssertionError("unexpected colour"); }, List.of("en", "fr"));
+        assertTrue("must be refused: " + text, result.hasError());
+        return result.error;
     }
 
     @Test

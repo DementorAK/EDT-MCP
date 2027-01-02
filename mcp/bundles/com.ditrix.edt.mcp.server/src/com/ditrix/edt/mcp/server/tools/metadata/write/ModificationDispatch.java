@@ -213,6 +213,13 @@ final class ModificationDispatch
             return mixedForm;
         }
 
+        java.util.function.Supplier<String> picture =
+            CommonPictureContentEdit.plan(ctx, normFqn, target, args.properties);
+        if (picture != null)
+        {
+            return picture.get();
+        }
+
         // The remaining case: a generic 'properties' change applied through the BM write boundary.
         return new PropertyModification(service).applyGenericPropertyChanges(ctx, args.projectName, normFqn, resolvedTarget.node,
             args.properties, args.normReport);
@@ -248,6 +255,9 @@ final class ModificationDispatch
         }
         String mixedForm = FormModificationRoute.mixedFormLayersRefusal(fqn, target, args.properties);
         if (mixedForm != null) return () -> mixedForm;
+        java.util.function.Supplier<String> picture =
+            CommonPictureContentEdit.plan(handle, fqn, target, args.properties);
+        if (picture != null) return picture;
         return () -> new PropertyModification(service).applyGenericPropertyChanges(handle, args.projectName, fqn, null,
             args.properties, args.normReport);
     }

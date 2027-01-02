@@ -74,7 +74,7 @@ final class SpreadsheetCellFormat
         {
             fillType = FillType.PARAMETER;
         }
-        else if (plan.text != null && format.getFillType() != FillType.TEMPLATE
+        else if (plan.writesText() && format.getFillType() != FillType.TEMPLATE
             || (plan.parameterPresent && format.getFillType() == FillType.PARAMETER))
         {
             fillType = FillType.TEXT;

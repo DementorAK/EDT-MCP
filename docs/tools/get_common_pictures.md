@@ -18,6 +18,8 @@ Lists the common pictures of a configuration with the variants each one carries,
 - Without `fqn`: an overview (Markdown, no image bytes) of all pictures. It shows at a glance a picture that ships only a legacy 8.2 raster or misses a theme or DPI variant its neighbours have.
 - With `fqn`: the variants of one picture (JSON), and with `variant` the image itself.
 
+To load or remove an image, use the `content` property of `modify_metadata`.
+
 ## Parameter details
 - `projectName` (required) - EDT project name.
 - `fqn` - `CommonPicture.<Name>`; the type token is bilingual, so `ОбщаяКартинка.<Имя>` is accepted too. The `<Name>` is the programmatic Name, not the synonym.

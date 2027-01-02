@@ -2032,6 +2032,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -2769,6 +2770,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -2810,6 +2812,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -2870,6 +2873,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -2952,6 +2956,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -2977,6 +2982,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3002,6 +3008,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3096,6 +3103,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3131,6 +3139,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3177,6 +3186,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3197,6 +3207,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3305,6 +3316,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3441,6 +3453,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3478,6 +3491,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3509,6 +3523,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3539,6 +3554,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3592,6 +3608,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3675,6 +3692,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3730,6 +3748,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3794,6 +3813,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3849,6 +3869,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3893,6 +3914,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -3955,6 +3977,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -4028,6 +4051,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -4121,6 +4145,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -4375,6 +4400,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -4416,6 +4442,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -4454,6 +4481,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -4529,6 +4557,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -4555,6 +4584,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -4589,6 +4619,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -4642,6 +4673,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -5159,6 +5191,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -5224,6 +5257,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -5245,6 +5279,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -5291,6 +5326,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -5359,6 +5395,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -5573,7 +5610,7 @@
           "type": "array"
         },
         "content": {
-          "description": "Membership list to change, as [{op?, metadata, use?, autoRecord?}]: the owners of a CommonAttribute or Catalog, the content of an ExchangePlan or a (nested) Subsystem, the register records of a Document. op = 'add' (default) / 'remove'; metadata = member FQN, e.g. 'Catalog.Products'; use = 'Use' (default) / 'DontUse' / 'Auto', CommonAttribute only; autoRecord = 'Allow' / 'Deny', ExchangePlan only. Re-adding a listed CommonAttribute owner SETS its use (omitted -> 'Use'), a listed ExchangePlan member its given autoRecord; re-adding a plain reference is a no-op. Not with 'properties'.",
+          "description": "Membership list to change, as [{op?, metadata, use?, autoRecord?}]: the owners of a CommonAttribute or Catalog, the content of an ExchangePlan, FunctionalOption or (nested) Subsystem, the register records of a Document. op = 'add' (default) / 'remove'; metadata = member FQN, e.g. 'Catalog.Products'; use = 'Use' (default) / 'DontUse' / 'Auto', CommonAttribute only; autoRecord = 'Allow' / 'Deny', ExchangePlan only. Re-adding a listed CommonAttribute owner SETS its use (omitted -> 'Use'), a listed ExchangePlan member its given autoRecord; re-adding a plain reference is a no-op. Not with 'properties'.",
           "items": {
             "type": "object"
           },
@@ -5597,7 +5634,7 @@
           "type": "array"
         },
         "rights": {
-          "description": "ROLE only: [{object, right, value?, rls?, rlsFields?}]. object = metadata FQN; right = right name, English or Russian ('Read' / 'Чтение'); value = 'set' (default) / 'unset' / 'provided' (inherited) or a boolean; rls = restriction condition (1C query text); rlsFields = an array of field-name strings it applies to (omit or [] for the whole object).",
+          "description": "ROLE only: [{object, right, value?, rls?, rlsFields?}]. object = metadata FQN; right = right name, English or Russian ('Read' / 'Чтение'); value = 'set' (default) / 'unset' / 'provided' (inherited) or a boolean; rls = restriction condition (1C query text), '' removes it; rlsFields = an array of field-name strings it applies to (omit or [] for the whole object).",
           "items": {
             "type": "object"
           },
@@ -6147,6 +6184,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -6578,6 +6616,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -7836,7 +7875,7 @@
           "type": "string"
         },
         "template": {
-          "description": "Required for modify. TextDocument: {text, mode?, oldText?, expectedHash?, expectedSource?, overwrite?}; mode = 'searchReplace' (default, needs exactly one literal oldText match) / 'append' / 'replace' (the only mode that creates a missing file); replacing an existing file needs expectedHash or expectedSource from get_metadata_details, or overwrite=true. SpreadsheetDocument: {cells?, merges?, areas?, columnWidths?, rowHeights?, unmerges?, removeAreas?, renameAreas?}. cells [{row, col (both 0-based, required), replace?, text? | parameter?, bold?, fontSize?, hAlign? (Left/Center/Right/Auto/Width), vAlign? (Top/Center/Bottom), wrap?, textOrientation? (TENTHS of a degree: 90 degrees = 900), autoIndent? (0..100), autoMarkIncomplete?, containsValue? / protection? (boolean), valueType? ({types:[{kind:'Number', precision:15, scale:2, nonNegative:false}]}), format? (string or language-code map), borders? ('Solid' or {style, width? 1..3}, or {left?, top?, right?, bottom?} of those), borderColor? / backColor? / textColor? ({red, green, blue}, 'Web.Red', 'Style.<Name>', 'auto')}]; merges [{fromRow, fromCol, toRow, toCol}]; areas [{name, type?, fromRow?, fromCol?, toRow?, toCol?}]: Rectangle (default) needs all four indices; Rows needs only fromRow/toRow; Columns needs only fromCol/toCol; columnWidths [{col, width?, autoWidthCalculation?, widthWeightFactor? (only with autoWidthCalculation:true)}]; rowHeights [{row, height}]; unmerges [{fromRow, fromCol, toRow, toCol}] drops every merge touching the range; removeAreas [name]; renameAreas [{name, newName}]; these three run first. Omitted or null cell keys keep their values; replace:true resets them. Non-empty text clears parameter and vice versa; '' clears the named one. false / 0 on a format key overrides inheritance, but wrap:false restores inherited placement. Other cells, merges and areas are kept.",
+          "description": "Required for modify. TextDocument: {text, mode?, oldText?, expectedHash?, expectedSource?, overwrite?}; mode = 'searchReplace' (default, needs exactly one literal oldText match) / 'append' / 'replace' (the only mode that creates a missing file); replacing an existing file needs expectedHash or expectedSource from get_metadata_details, or overwrite=true. SpreadsheetDocument: {cells?, merges?, areas?, columnWidths?, rowHeights?, unmerges?, removeAreas?, renameAreas?}. cells [{row, col (both 0-based, required), replace?, text? (string for all languages, or language-code map) | parameter?, bold?, fontSize?, hAlign? (Left/Center/Right/Auto/Width), vAlign? (Top/Center/Bottom), wrap?, textOrientation? (TENTHS of a degree: 90 degrees = 900), autoIndent? (0..100), autoMarkIncomplete?, containsValue? / protection? (boolean), valueType? ({types:[{kind:'Number', precision:15, scale:2, nonNegative:false}]}), format? (string or language-code map), borders? ('Solid' or {style, width? 1..3}, or {left?, top?, right?, bottom?} of those), borderColor? / backColor? / textColor? ({red, green, blue}, 'Web.Red', 'Style.<Name>', 'auto')}]; merges [{fromRow, fromCol, toRow, toCol}]; areas [{name, type?, fromRow?, fromCol?, toRow?, toCol?}]: Rectangle (default) needs all four indices; Rows needs only fromRow/toRow; Columns needs only fromCol/toCol; columnWidths [{col, width?, autoWidthCalculation?, widthWeightFactor? (only with autoWidthCalculation:true)}]; rowHeights [{row, height}]; unmerges [{fromRow, fromCol, toRow, toCol}] drops every merge touching the range; removeAreas [name]; renameAreas [{name, newName}]; these three run first. Omitted or null cell keys keep their values; replace:true resets them. Non-empty text clears parameter and vice versa; '' clears the named one. false / 0 on a format key overrides inheritance, but wrap:false restores inherited placement. Other cells, merges and areas are kept.",
           "type": "object"
         }
       },
@@ -8191,6 +8230,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -8245,6 +8285,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -8388,6 +8429,7 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
